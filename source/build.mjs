@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 const preview = process.env.PREVIEW === '1';
 const DATA = '../quiz-bank-tools/data';   // the quiz bank lives with the import tools
-const url = process.env.PUBLIC_URL || 'https://praveenricky1012.github.io/team-tamasha/';
+const url = process.env.PUBLIC_URL || 'https://praveenricky1012.github.io/Trivia2026/';
 const r = await build({ entryPoints: ['src/main.jsx'], bundle: true, minify: true, write: false, format: 'iife', target: 'es2020', platform: 'browser', jsx: 'automatic', legalComments: 'none',
   define: { 'process.env.NODE_ENV': '"production"', __PREVIEW__: JSON.stringify(preview), __PUBLIC_URL__: JSON.stringify(url), __PW_HASH__: JSON.stringify(process.env.ORGANISER_PW ? createHash('sha256').update(process.env.ORGANISER_PW).digest('hex') : 'fd6f59cdb1b91d7323ce2c9c4197f707481df0ac7a187646f6905f6526ace87a'), global: 'globalThis' } });
 const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');

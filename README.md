@@ -2,7 +2,7 @@
 
 A live team quiz for the office. The organiser runs the game from one browser; everyone else plays from their own phone or laptop.
 
-**Play:** https://praveenricky1012.github.io/team-tamasha/
+**Play:** https://praveenricky1012.github.io/Trivia2026/
 
 ## What's in this repo
 
