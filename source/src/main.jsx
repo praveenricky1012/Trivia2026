@@ -694,7 +694,9 @@ function RealHost({ onExit }) {
     </>
   );
   if (!s) return <div className="pcard center"><h2>Opening the room…</h2></div>;
-  const link = __PUBLIC_URL__.replace(/#.*$/, '') + '#join-' + s.room;
+  // the join link follows wherever the game is hosted (so renaming the repo never breaks it); file:// falls back to the public URL
+  const base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : __PUBLIC_URL__.replace(/#.*$/, '');
+  const link = base + '#join-' + s.room;
   return <HostScreen engine={engine} s={s} link={link} status={status} onClose={close} fresh={freshTxt} onBank={bump} />;
 }
 
