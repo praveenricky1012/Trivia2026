@@ -1,11 +1,11 @@
 {
- "version": 2,
- "updated": "2026-12-08T08:36:07.529Z",
+ "version": 3,
+ "updated": "2026-12-16T12:38:41.200Z",
  "questions": [
   {
    "id": "q_0f293c10db",
    "category": "Emoji Decoder",
-   "roundType": "warmup",
+   "roundType": "decode",
    "question": "Decode the emojis (Bollywood)",
    "emoji": "3️⃣ 🤪 🎓",
    "options": [
@@ -15,12 +15,14 @@
     "Mr India"
    ],
    "correctAnswer": "3 Idiots",
-   "funFact": "The emojis spelled out \"3 Idiots\". Emoji fluency: now a workplace skill."
+   "funFact": "The emojis spelled out \"3 Idiots\". Emoji fluency: now a workplace skill.",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_af60e5dbf9",
    "category": "Emoji Decoder",
-   "roundType": "warmup",
+   "roundType": "decode",
    "question": "Decode the emojis (Hollywood)",
    "emoji": "🦁 👑",
    "options": [
@@ -30,12 +32,14 @@
     "The Lion King"
    ],
    "correctAnswer": "The Lion King",
-   "funFact": "The emojis spelled out \"The Lion King\". Emoji fluency: now a workplace skill."
+   "funFact": "The emojis spelled out \"The Lion King\". Emoji fluency: now a workplace skill.",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_356b4f3944",
    "category": "Emoji Decoder",
-   "roundType": "warmup",
+   "roundType": "decode",
    "question": "Decode the emojis (Hollywood)",
    "emoji": "🚢 🧊 💔",
    "options": [
@@ -45,12 +49,14 @@
     "Titanic"
    ],
    "correctAnswer": "Titanic",
-   "funFact": "The emojis spelled out \"Titanic\". Emoji fluency: now a workplace skill."
+   "funFact": "The emojis spelled out \"Titanic\". Emoji fluency: now a workplace skill.",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_326ac02e62",
    "category": "Emoji Decoder",
-   "roundType": "warmup",
+   "roundType": "decode",
    "question": "Decode the emojis (Bollywood)",
    "emoji": "👨‍👧‍👧 🤼‍♀️ 🥇",
    "options": [
@@ -60,12 +66,14 @@
     "Dangal"
    ],
    "correctAnswer": "Dangal",
-   "funFact": "The emojis spelled out \"Dangal\". Emoji fluency: now a workplace skill."
+   "funFact": "The emojis spelled out \"Dangal\". Emoji fluency: now a workplace skill.",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_5464aec009",
    "category": "Emoji Decoder",
-   "roundType": "warmup",
+   "roundType": "decode",
    "question": "Decode the emojis (Bollywood)",
    "emoji": "🚆 🌴 🍛",
    "options": [
@@ -75,12 +83,14 @@
     "Dangal"
    ],
    "correctAnswer": "Chennai Express",
-   "funFact": "The emojis spelled out \"Chennai Express\". Emoji fluency: now a workplace skill."
+   "funFact": "The emojis spelled out \"Chennai Express\". Emoji fluency: now a workplace skill.",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_2929dc6473",
    "category": "Emoji Decoder",
-   "roundType": "warmup",
+   "roundType": "decode",
    "question": "Decode the emojis (Bollywood, cricket against the British)",
    "emoji": "🏏 🌧️ 💰",
    "options": [
@@ -90,12 +100,14 @@
     "Namaste London"
    ],
    "correctAnswer": "Lagaan",
-   "funFact": "The emojis spelled out \"Lagaan\". Emoji fluency: now a workplace skill."
+   "funFact": "The emojis spelled out \"Lagaan\". Emoji fluency: now a workplace skill.",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_6c062bfd4b",
    "category": "Emoji Decoder",
-   "roundType": "warmup",
+   "roundType": "decode",
    "question": "Decode the emojis (Bollywood)",
    "emoji": "🙏 🇬🇧",
    "options": [
@@ -105,12 +117,14 @@
     "Mr India"
    ],
    "correctAnswer": "Namaste London",
-   "funFact": "The emojis spelled out \"Namaste London\". Emoji fluency: now a workplace skill."
+   "funFact": "The emojis spelled out \"Namaste London\". Emoji fluency: now a workplace skill.",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_9aa00c23f0",
    "category": "Emoji Decoder",
-   "roundType": "warmup",
+   "roundType": "decode",
    "question": "Decode the emojis (Bollywood comedy)",
    "emoji": "🏠 🏠 🏠 ✅",
    "options": [
@@ -120,12 +134,14 @@
     "3 Idiots"
    ],
    "correctAnswer": "Housefull",
-   "funFact": "The emojis spelled out \"Housefull\". Emoji fluency: now a workplace skill."
+   "funFact": "The emojis spelled out \"Housefull\". Emoji fluency: now a workplace skill.",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_b2052e2bcc",
    "category": "Emoji Decoder",
-   "roundType": "warmup",
+   "roundType": "decode",
    "question": "Decode the emojis (Bollywood classic)",
    "emoji": "👨 🫥 🇮🇳",
    "options": [
@@ -135,12 +151,14 @@
     "3 Idiots"
    ],
    "correctAnswer": "Mr India",
-   "funFact": "The emojis spelled out \"Mr India\". Emoji fluency: now a workplace skill."
+   "funFact": "The emojis spelled out \"Mr India\". Emoji fluency: now a workplace skill.",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_a5db983d31",
    "category": "Emoji Decoder",
-   "roundType": "warmup",
+   "roundType": "decode",
    "question": "Decode the emojis (Hollywood)",
    "emoji": "🦖 🏝️ 🎢",
    "options": [
@@ -150,12 +168,14 @@
     "Jurassic Park"
    ],
    "correctAnswer": "Jurassic Park",
-   "funFact": "The emojis spelled out \"Jurassic Park\". Emoji fluency: now a workplace skill."
+   "funFact": "The emojis spelled out \"Jurassic Park\". Emoji fluency: now a workplace skill.",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_e3077a4f51",
    "category": "Emoji Decoder",
-   "roundType": "warmup",
+   "roundType": "decode",
    "question": "Decode the emojis (Hollywood animation)",
    "emoji": "🧊 👸 ⛄",
    "options": [
@@ -165,12 +185,14 @@
     "Frozen"
    ],
    "correctAnswer": "Frozen",
-   "funFact": "The emojis spelled out \"Frozen\". Emoji fluency: now a workplace skill."
+   "funFact": "The emojis spelled out \"Frozen\". Emoji fluency: now a workplace skill.",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_1e15a6a640",
    "category": "Emoji Decoder",
-   "roundType": "warmup",
+   "roundType": "decode",
    "question": "Decode the emojis (Hollywood)",
    "emoji": "🕷️ 🧑 🕸️",
    "options": [
@@ -180,12 +202,14 @@
     "Titanic"
    ],
    "correctAnswer": "Spider-Man",
-   "funFact": "The emojis spelled out \"Spider-Man\". Emoji fluency: now a workplace skill."
+   "funFact": "The emojis spelled out \"Spider-Man\". Emoji fluency: now a workplace skill.",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_e7b08742e6",
    "category": "Emoji Decoder",
-   "roundType": "trivia",
+   "roundType": "decode",
    "question": "Decode the emojis (Office phrase)",
    "emoji": "🔁 ⭕ 🔙",
    "options": [
@@ -195,12 +219,14 @@
     "Circle back"
    ],
    "correctAnswer": "Circle back",
-   "funFact": "The emojis spelled out \"Circle back\". Emoji fluency: now a workplace skill."
+   "funFact": "The emojis spelled out \"Circle back\". Emoji fluency: now a workplace skill.",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_1303e97ba4",
    "category": "Emoji Decoder",
-   "roundType": "trivia",
+   "roundType": "decode",
    "question": "Decode the emojis (Office phrase)",
    "emoji": "🧠 ⛈️",
    "options": [
@@ -210,12 +236,14 @@
     "Apples to oranges"
    ],
    "correctAnswer": "Brainstorm",
-   "funFact": "The emojis spelled out \"Brainstorm\". Emoji fluency: now a workplace skill."
+   "funFact": "The emojis spelled out \"Brainstorm\". Emoji fluency: now a workplace skill.",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_02dcc79ef3",
    "category": "Emoji Decoder",
-   "roundType": "trivia",
+   "roundType": "decode",
    "question": "Decode the emojis (Office phrase)",
    "emoji": "🐘 🚪 🏠",
    "options": [
@@ -225,12 +253,14 @@
     "Apples to oranges"
    ],
    "correctAnswer": "Elephant in the room",
-   "funFact": "The emojis spelled out \"Elephant in the room\". Emoji fluency: now a workplace skill."
+   "funFact": "The emojis spelled out \"Elephant in the room\". Emoji fluency: now a workplace skill.",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_373b11aa9f",
    "category": "Emoji Decoder",
-   "roundType": "trivia",
+   "roundType": "decode",
    "question": "Decode the emojis (Office phrase)",
    "emoji": "🍎 🆚 🍊",
    "options": [
@@ -240,12 +270,14 @@
     "Apples to oranges"
    ],
    "correctAnswer": "Apples to oranges",
-   "funFact": "The emojis spelled out \"Apples to oranges\". Emoji fluency: now a workplace skill."
+   "funFact": "The emojis spelled out \"Apples to oranges\". Emoji fluency: now a workplace skill.",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_49aa740149",
    "category": "Emoji Decoder",
-   "roundType": "trivia",
+   "roundType": "decode",
    "question": "Decode the emojis (Office phrase)",
    "emoji": "⬇️ 🍎 🌳",
    "options": [
@@ -255,12 +287,14 @@
     "Circle back"
    ],
    "correctAnswer": "Low hanging fruit",
-   "funFact": "The emojis spelled out \"Low hanging fruit\". Emoji fluency: now a workplace skill."
+   "funFact": "The emojis spelled out \"Low hanging fruit\". Emoji fluency: now a workplace skill.",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_664dfedab1",
    "category": "Emoji Decoder",
-   "roundType": "trivia",
+   "roundType": "decode",
    "question": "Decode the emojis (Office phrase)",
    "emoji": "🦆 🦆 🦆 ➡️",
    "options": [
@@ -270,7 +304,9 @@
     "Ducks in a row"
    ],
    "correctAnswer": "Ducks in a row",
-   "funFact": "The emojis spelled out \"Ducks in a row\". Emoji fluency: now a workplace skill."
+   "funFact": "The emojis spelled out \"Ducks in a row\". Emoji fluency: now a workplace skill.",
+   "difficulty": "hard",
+   "format": "mc"
   },
   {
    "id": "q_3992be6593",
@@ -285,7 +321,9 @@
     "SPREADSHEET"
    ],
    "correctAnswer": "MEETING",
-   "funFact": "MEETING: could have been an email."
+   "funFact": "MEETING: could have been an email.",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_afb382a7e8",
@@ -300,7 +338,9 @@
     "DEADLINE"
    ],
    "correctAnswer": "DEADLINE",
-   "funFact": "DEADLINE: whoosh! there it goes."
+   "funFact": "DEADLINE: whoosh! there it goes.",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_3ac61920fe",
@@ -315,7 +355,9 @@
     "BIRYANI"
    ],
    "correctAnswer": "SAMOSA",
-   "funFact": "SAMOSA: triangle of happiness."
+   "funFact": "SAMOSA: triangle of happiness.",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_1309a567a2",
@@ -330,7 +372,9 @@
     "WEEKEND"
    ],
    "correctAnswer": "BIRYANI",
-   "funFact": "BIRYANI: friday lunch order."
+   "funFact": "BIRYANI: friday lunch order.",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_c5dd5b8fdd",
@@ -345,7 +389,9 @@
     "PASSWORD"
    ],
    "correctAnswer": "WEEKEND",
-   "funFact": "WEEKEND: too short, always."
+   "funFact": "WEEKEND: too short, always.",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_8ac7bf1aa9",
@@ -360,7 +406,9 @@
     "APPRAISAL"
    ],
    "correctAnswer": "APPRAISAL",
-   "funFact": "APPRAISAL: once a year, hopes high."
+   "funFact": "APPRAISAL: once a year, hopes high.",
+   "difficulty": "hard",
+   "format": "mc"
   },
   {
    "id": "q_b3782c2b9e",
@@ -375,7 +423,9 @@
     "MEETING"
    ],
    "correctAnswer": "PASSWORD",
-   "funFact": "PASSWORD: you forgot it again."
+   "funFact": "PASSWORD: you forgot it again.",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_b135a1f9dc",
@@ -390,7 +440,9 @@
     "APPRAISAL"
    ],
    "correctAnswer": "SPREADSHEET",
-   "funFact": "SPREADSHEET: rows, columns, tears."
+   "funFact": "SPREADSHEET: rows, columns, tears.",
+   "difficulty": "hard",
+   "format": "mc"
   },
   {
    "id": "q_d0289cb2ba",
@@ -405,7 +457,9 @@
     "SAMOSA"
    ],
    "correctAnswer": "PANTRY",
-   "funFact": "PANTRY: where the gossip lives."
+   "funFact": "PANTRY: where the gossip lives.",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_0e55938c2a",
@@ -420,7 +474,9 @@
     "PASSWORD"
    ],
    "correctAnswer": "KEYBOARD",
-   "funFact": "KEYBOARD: crumbs live here."
+   "funFact": "KEYBOARD: crumbs live here.",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_1625e0f5e6",
@@ -435,7 +491,9 @@
     "MEETING"
    ],
    "correctAnswer": "PROMOTION",
-   "funFact": "PROMOTION: next year, definitely."
+   "funFact": "PROMOTION: next year, definitely.",
+   "difficulty": "hard",
+   "format": "mc"
   },
   {
    "id": "q_286420596f",
@@ -450,7 +508,9 @@
     "APPRAISAL"
    ],
    "correctAnswer": "CALENDAR",
-   "funFact": "CALENDAR: double-booked again."
+   "funFact": "CALENDAR: double-booked again.",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_8744ca0003",
@@ -465,7 +525,9 @@
     "HOLIDAY"
    ],
    "correctAnswer": "JALEBI",
-   "funFact": "JALEBI: sweet, orange, curly."
+   "funFact": "JALEBI: sweet, orange, curly.",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_dd11e2f3d1",
@@ -480,12 +542,14 @@
     "MEETING"
    ],
    "correctAnswer": "HOLIDAY",
-   "funFact": "HOLIDAY: out of office."
+   "funFact": "HOLIDAY: out of office.",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_31a09ae774",
    "category": "Odd One Out",
-   "roundType": "trivia",
+   "roundType": "brain",
    "question": "Which one does not belong?",
    "options": [
     "Excel",
@@ -494,12 +558,14 @@
     "Netflix"
    ],
    "correctAnswer": "Netflix",
-   "funFact": "Netflix is not part of Microsoft Office (sadly)."
+   "funFact": "Netflix is not part of Microsoft Office (sadly).",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_80e17b1599",
    "category": "Odd One Out",
-   "roundType": "trivia",
+   "roundType": "brain",
    "question": "Which one does not belong?",
    "options": [
     "Monday",
@@ -508,12 +574,14 @@
     "Sunday"
    ],
    "correctAnswer": "Sunday",
-   "funFact": "Sunday is not a working day."
+   "funFact": "Sunday is not a working day.",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_ca873572d6",
    "category": "Odd One Out",
-   "roundType": "trivia",
+   "roundType": "brain",
    "question": "Which one does not belong?",
    "options": [
     "Python",
@@ -522,12 +590,14 @@
     "JavaScript"
    ],
    "correctAnswer": "Cobra",
-   "funFact": "Cobra is a snake, not a programming language."
+   "funFact": "Cobra is a snake, not a programming language.",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_89c56da13f",
    "category": "Odd One Out",
-   "roundType": "trivia",
+   "roundType": "brain",
    "question": "Which one does not belong?",
    "options": [
     "Ctrl + C",
@@ -536,12 +606,14 @@
     "Ctrl + Chai"
    ],
    "correctAnswer": "Ctrl + Chai",
-   "funFact": "Ctrl + Chai does not exist (yet)."
+   "funFact": "Ctrl + Chai does not exist (yet).",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_9336af256b",
    "category": "Odd One Out",
-   "roundType": "trivia",
+   "roundType": "brain",
    "question": "Which one does not belong?",
    "options": [
     "Shah Rukh Khan",
@@ -550,12 +622,14 @@
     "Genghis Khan"
    ],
    "correctAnswer": "Genghis Khan",
-   "funFact": "Genghis Khan never did a Bollywood movie."
+   "funFact": "Genghis Khan never did a Bollywood movie.",
+   "difficulty": "hard",
+   "format": "mc"
   },
   {
    "id": "q_d4b38f1773",
    "category": "Odd One Out",
-   "roundType": "trivia",
+   "roundType": "brain",
    "question": "Which one does not belong?",
    "options": [
     "Mercury",
@@ -564,12 +638,14 @@
     "Mars"
    ],
    "correctAnswer": "Pluto",
-   "funFact": "Pluto is no longer a planet."
+   "funFact": "Pluto is no longer a planet.",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_d4e963b514",
    "category": "Odd One Out",
-   "roundType": "trivia",
+   "roundType": "brain",
    "question": "Which one is not a sweet?",
    "options": [
     "Gulab Jamun",
@@ -578,12 +654,14 @@
     "Pav Bhaji"
    ],
    "correctAnswer": "Pav Bhaji",
-   "funFact": "Pav Bhaji is spicy, not sweet."
+   "funFact": "Pav Bhaji is spicy, not sweet.",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_28668d9283",
    "category": "Odd One Out",
-   "roundType": "trivia",
+   "roundType": "brain",
    "question": "Which one does not belong?",
    "options": [
     "Zoom",
@@ -592,12 +670,14 @@
     "Uber"
    ],
    "correctAnswer": "Uber",
-   "funFact": "Uber does rides, not video calls."
+   "funFact": "Uber does rides, not video calls.",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_3b230cface",
    "category": "Odd One Out",
-   "roundType": "trivia",
+   "roundType": "brain",
    "question": "Which one does not belong?",
    "options": [
     "Chai",
@@ -606,12 +686,14 @@
     "Lassi"
    ],
    "correctAnswer": "Lassi",
-   "funFact": "Lassi is the only cold one."
+   "funFact": "Lassi is the only cold one.",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_550cfb20cb",
    "category": "Odd One Out",
-   "roundType": "trivia",
+   "roundType": "brain",
    "question": "Which one does not belong?",
    "options": [
     "Laptop",
@@ -620,12 +702,14 @@
     "Cheese"
    ],
    "correctAnswer": "Cheese",
-   "funFact": "Unless your mouse is a real one."
+   "funFact": "Unless your mouse is a real one.",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_75465e3d34",
    "category": "Quick Riddles",
-   "roundType": "trivia",
+   "roundType": "brain",
    "question": "What has keys but cannot open locks?",
    "options": [
     "A keyboard",
@@ -634,12 +718,14 @@
     "A fridge"
    ],
    "correctAnswer": "A keyboard",
-   "funFact": "Your keyboard has more keys than your house. And opens nothing."
+   "funFact": "Your keyboard has more keys than your house. And opens nothing.",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_63d0af07c3",
    "category": "Quick Riddles",
-   "roundType": "trivia",
+   "roundType": "brain",
    "question": "What gets wetter the more it dries?",
    "options": [
     "A sponge",
@@ -648,12 +734,14 @@
     "A cloud"
    ],
    "correctAnswer": "A towel",
-   "funFact": "The towel: the only thing that works harder the more it dries."
+   "funFact": "The towel: the only thing that works harder the more it dries.",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_0d739da98b",
    "category": "Quick Riddles",
-   "roundType": "trivia",
+   "roundType": "brain",
    "question": "I am tall when I am young and short when I am old. What am I?",
    "options": [
     "A tree",
@@ -662,12 +750,14 @@
     "Your patience"
    ],
    "correctAnswer": "A candle",
-   "funFact": "A candle: born tall, retires short."
+   "funFact": "A candle: born tall, retires short.",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_369734b6ca",
    "category": "Quick Riddles",
-   "roundType": "trivia",
+   "roundType": "brain",
    "question": "What can you catch but not throw?",
    "options": [
     "A ball",
@@ -676,12 +766,14 @@
     "A fish"
    ],
    "correctAnswer": "A cold",
-   "funFact": "You catch a cold, but nobody wants it thrown back."
+   "funFact": "You catch a cold, but nobody wants it thrown back.",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_b603c82339",
    "category": "Quick Riddles",
-   "roundType": "trivia",
+   "roundType": "brain",
    "question": "What goes up but never comes down?",
    "options": [
     "A balloon",
@@ -690,12 +782,14 @@
     "Prices"
    ],
    "correctAnswer": "Your age",
-   "funFact": "Your age only goes up. Unlike your salary."
+   "funFact": "Your age only goes up. Unlike your salary.",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_72b6b3a3b1",
    "category": "Quick Riddles",
-   "roundType": "trivia",
+   "roundType": "brain",
    "question": "What has hands but cannot clap?",
    "options": [
     "A clock",
@@ -704,12 +798,14 @@
     "A manager"
    ],
    "correctAnswer": "A clock",
-   "funFact": "A clock has hands but never claps, even at a good presentation."
+   "funFact": "A clock has hands but never claps, even at a good presentation.",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_8910597275",
    "category": "Quick Riddles",
-   "roundType": "trivia",
+   "roundType": "brain",
    "question": "The more you take, the more you leave behind. What are they?",
    "options": [
     "Photos",
@@ -718,12 +814,14 @@
     "Snacks"
    ],
    "correctAnswer": "Footsteps",
-   "funFact": "Footsteps: the more you take, the more you leave behind."
+   "funFact": "Footsteps: the more you take, the more you leave behind.",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_ece06b7c9b",
    "category": "Quick Riddles",
-   "roundType": "trivia",
+   "roundType": "brain",
    "question": "What runs but never walks?",
    "options": [
     "A river",
@@ -732,12 +830,14 @@
     "A rumour"
    ],
    "correctAnswer": "A river",
-   "funFact": "A river runs all day and never needs a fitness tracker."
+   "funFact": "A river runs all day and never needs a fitness tracker.",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_aef892bf94",
    "category": "Quick Riddles",
-   "roundType": "trivia",
+   "roundType": "brain",
    "question": "What has one eye but cannot see?",
    "options": [
     "A needle",
@@ -746,12 +846,14 @@
     "A camera"
    ],
    "correctAnswer": "A needle",
-   "funFact": "A needle has one eye and still sees everything through."
+   "funFact": "A needle has one eye and still sees everything through.",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_643df919ce",
    "category": "Quick Riddles",
-   "roundType": "trivia",
+   "roundType": "brain",
    "question": "What is full of holes but still holds water?",
    "options": [
     "A net",
@@ -760,12 +862,14 @@
     "A sieve"
    ],
    "correctAnswer": "A sponge",
-   "funFact": "A sponge: full of holes, still holding it together. Relatable."
+   "funFact": "A sponge: full of holes, still holding it together. Relatable.",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_9b46d89f4f",
-   "category": "Finish the Phrase",
-   "roundType": "showdown",
+   "category": "Desi Proverbs",
+   "roundType": "decode",
    "question": "Finish the phrase: Ghar ki murgi ___ barabar",
    "options": [
     "daal",
@@ -774,12 +878,14 @@
     "biryani"
    ],
    "correctAnswer": "daal",
-   "funFact": "Meaning: we undervalue what we have at home, even ghar ki murgi."
+   "funFact": "Meaning: we undervalue what we have at home, even ghar ki murgi.",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_444d8ae7a3",
-   "category": "Finish the Phrase",
-   "roundType": "showdown",
+   "category": "Desi Proverbs",
+   "roundType": "decode",
    "question": "Finish the phrase: Bandar kya jaane ___ ka swaad",
    "options": [
     "aam",
@@ -788,12 +894,14 @@
     "mirchi"
    ],
    "correctAnswer": "adrak",
-   "funFact": "Meaning: some people cannot appreciate good things, just as a monkey cannot savour ginger."
+   "funFact": "Meaning: some people cannot appreciate good things, just as a monkey cannot savour ginger.",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_ac833c5597",
-   "category": "Finish the Phrase",
-   "roundType": "showdown",
+   "category": "Desi Proverbs",
+   "roundType": "decode",
    "question": "Finish the phrase: Der aaye, ___ aaye",
    "options": [
     "jaldi",
@@ -802,12 +910,14 @@
     "thak ke"
    ],
    "correctAnswer": "durust",
-   "funFact": "Meaning: better late than never. Your Monday reply is now officially durust."
+   "funFact": "Meaning: better late than never. Your Monday reply is now officially durust.",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_5c1c48fee2",
-   "category": "Finish the Phrase",
-   "roundType": "warmup",
+   "category": "Office Lingo",
+   "roundType": "office",
    "question": "Finish the phrase: Let's take this ___",
    "options": [
     "offline",
@@ -816,12 +926,14 @@
     "personally"
    ],
    "correctAnswer": "offline",
-   "funFact": "Office translation: \"I would rather not discuss this in front of everyone.\""
+   "funFact": "Office translation: \"I would rather not discuss this in front of everyone.\"",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_a63aef5046",
-   "category": "Finish the Phrase",
-   "roundType": "warmup",
+   "category": "Office Lingo",
+   "roundType": "office",
    "question": "Finish the phrase: Per my last ___",
    "options": [
     "email",
@@ -830,12 +942,14 @@
     "nerve"
    ],
    "correctAnswer": "email",
-   "funFact": "Office translation: \"As I already said, politely and in writing…\""
+   "funFact": "Office translation: \"As I already said, politely and in writing…\"",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_099702839f",
-   "category": "Finish the Phrase",
-   "roundType": "warmup",
+   "category": "Office Lingo",
+   "roundType": "office",
    "question": "Finish the phrase: Sorry, you are on ___!",
    "options": [
     "mute",
@@ -844,12 +958,14 @@
     "speaker"
    ],
    "correctAnswer": "mute",
-   "funFact": "The most-said sentence of the video call era."
+   "funFact": "The most-said sentence of the video call era.",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_c6a20d44ce",
-   "category": "Finish the Phrase",
-   "roundType": "warmup",
+   "category": "Office Lingo",
+   "roundType": "office",
    "question": "Finish the phrase: Can everyone see my ___?",
    "options": [
     "screen",
@@ -858,12 +974,14 @@
     "salary"
    ],
    "correctAnswer": "screen",
-   "funFact": "Usually followed by \"Can you see it now?\""
+   "funFact": "Usually followed by \"Can you see it now?\"",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_0b1cbac94c",
-   "category": "Finish the Phrase",
-   "roundType": "showdown",
+   "category": "Desi Proverbs",
+   "roundType": "decode",
    "question": "Finish the phrase: Ab pachhtaye hot kya, jab chidiya chug gayi ___",
    "options": [
     "khet",
@@ -872,12 +990,14 @@
     "phool"
    ],
    "correctAnswer": "khet",
-   "funFact": "Meaning: no use regretting once the damage is done; the birds already ate the field."
+   "funFact": "Meaning: no use regretting once the damage is done; the birds already ate the field.",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_04c9d0dcc4",
-   "category": "Finish the Phrase",
-   "roundType": "showdown",
+   "category": "Desi Proverbs",
+   "roundType": "decode",
    "question": "Finish the phrase: Naach na jaane, ___ tedha",
    "options": [
     "aangan",
@@ -886,12 +1006,14 @@
     "joota"
    ],
    "correctAnswer": "aangan",
-   "funFact": "Meaning: blaming the floor for your bad dancing. Classic excuse."
+   "funFact": "Meaning: blaming the floor for your bad dancing. Classic excuse.",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_6e75f00888",
-   "category": "Finish the Phrase",
-   "roundType": "warmup",
+   "category": "Office Lingo",
+   "roundType": "office",
    "question": "Finish the phrase: Let's put a pin in ___",
    "options": [
     "it",
@@ -900,12 +1022,14 @@
     "the budget"
    ],
    "correctAnswer": "it",
-   "funFact": "Office translation: \"Let's forget about this until after lunch.\""
+   "funFact": "Office translation: \"Let's forget about this until after lunch.\"",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_5ae14a233f",
    "category": "Weird Facts",
-   "roundType": "warmup",
+   "roundType": "weird",
    "question": "What is a group of flamingos called?",
    "options": [
     "A flamboyance",
@@ -916,12 +1040,14 @@
    "correctAnswer": "A flamboyance",
    "funFact": "A flamboyance of flamingos. Honestly the most accurate name in nature.",
    "source": "https://www.weareteachers.com/weird-fun-facts/",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_e1a995d1e7",
    "category": "Weird Facts",
-   "roundType": "trivia",
+   "roundType": "weird",
    "question": "Which country says you shouldn't keep just one guinea pig, because they need company?",
    "options": [
     "Switzerland",
@@ -932,12 +1058,14 @@
    "correctAnswer": "Switzerland",
    "funFact": "Swiss law treats guinea pigs as social animals, so a lone guinea pig is a no-no.",
    "source": "https://www.weareteachers.com/weird-fun-facts/",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "hard",
+   "format": "mc"
   },
   {
    "id": "q_9d1ce0336f",
    "category": "Weird Facts",
-   "roundType": "trivia",
+   "roundType": "weird",
    "question": "Astronomers have a name for the average colour of the universe. What is it?",
    "options": [
     "Cosmic latte",
@@ -948,12 +1076,14 @@
    "correctAnswer": "Cosmic latte",
    "funFact": "The universe is basically a milky coffee. Chai lovers are filing a complaint.",
    "source": "https://www.classpop.com/magazine/weird-facts",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "hard",
+   "format": "mc"
   },
   {
    "id": "q_ae5347838a",
    "category": "Weird Facts",
-   "roundType": "trivia",
+   "roundType": "weird",
    "question": "The Anglo-Zanzibar War of 1896 is often called the shortest war in history. Roughly how long did it last?",
    "options": [
     "Less than an hour",
@@ -964,12 +1094,14 @@
    "correctAnswer": "Less than an hour",
    "funFact": "Usually quoted as 38 minutes. Some stand-up meetings last longer.",
    "source": "https://www.guinnessworldrecords.com/world-records/65353-shortest-war",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_5af66ddcc6",
    "category": "Weird Facts",
-   "roundType": "warmup",
+   "roundType": "weird",
    "question": "Why does the Eiffel Tower get slightly taller on hot summer days?",
    "options": [
     "Its metal expands in the heat",
@@ -980,12 +1112,14 @@
    "correctAnswer": "Its metal expands in the heat",
    "funFact": "Heat makes metal expand, so the tower literally has a growth spurt in summer.",
    "source": "https://science.howstuffworks.com/weird-facts.htm",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_51f9d9f712",
    "category": "Weird Facts",
-   "roundType": "trivia",
+   "roundType": "weird",
    "question": "What is Scotland's national animal?",
    "options": [
     "The unicorn",
@@ -996,12 +1130,14 @@
    "correctAnswer": "The unicorn",
    "funFact": "Scotland picked a mythical creature. Bold move, and nobody can prove it wrong.",
    "source": "https://www.scribd.com/document/721260596/fun-facts1",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_f7a111f382",
    "category": "Funny GK",
-   "roundType": "showdown",
+   "roundType": "weird",
    "question": "On the planet Venus, which lasts longer?",
    "options": [
     "One day",
@@ -1012,12 +1148,14 @@
    "correctAnswer": "One day",
    "funFact": "Venus spins so slowly that one Venus day (about 243 Earth days) is longer than its year (about 225).",
    "source": "https://science.nasa.gov/venus/venus-facts/",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "hard",
+   "format": "mc"
   },
   {
    "id": "q_d2fa696997",
    "category": "Weird Facts",
-   "roundType": "warmup",
+   "roundType": "weird",
    "question": "Archaeologists found honey in ancient Egyptian tombs. What state was it in?",
    "options": [
     "Still edible",
@@ -1028,12 +1166,14 @@
    "correctAnswer": "Still edible",
    "funFact": "Honey basically never spoils. The ultimate long-life pantry item.",
    "source": "https://www.scribd.com/document/721260596/fun-facts1",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_c87b1e64a7",
    "category": "Funny GK",
-   "roundType": "trivia",
+   "roundType": "weird",
    "question": "\"Hippopotomonstrosesquippedaliophobia\" is the fear of what?",
    "options": [
     "Long words",
@@ -1044,12 +1184,14 @@
    "correctAnswer": "Long words",
    "funFact": "The fear of long words has one of the longest names. Cruel, really.",
    "source": "https://science.howstuffworks.com/weird-facts.htm",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_53410bed88",
    "category": "Weird Facts",
-   "roundType": "warmup",
+   "roundType": "weird",
    "question": "What shape is wombat poop?",
    "options": [
     "Cube",
@@ -1060,11 +1202,13 @@
    "correctAnswer": "Cube",
    "funFact": "Wombats leave cube-shaped droppings. Nature's own dice.",
    "source": "https://www.mentalfloss.com/animals/animal-trivia-questions",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_62d13ec7b1",
-   "category": "Funny GK",
+   "category": "Quick GK",
    "roundType": "rapid",
    "question": "How many hearts does an octopus have?",
    "options": [
@@ -1076,11 +1220,13 @@
    "correctAnswer": "Three",
    "funFact": "Two hearts pump blood through the gills and one keeps the rest of the body going.",
    "source": "https://www.mentalfloss.com/animals/animal-trivia-questions",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_a66b1263c7",
-   "category": "Weird Facts",
+   "category": "Quick GK",
    "roundType": "rapid",
    "question": "What colour is an octopus's blood?",
    "options": [
@@ -1092,12 +1238,14 @@
    "correctAnswer": "Blue",
    "funFact": "Octopus blood uses copper instead of iron, which turns it blue. Royal, literally.",
    "source": "https://www.animalsaroundtheglobe.com/15-animal-facts-that-sound-fake-but-are-absolutely-true-7-336519/",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_02fa51d5f0",
-   "category": "Funny GK",
-   "roundType": "warmup",
+   "category": "Quick GK",
+   "roundType": "rapid",
    "question": "Which of these animals is famous for snoozing up to about 20 hours a day?",
    "options": [
     "Koala",
@@ -1108,12 +1256,14 @@
    "correctAnswer": "Koala",
    "funFact": "Koalas are champion nappers. Goals.",
    "source": "https://www.discoverwildlife.com/animal-facts/facts-about-animals",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_a976d6ffe3",
    "category": "Weird Facts",
-   "roundType": "trivia",
+   "roundType": "weird",
    "question": "How do flamingos usually eat?",
    "options": [
     "With their heads upside down",
@@ -1124,11 +1274,13 @@
    "correctAnswer": "With their heads upside down",
    "funFact": "Flamingos flip their heads upside down and filter food through their bills.",
    "source": "https://www.animalsaroundtheglobe.com/15-animal-facts-that-sound-fake-but-are-absolutely-true-7-336519/",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_8421e8d5af",
-   "category": "Funny GK",
+   "category": "Quick GK",
    "roundType": "rapid",
    "question": "Which bird can fly backwards?",
    "options": [
@@ -1140,12 +1292,14 @@
    "correctAnswer": "Hummingbird",
    "funFact": "Hummingbirds can reverse. Unlike your project timeline.",
    "source": "https://www.buzzfeed.com/kasiagalazka/surprising-facts-about-animals",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_2fe0b4f5dd",
    "category": "Weird Facts",
-   "roundType": "showdown",
+   "roundType": "weird",
    "question": "Trained pigeons have learned to tell apart paintings by which two artists?",
    "options": [
     "Picasso and Monet",
@@ -1156,12 +1310,14 @@
    "correctAnswer": "Picasso and Monet",
    "funFact": "Pigeons: better art critics than most of us.",
    "source": "https://www.mentalfloss.com/animals/50-incredible-animal-facts-youll-want-share",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "hard",
+   "format": "mc"
   },
   {
    "id": "q_dfaf5ada75",
    "category": "Weird Facts",
-   "roundType": "showdown",
+   "roundType": "weird",
    "question": "All clownfish are born what?",
    "options": [
     "Male",
@@ -1172,12 +1328,14 @@
    "correctAnswer": "Male",
    "funFact": "All clownfish start out male, and some later turn female.",
    "source": "https://www.mentalfloss.com/article/86578/50-incredible-animal-facts-youll-want-share",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "hard",
+   "format": "mc"
   },
   {
    "id": "q_b31edaf6a6",
    "category": "Weird Facts",
-   "roundType": "trivia",
+   "roundType": "weird",
    "question": "In the UK, who legally owns all unmarked mute swans in open water?",
    "options": [
     "The British monarch",
@@ -1188,12 +1346,14 @@
    "correctAnswer": "The British monarch",
    "funFact": "Swans: possibly the most royal birds in Britain.",
    "source": "https://www.mentalfloss.com/article/86578/50-incredible-animal-facts-youll-want-share",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_eee72968ab",
    "category": "Funny GK",
-   "roundType": "trivia",
+   "roundType": "weird",
    "question": "Which statement about guinea pigs is true?",
    "options": [
     "They are neither pigs nor from Guinea",
@@ -1204,12 +1364,14 @@
    "correctAnswer": "They are neither pigs nor from Guinea",
    "funFact": "Guinea pigs are rodents, and they come from South America. Their name lied to us.",
    "source": "https://www.buzzfeed.com/kasiagalazka/surprising-facts-about-animals",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_b27cb9fb04",
    "category": "Weird Facts",
-   "roundType": "trivia",
+   "roundType": "weird",
    "question": "If you could look under a tiger's fur, what would you see?",
    "options": [
     "Striped skin",
@@ -1220,12 +1382,14 @@
    "correctAnswer": "Striped skin",
    "funFact": "Tigers' stripes go all the way to the skin. Please do not check personally.",
    "source": "https://www.weareteachers.com/weird-fun-facts/",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_0d9c842df3",
    "category": "Weird Facts",
-   "roundType": "trivia",
+   "roundType": "weird",
    "question": "Why are flamingos pink?",
    "options": [
     "Pigments in the food they eat",
@@ -1236,12 +1400,14 @@
    "correctAnswer": "Pigments in the food they eat",
    "funFact": "Natural pigments in their diet slowly tint their feathers, and even their insides, pink.",
    "source": "https://www.discoverwildlife.com/animal-facts/facts-about-animals",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_4e1f460135",
    "category": "Weird Facts",
-   "roundType": "showdown",
+   "roundType": "weird",
    "question": "Female Komodo dragons can sometimes have babies with no male involved. What is this called?",
    "options": [
     "Virgin birth",
@@ -1252,12 +1418,14 @@
    "correctAnswer": "Virgin birth",
    "funFact": "Scientists call it parthenogenesis. Komodo dragons simply skip the dating apps.",
    "source": "https://www.discoverwildlife.com/animal-facts/facts-about-animals",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "hard",
+   "format": "mc"
   },
   {
    "id": "q_b852329965",
    "category": "Weird Facts",
-   "roundType": "showdown",
+   "roundType": "weird",
    "question": "Which of these animals is venomous?",
    "options": [
     "The male platypus",
@@ -1268,12 +1436,14 @@
    "correctAnswer": "The male platypus",
    "funFact": "Male platypuses have venomous spurs on their back legs. Cute, but don't hug.",
    "source": "https://www.buzzfeed.com/kasiagalazka/surprising-facts-about-animals",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "hard",
+   "format": "mc"
   },
   {
    "id": "q_7e92237188",
    "category": "Workplace Humour",
-   "roundType": "warmup",
+   "roundType": "office",
    "question": "The world's first webcam was pointed at what?",
    "options": [
     "A coffee pot",
@@ -1284,12 +1454,14 @@
    "correctAnswer": "A coffee pot",
    "funFact": "Cambridge researchers wanted to know if the coffee pot was full before walking to it. Peak office problem solving.",
    "source": "https://www.guinnessworldrecords.com/world-records/114885-first-webcam",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_1bd897942d",
    "category": "Workplace Humour",
-   "roundType": "trivia",
+   "roundType": "office",
    "question": "The first known spam email, sent in 1978, was trying to sell what?",
    "options": [
     "Computers",
@@ -1300,11 +1472,13 @@
    "correctAnswer": "Computers",
    "funFact": "A marketer sent it to 393 people on ARPANET. The inbox has never recovered.",
    "source": "https://symbolics.com/internet-museum/?p=3984",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "hard",
+   "format": "mc"
   },
   {
    "id": "q_1ac81d04ba",
-   "category": "Workplace Humour",
+   "category": "Office Lingo",
    "roundType": "rapid",
    "question": "In office emails, what does \"EOD\" usually mean?",
    "options": [
@@ -1316,11 +1490,13 @@
    "correctAnswer": "End of day",
    "funFact": "\"EOD\" also secretly means \"I will remember this at 6:58 pm.\"",
    "source": "common workplace usage",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_9d44d7101c",
-   "category": "Workplace Humour",
+   "category": "Office Lingo",
    "roundType": "rapid",
    "question": "What does \"OOO\" mean in a calendar status?",
    "options": [
@@ -1332,12 +1508,14 @@
    "correctAnswer": "Out of office",
    "funFact": "The three most beautiful letters in any inbox.",
    "source": "common workplace usage",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_804f9329fc",
    "category": "Workplace Humour",
-   "roundType": "trivia",
+   "roundType": "office",
    "question": "In email, what does \"BCC\" stand for?",
    "options": [
     "Blind carbon copy",
@@ -1348,12 +1526,14 @@
    "correctAnswer": "Blind carbon copy",
    "funFact": "A carbon copy was a real paper copy made with carbon paper. BCC is the sneaky version.",
    "source": "common workplace usage",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_21a7e2a3f0",
    "category": "Workplace Humour",
-   "roundType": "trivia",
+   "roundType": "office",
    "question": "What is the \"2-minute rule\" in productivity?",
    "options": [
     "If it takes less than 2 minutes, do it now",
@@ -1364,11 +1544,13 @@
    "correctAnswer": "If it takes less than 2 minutes, do it now",
    "funFact": "Small tasks done now don't pile up later. Replying to this quiz counts.",
    "source": "https://ahaslides.com/hr/blog/trivia-questions-for-work/",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_018573c67e",
-   "category": "Workplace Humour",
+   "category": "Office Lingo",
    "roundType": "rapid",
    "question": "What does \"TL;DR\" stand for?",
    "options": [
@@ -1380,12 +1562,14 @@
    "correctAnswer": "Too long; didn't read",
    "funFact": "The polite internet way to say \"just give me the summary\".",
    "source": "common internet usage",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_23334a00a0",
-   "category": "Workplace Humour",
-   "roundType": "warmup",
+   "category": "Office Lingo",
+   "roundType": "rapid",
    "question": "What does \"ASAP\" stand for?",
    "options": [
     "As soon as possible",
@@ -1396,12 +1580,14 @@
    "correctAnswer": "As soon as possible",
    "funFact": "In reality ASAP often means \"whenever, but I want you to feel the urgency\".",
    "source": "common workplace usage",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_edae7f99de",
    "category": "Pop Culture",
-   "roundType": "showdown",
+   "roundType": "decode",
    "question": "In \"The Office\" (US), what company does Michael Scott start after leaving Dunder Mifflin?",
    "options": [
     "The Michael Scott Paper Company",
@@ -1412,12 +1598,14 @@
    "correctAnswer": "The Michael Scott Paper Company",
    "funFact": "Run from a tiny office with big dreams and very cheap paper.",
    "source": "https://ahaslides.com/es/blog/trivia-questions-for-work/",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "hard",
+   "format": "mc"
   },
   {
    "id": "q_d65fecd380",
    "category": "Pop Culture",
-   "roundType": "trivia",
+   "roundType": "decode",
    "question": "Which movie gave us the famous line \"Show me the money!\"?",
    "options": [
     "Jerry Maguire",
@@ -1428,12 +1616,14 @@
    "correctAnswer": "Jerry Maguire",
    "funFact": "Also the unofficial anthem of appraisal season.",
    "source": "https://ahaslides.com/es/blog/trivia-questions-for-work/",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_ea94230016",
    "category": "Pop Culture",
-   "roundType": "trivia",
+   "roundType": "decode",
    "question": "In the 2001 film \"Shrek\", who voices Donkey?",
    "options": [
     "Eddie Murphy",
@@ -1444,12 +1634,14 @@
    "correctAnswer": "Eddie Murphy",
    "funFact": "\"Are we there yet?\" became every road trip ever.",
    "source": "https://www.weekend.com/post/pop-trivia-questions",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_be223b13e7",
    "category": "Pop Culture",
-   "roundType": "showdown",
+   "roundType": "decode",
    "question": "What is the family name of the superheroes in Pixar's \"The Incredibles\" (2004)?",
    "options": [
     "Parr",
@@ -1460,12 +1652,14 @@
    "correctAnswer": "Parr",
    "funFact": "Bob, Helen, Violet, Dash and Jack-Jack Parr. Superheroes with a very ordinary surname.",
    "source": "https://www.weekend.com/post/pop-trivia-questions",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "hard",
+   "format": "mc"
   },
   {
    "id": "q_77bfa775f4",
    "category": "Pop Culture",
-   "roundType": "warmup",
+   "roundType": "decode",
    "question": "Which singer headlined the record-breaking Eras Tour?",
    "options": [
     "Taylor Swift",
@@ -1476,12 +1670,14 @@
    "correctAnswer": "Taylor Swift",
    "funFact": "Friendship bracelets became an official currency during the tour.",
    "source": "https://www.jotform.com/blog/celebrity-trivia-questions/",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_370f864d81",
    "category": "Pop Culture",
-   "roundType": "trivia",
+   "roundType": "decode",
    "question": "Which film won Best Picture at the 2020 Oscars?",
    "options": [
     "Parasite",
@@ -1492,12 +1688,14 @@
    "correctAnswer": "Parasite",
    "funFact": "It was the first non-English-language film to win Best Picture.",
    "source": "https://blavity.com/entertainment/pop-culture-trivia",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_4955166b46",
    "category": "Pop Culture",
-   "roundType": "warmup",
+   "roundType": "decode",
    "question": "Which famous theme park is in Anaheim, California?",
    "options": [
     "Disneyland",
@@ -1508,12 +1706,14 @@
    "correctAnswer": "Disneyland",
    "funFact": "The original Disney park. Mickey's first office, basically.",
    "source": "https://blavity.com/entertainment/pop-culture-trivia",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_b780bdb6dd",
    "category": "Pop Culture",
-   "roundType": "showdown",
+   "roundType": "decode",
    "question": "Which rapper famously said \"I'm not a businessman, I'm a business, man\"?",
    "options": [
     "Jay-Z",
@@ -1524,12 +1724,14 @@
    "correctAnswer": "Jay-Z",
    "funFact": "Possibly the best LinkedIn headline ever written.",
    "source": "https://blavity.com/entertainment/pop-culture-trivia",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "hard",
+   "format": "mc"
   },
   {
    "id": "q_6b3b9e9c04",
    "category": "Pop Culture",
-   "roundType": "warmup",
+   "roundType": "decode",
    "question": "Which company makes ChatGPT?",
    "options": [
     "OpenAI",
@@ -1540,12 +1742,14 @@
    "correctAnswer": "OpenAI",
    "funFact": "It has probably drafted at least one email in this room.",
    "source": "https://ahaslides.com/no/blog/trivia-questions-for-work",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_e0f8221b8a",
    "category": "Pop Culture",
-   "roundType": "trivia",
+   "roundType": "decode",
    "question": "The AI chatbot Grok comes from which company founded by Elon Musk?",
    "options": [
     "xAI",
@@ -1556,12 +1760,14 @@
    "correctAnswer": "xAI",
    "funFact": "Grok is from xAI, which Musk launched in 2023.",
    "source": "https://ahaslides.com/et/blog/trivia-questions-for-work/",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_ad5c8a3396",
    "category": "Funny GK",
-   "roundType": "showdown",
+   "roundType": "weird",
    "question": "Botanically speaking, which of these is a true berry?",
    "options": [
     "Banana",
@@ -1572,12 +1778,14 @@
    "correctAnswer": "Banana",
    "funFact": "Bananas count as berries, while strawberries don't. Fruit has trust issues.",
    "source": "https://www.britannica.com/story/is-a-banana-a-berry",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "hard",
+   "format": "mc"
   },
   {
    "id": "q_cda6c65a4c",
    "category": "Weird Facts",
-   "roundType": "trivia",
+   "roundType": "weird",
    "question": "Snow has fallen in which famously hot desert as recently as 2022?",
    "options": [
     "The Sahara",
@@ -1588,12 +1796,14 @@
    "correctAnswer": "The Sahara",
    "funFact": "Even the Sahara gets a surprise winter wonderland now and then.",
    "source": "https://www.weareteachers.com/weird-fun-facts/",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_5346ccaeba",
    "category": "Quick Riddles",
-   "roundType": "warmup",
+   "roundType": "brain",
    "question": "What has a neck but no head?",
    "options": [
     "A bottle",
@@ -1604,12 +1814,14 @@
    "correctAnswer": "A bottle",
    "funFact": "A bottle: all neck, no headaches.",
    "source": "classic riddle",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_4afaad8dd0",
    "category": "Quick Riddles",
-   "roundType": "warmup",
+   "roundType": "brain",
    "question": "What has to be broken before you can use it?",
    "options": [
     "An egg",
@@ -1620,12 +1832,14 @@
    "correctAnswer": "An egg",
    "funFact": "An egg. Omelette you think about that one.",
    "source": "classic riddle",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_1a79da6aa2",
    "category": "Quick Riddles",
-   "roundType": "rapid",
+   "roundType": "brain",
    "question": "What has lots of teeth but can't bite?",
    "options": [
     "A comb",
@@ -1636,12 +1850,14 @@
    "correctAnswer": "A comb",
    "funFact": "A comb: all teeth, zero attitude.",
    "source": "classic riddle",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "easy",
+   "format": "mc"
   },
   {
    "id": "q_c1680ec6f7",
    "category": "Quick Riddles",
-   "roundType": "trivia",
+   "roundType": "brain",
    "question": "What can travel around the world while staying in a corner?",
    "options": [
     "A stamp",
@@ -1652,12 +1868,14 @@
    "correctAnswer": "A stamp",
    "funFact": "A stamp sits in the corner of the envelope and still sees the world.",
    "source": "classic riddle",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "hard",
+   "format": "mc"
   },
   {
    "id": "q_cdc2a7d9bf",
    "category": "Quick Riddles",
-   "roundType": "rapid",
+   "roundType": "brain",
    "question": "What gets bigger the more you take away from it?",
    "options": [
     "A hole",
@@ -1668,12 +1886,14 @@
    "correctAnswer": "A hole",
    "funFact": "A hole: the only thing that grows when you dig into it.",
    "source": "classic riddle",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_1e67de3ff8",
    "category": "Quick Riddles",
-   "roundType": "trivia",
+   "roundType": "brain",
    "question": "What belongs to you, but other people use it more than you do?",
    "options": [
     "Your name",
@@ -1684,12 +1904,14 @@
    "correctAnswer": "Your name",
    "funFact": "Your name: everyone uses it except you. Unless you talk about yourself in the third person.",
    "source": "classic riddle",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "moderate",
+   "format": "mc"
   },
   {
    "id": "q_12c7ed51e2",
    "category": "Quick Riddles",
-   "roundType": "trivia",
+   "roundType": "brain",
    "question": "I speak without a mouth and hear without ears. What am I?",
    "options": [
     "An echo",
@@ -1700,7 +1922,920 @@
    "correctAnswer": "An echo",
    "funFact": "An echo always gets the last word.",
    "source": "classic riddle",
-   "addedOn": "2026-12-08"
+   "addedOn": "2026-12-08",
+   "difficulty": "moderate",
+   "format": "mc"
+  },
+  {
+   "id": "q_8f6c4f2b2b",
+   "category": "Tech MythBusters",
+   "roundType": "factfiction",
+   "question": "The first computer \"bug\" was a real moth found stuck inside a computer.",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fact",
+   "funFact": "In 1947 operators of the Harvard Mark II taped the moth into their logbook as the \"first actual case of bug being found\".",
+   "difficulty": "moderate",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_a38b8715e8",
+   "category": "Tech MythBusters",
+   "roundType": "factfiction",
+   "question": "Force-closing all your background apps saves a lot of phone battery.",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fiction",
+   "funFact": "Apple and Google both say it doesn't help. Restarting an app from scratch can actually use more power.",
+   "difficulty": "moderate",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_10b78bdf37",
+   "category": "Tech MythBusters",
+   "roundType": "factfiction",
+   "question": "Wi-Fi is short for \"Wireless Fidelity\".",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fiction",
+   "funFact": "Wi-Fi is a brand name dreamed up by a branding agency. It never stood for anything.",
+   "difficulty": "hard",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_9d5dc23090",
+   "category": "Tech MythBusters",
+   "roundType": "factfiction",
+   "question": "Email is older than the World Wide Web.",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fact",
+   "funFact": "Ray Tomlinson sent network email in 1971. The Web was proposed in 1989, so email had an 18-year head start.",
+   "difficulty": "moderate",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_4c2fcb361c",
+   "category": "Tech MythBusters",
+   "roundType": "factfiction",
+   "question": "Bluetooth is named after a Viking-age king.",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fact",
+   "funFact": "It's named after Harald \"Bluetooth\" Gormsson, a Danish king who united tribes, just like Bluetooth unites devices.",
+   "difficulty": "moderate",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_1407758490",
+   "category": "Tech MythBusters",
+   "roundType": "factfiction",
+   "question": "The Python programming language is named after the snake.",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fiction",
+   "funFact": "Its creator named it after the comedy show Monty Python's Flying Circus.",
+   "difficulty": "moderate",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_1f4dbecea6",
+   "category": "Tech MythBusters",
+   "roundType": "factfiction",
+   "question": "The very first computer mouse had a wooden shell.",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fact",
+   "funFact": "Douglas Engelbart's 1960s prototype was a wooden block with two metal wheels.",
+   "difficulty": "moderate",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_8a8bb42566",
+   "category": "Tech MythBusters",
+   "roundType": "factfiction",
+   "question": "Bill Gates invented the Ctrl+Alt+Del shortcut.",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fiction",
+   "funFact": "IBM engineer David Bradley created it. He once joked that he invented it, but Bill Gates made it famous.",
+   "difficulty": "hard",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_f054e3809f",
+   "category": "Tech MythBusters",
+   "roundType": "factfiction",
+   "question": "Browsing in incognito mode hides what you visit from your office network.",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fiction",
+   "funFact": "Incognito only stops your own browser saving history. The network can still see where you go.",
+   "difficulty": "easy",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_5a44af2cb6",
+   "category": "Tech MythBusters",
+   "roundType": "factfiction",
+   "question": "Google's original name was BackRub.",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fact",
+   "funFact": "It \"read\" backlinks to rank pages. Good call on the rename.",
+   "difficulty": "moderate",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_fe5dfee72b",
+   "category": "Tech MythBusters",
+   "roundType": "factfiction",
+   "question": "Amazon started out as an online bookstore.",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fact",
+   "funFact": "It began selling books from a garage in 1995. Now it sells everything, including the garage.",
+   "difficulty": "easy",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_b248cd4b77",
+   "category": "Tech MythBusters",
+   "roundType": "factfiction",
+   "question": "Junk email is called \"spam\" because of a Monty Python sketch.",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fact",
+   "funFact": "In the sketch, a group drowns out a café conversation by chanting \"Spam\" over and over. Very much like your inbox.",
+   "difficulty": "moderate",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_4235c75f6f",
+   "category": "Tech MythBusters",
+   "roundType": "factfiction",
+   "question": "Mac computers can't get viruses.",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fiction",
+   "funFact": "Macs get malware too. Fewer attacks than Windows isn't the same as none.",
+   "difficulty": "easy",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_bf6040fc5a",
+   "category": "Work MythBusters",
+   "roundType": "factfiction",
+   "question": "Multitasking makes most people more productive.",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fiction",
+   "funFact": "Switching between tasks costs time and adds mistakes. Your brain mostly takes turns, it doesn't juggle.",
+   "difficulty": "easy",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_b45577d016",
+   "category": "Work MythBusters",
+   "roundType": "factfiction",
+   "question": "Moving to an open-plan office makes colleagues talk face to face more.",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fiction",
+   "funFact": "A 2018 Harvard study found face-to-face chats dropped by about 70% after the move. Emails and messages went up.",
+   "difficulty": "hard",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_1390fd3b54",
+   "category": "Tech MythBusters",
+   "roundType": "factfiction",
+   "question": "The first video ever uploaded to YouTube was filmed at a zoo.",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fact",
+   "funFact": "\"Me at the zoo\" (2005) is 19 seconds of co-founder Jawed Karim talking about elephants' long trunks.",
+   "difficulty": "moderate",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_08bc3e1f76",
+   "category": "Tech MythBusters",
+   "roundType": "factfiction",
+   "question": "Charging a modern smartphone overnight quickly ruins its battery.",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fiction",
+   "funFact": "Modern phones stop or slow charging once full, and many learn your routine to finish just before you wake up.",
+   "difficulty": "moderate",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_987492cb23",
+   "category": "Tech MythBusters",
+   "roundType": "factfiction",
+   "question": "The QWERTY keyboard layout was designed for typewriters, long before computers existed.",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fact",
+   "funFact": "It dates from the 1870s typewriters of Christopher Latham Sholes and simply never went away.",
+   "difficulty": "easy",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_e413419dcd",
+   "category": "Tech MythBusters",
+   "roundType": "factfiction",
+   "question": "The computer that guided Apollo 11 to the Moon had only about 4 KB of working memory.",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fact",
+   "funFact": "The Apollo Guidance Computer had 2,048 words of erasable memory. Your phone has millions of times more.",
+   "difficulty": "hard",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_4156a4ef2a",
+   "category": "Brain MythBusters",
+   "roundType": "factfiction",
+   "question": "Humans use only 10% of their brains.",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fiction",
+   "funFact": "Brain scans show we use virtually all of it, just not all at the same moment. Even on Monday mornings.",
+   "difficulty": "easy",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_31466d3c08",
+   "category": "Life MythBusters",
+   "roundType": "factfiction",
+   "question": "Goldfish have a memory span of only three seconds.",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fiction",
+   "funFact": "Studies show goldfish can remember things for months, and can even be trained to respond to sounds.",
+   "difficulty": "easy",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_255c4e8088",
+   "category": "Work MythBusters",
+   "roundType": "factfiction",
+   "question": "The US standards body NIST recommends forcing everyone to change their passwords every 90 days.",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fiction",
+   "funFact": "NIST's digital identity guidelines say not to force regular changes, only when there's evidence a password has been compromised.",
+   "difficulty": "hard",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_19c2740c9e",
+   "category": "Tech MythBusters",
+   "roundType": "factfiction",
+   "question": "The @ sign in email addresses was picked by email pioneer Ray Tomlinson.",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fact",
+   "funFact": "He chose @ in 1971 because it meant \"at\" and appeared in no one's name.",
+   "difficulty": "moderate",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_264fb4b4d0",
+   "category": "Tech MythBusters",
+   "roundType": "factfiction",
+   "question": "One byte is made up of 8 bits.",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fact",
+   "funFact": "And half a byte, 4 bits, is called a nibble. Programmers are snack people.",
+   "difficulty": "easy",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_7d10205c0a",
+   "category": "Tech MythBusters",
+   "roundType": "factfiction",
+   "question": "The first text message ever sent said \"Merry Christmas\".",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fact",
+   "funFact": "Engineer Neil Papworth sent it from a computer to a phone in December 1992.",
+   "difficulty": "moderate",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_423155b849",
+   "category": "Tech MythBusters",
+   "roundType": "factfiction",
+   "question": "Once you empty the recycle bin, a deleted file can never be recovered.",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fiction",
+   "funFact": "The data often stays on the drive until something overwrites it, which is why recovery tools exist.",
+   "difficulty": "moderate",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_fe9b2fbcc8",
+   "category": "Life MythBusters",
+   "roundType": "factfiction",
+   "question": "Lightning never strikes the same place twice.",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fiction",
+   "funFact": "The Empire State Building gets hit around 20 to 25 times a year.",
+   "difficulty": "easy",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_20f0626a18",
+   "category": "Work MythBusters",
+   "roundType": "factfiction",
+   "question": "Post-it Notes came from a glue experiment that \"failed\".",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fact",
+   "funFact": "A 3M scientist made a weak, reusable adhesive in 1968. Years later a colleague used it to stop bookmarks falling out.",
+   "difficulty": "moderate",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_2cc0e7e877",
+   "category": "Tech MythBusters",
+   "roundType": "factfiction",
+   "question": "The first .com domain ever registered belonged to a computer company called Symbolics.",
+   "options": [
+    "Fact",
+    "Fiction"
+   ],
+   "correctAnswer": "Fact",
+   "funFact": "Symbolics.com was registered on 15 March 1985. It's still online as a little internet museum.",
+   "difficulty": "hard",
+   "format": "tf",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_fdd4a341ff",
+   "category": "Office Survival",
+   "roundType": "office",
+   "question": "Your \"quick 5-minute call\" has reached minute 47. What's the most professional way out?",
+   "options": [
+    "\"I have a hard stop. Shall we note the next steps?\"",
+    "Pretend your Wi-Fi died",
+    "Start eating loudly on camera",
+    "Say \"sorry, you're on mute\" to everyone"
+   ],
+   "correctAnswer": "\"I have a hard stop. Shall we note the next steps?\"",
+   "funFact": "Naming next steps ends a meeting kindly. The fake Wi-Fi drop is a classic, but everyone knows.",
+   "difficulty": "easy",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_6d92893ea2",
+   "category": "Office Survival",
+   "roundType": "office",
+   "question": "You hit Reply All on a company-wide email by mistake. Best move?",
+   "options": [
+    "Send one short apology, then stop",
+    "Reply All again asking everyone to stop replying",
+    "Change your name and move to the hills",
+    "Blame the intern"
+   ],
+   "correctAnswer": "Send one short apology, then stop",
+   "funFact": "Reply-all storms grow because people reply all to ask others to stop replying all.",
+   "difficulty": "easy",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_71c27a8cf1",
+   "category": "Office Survival",
+   "roundType": "office",
+   "question": "What is Amazon's famous \"two-pizza rule\" for teams?",
+   "options": [
+    "A team should be small enough to feed with two pizzas",
+    "Every meeting must order two pizzas",
+    "No pizza before 2 pm",
+    "Two-hour meetings earn a pizza"
+   ],
+   "correctAnswer": "A team should be small enough to feed with two pizzas",
+   "funFact": "Smaller teams mean fewer meetings and faster decisions. And fewer arguments about toppings.",
+   "difficulty": "moderate",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_f75399adfe",
+   "category": "Productivity",
+   "roundType": "office",
+   "question": "In the Eisenhower Matrix, what should you do with tasks that are urgent but not important?",
+   "options": [
+    "Delegate them",
+    "Do them first",
+    "Schedule them for later",
+    "Delete them"
+   ],
+   "correctAnswer": "Delegate them",
+   "funFact": "Urgent and important: do. Important, not urgent: schedule. Urgent, not important: delegate. Neither: delete.",
+   "difficulty": "moderate",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_f3fd86405b",
+   "category": "Productivity",
+   "roundType": "office",
+   "question": "How long is one focus block in the classic Pomodoro Technique?",
+   "options": [
+    "25 minutes",
+    "10 minutes",
+    "45 minutes",
+    "90 minutes"
+   ],
+   "correctAnswer": "25 minutes",
+   "funFact": "It's named after the tomato-shaped kitchen timer its inventor used as a student. Pomodoro is Italian for tomato.",
+   "difficulty": "moderate",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_72a440cee8",
+   "category": "Office Survival",
+   "roundType": "office",
+   "question": "A colleague's cat walks across their keyboard in the middle of a video call. Best response?",
+   "options": [
+    "Carry on, and say hi to the cat",
+    "Report it to HR",
+    "End the meeting at once",
+    "Ask the cat for its view on Q3"
+   ],
+   "correctAnswer": "Carry on, and say hi to the cat",
+   "funFact": "Pets on calls are now so common that some teams count them as honorary members.",
+   "difficulty": "easy",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_aab0dd40d3",
+   "category": "Productivity",
+   "roundType": "office",
+   "question": "What does Parkinson's Law say about work?",
+   "options": [
+    "Work expands to fill the time available",
+    "Meetings always overrun by 10 minutes",
+    "The busiest person gets the most done",
+    "Every team needs a deadline-keeper"
+   ],
+   "correctAnswer": "Work expands to fill the time available",
+   "funFact": "Historian C. Northcote Parkinson wrote it in 1955. Give a task a week and it will take a week.",
+   "difficulty": "moderate",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_930c94b077",
+   "category": "Office Survival",
+   "roundType": "office",
+   "question": "Which is the best subject line for an urgent email?",
+   "options": [
+    "ACTION by 3 pm: approve the client slides",
+    "Hi",
+    "Important!!!!!",
+    "(no subject)"
+   ],
+   "correctAnswer": "ACTION by 3 pm: approve the client slides",
+   "funFact": "Say what you need and by when in the subject. Exclamation marks do not count as a deadline.",
+   "difficulty": "easy",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_7eb3e4fd2e",
+   "category": "Office Lingo",
+   "roundType": "office",
+   "question": "Someone says \"Let's take this offline\". What do they usually mean?",
+   "options": [
+    "Let's discuss it later, outside this meeting",
+    "Unplug your laptop",
+    "Go and work from a café with no Wi-Fi",
+    "Print the slides"
+   ],
+   "correctAnswer": "Let's discuss it later, outside this meeting",
+   "funFact": "Translation: this is about to take 20 minutes and only two of us care.",
+   "difficulty": "easy",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_39e23a2d39",
+   "category": "Productivity",
+   "roundType": "office",
+   "question": "What are the three classic questions in a daily stand-up meeting?",
+   "options": [
+    "What did I do yesterday, what will I do today, what's blocking me?",
+    "What's for lunch, who's late, who's on leave?",
+    "What's the goal, budget and timeline?",
+    "Who, what and why?"
+   ],
+   "correctAnswer": "What did I do yesterday, what will I do today, what's blocking me?",
+   "funFact": "It's called a stand-up because standing keeps it short. In theory.",
+   "difficulty": "moderate",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_2ddd364574",
+   "category": "Office Lingo",
+   "roundType": "office",
+   "question": "What does \"scope creep\" mean in a project?",
+   "options": [
+    "The project keeps growing beyond what was agreed",
+    "A colleague who reads over your shoulder",
+    "A very slow software update",
+    "Cutting the budget"
+   ],
+   "correctAnswer": "The project keeps growing beyond what was agreed",
+   "funFact": "It usually starts with \"Can we just quickly add…\".",
+   "difficulty": "easy",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_8a06df59e5",
+   "category": "Office Survival",
+   "roundType": "office",
+   "question": "Your laptop is on 2% battery as your big presentation starts. Best survival move?",
+   "options": [
+    "Plug in now and keep a backup copy ready to share",
+    "Talk faster",
+    "Switch to dark mode and hope",
+    "Pretend it's a deliberate dramatic pause"
+   ],
+   "correctAnswer": "Plug in now and keep a backup copy ready to share",
+   "funFact": "Pros keep slides on a second device or a shared link. Hope is not a backup plan.",
+   "difficulty": "easy",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_18f8828287",
+   "category": "Office Lingo",
+   "roundType": "office",
+   "question": "A colleague says \"I don't have the bandwidth\". What do they mean?",
+   "options": [
+    "They don't have time for more work",
+    "Their internet is slow",
+    "Their desk is too small",
+    "They're on leave"
+   ],
+   "correctAnswer": "They don't have time for more work",
+   "funFact": "Bandwidth started as a networking word. Now it mostly means \"please ask someone else\".",
+   "difficulty": "easy",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_e5a52375a9",
+   "category": "Productivity",
+   "roundType": "office",
+   "question": "At work, the Pareto principle (the 80/20 rule) usually means…",
+   "options": [
+    "About 80% of results come from 20% of the effort",
+    "Work 80 hours, rest 20",
+    "80% of meetings are useless",
+    "Only 20% of emails need a reply"
+   ],
+   "correctAnswer": "About 80% of results come from 20% of the effort",
+   "funFact": "It's named after economist Vilfredo Pareto, who noticed 20% of people owned about 80% of Italy's land.",
+   "difficulty": "moderate",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_d25907a904",
+   "category": "Productivity",
+   "roundType": "office",
+   "question": "What is the Zeigarnik effect?",
+   "options": [
+    "We remember unfinished tasks better than finished ones",
+    "We work faster as a deadline gets close",
+    "We copy our manager's habits",
+    "We overrate our own skills"
+   ],
+   "correctAnswer": "We remember unfinished tasks better than finished ones",
+   "funFact": "That's why a half-done to-do list keeps nagging you at night. Finishing, or writing the next step down, helps.",
+   "difficulty": "hard",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_a58529d126",
+   "category": "Logic Puzzles",
+   "roundType": "brain",
+   "question": "If 3 cats catch 3 mice in 3 minutes, how many cats are needed to catch 100 mice in 100 minutes?",
+   "options": [
+    "3",
+    "100",
+    "33",
+    "300"
+   ],
+   "correctAnswer": "3",
+   "funFact": "Each cat catches a mouse every 3 minutes, so the same 3 cats catch 100 mice in 100 minutes.",
+   "difficulty": "moderate",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_5b693df387",
+   "category": "Logic Puzzles",
+   "roundType": "brain",
+   "question": "A bat and a ball cost ₹110 together. The bat costs ₹100 more than the ball. How much is the ball?",
+   "options": [
+    "₹5",
+    "₹10",
+    "₹1",
+    "₹15"
+   ],
+   "correctAnswer": "₹5",
+   "funFact": "Most people say ₹10, but then the bat would be ₹110 and the total ₹120. Ball ₹5 + bat ₹105 = ₹110.",
+   "difficulty": "hard",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_4ec08e98bc",
+   "category": "Lateral Thinking",
+   "roundType": "brain",
+   "question": "Mary's father has five daughters: Nana, Nene, Nini and Nono. What is the fifth daughter's name?",
+   "options": [
+    "Mary",
+    "Nunu",
+    "Nina",
+    "Nana"
+   ],
+   "correctAnswer": "Mary",
+   "funFact": "The answer was in the first word. Reading carefully is a superpower.",
+   "difficulty": "easy",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_a11b2d9626",
+   "category": "Logic Puzzles",
+   "roundType": "brain",
+   "question": "What comes next: 2, 6, 12, 20, 30, …?",
+   "options": [
+    "42",
+    "40",
+    "36",
+    "44"
+   ],
+   "correctAnswer": "42",
+   "funFact": "The gaps grow by 2 each time (4, 6, 8, 10, 12). It's also n × (n + 1).",
+   "difficulty": "moderate",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_ef6bc4906e",
+   "category": "Lateral Thinking",
+   "roundType": "brain",
+   "question": "A plane crashes exactly on the border of India and Nepal. Where do they bury the survivors?",
+   "options": [
+    "You don't bury survivors",
+    "In India",
+    "In Nepal",
+    "Half in each country"
+   ],
+   "correctAnswer": "You don't bury survivors",
+   "funFact": "Survivors are alive. Your brain jumped to the border question, didn't it?",
+   "difficulty": "easy",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_d57bd00950",
+   "category": "Lateral Thinking",
+   "roundType": "brain",
+   "question": "In a race, you overtake the person in second place. What place are you in now?",
+   "options": [
+    "Second",
+    "First",
+    "Third",
+    "Last"
+   ],
+   "correctAnswer": "Second",
+   "funFact": "You took their place, so you're second. First is still out of reach.",
+   "difficulty": "easy",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_eec1be40f5",
+   "category": "Lateral Thinking",
+   "roundType": "brain",
+   "question": "How many months of the year have 28 days?",
+   "options": [
+    "All 12",
+    "1",
+    "2",
+    "6"
+   ],
+   "correctAnswer": "All 12",
+   "funFact": "Every month has at least 28 days. February just stops there.",
+   "difficulty": "easy",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_12f350a345",
+   "category": "Logic Puzzles",
+   "roundType": "brain",
+   "question": "A patch of lily pads doubles in size every day. It covers the whole lake on day 48. On which day did it cover half the lake?",
+   "options": [
+    "Day 47",
+    "Day 24",
+    "Day 36",
+    "Day 46"
+   ],
+   "correctAnswer": "Day 47",
+   "funFact": "It doubles daily, so half-covered is just one day before fully covered.",
+   "difficulty": "hard",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_3410a722b9",
+   "category": "Weird Facts",
+   "roundType": "weird",
+   "question": "Why do sea otters often hold hands while they sleep?",
+   "options": [
+    "So they don't drift apart",
+    "To keep their paws warm",
+    "To show who is in charge",
+    "To scare off sharks"
+   ],
+   "correctAnswer": "So they don't drift apart",
+   "funFact": "Rafts of sleeping otters hold paws or wrap themselves in kelp so the current doesn't carry them away.",
+   "difficulty": "moderate",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_4ab445318b",
+   "category": "Funny GK",
+   "roundType": "weird",
+   "question": "How many bones does an adult human have?",
+   "options": [
+    "206",
+    "186",
+    "256",
+    "300"
+   ],
+   "correctAnswer": "206",
+   "funFact": "Babies are born with around 300. Some fuse together as we grow.",
+   "difficulty": "easy",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_9c0346a2c8",
+   "category": "Funny GK",
+   "roundType": "weird",
+   "question": "Which is the only mammal that can truly fly?",
+   "options": [
+    "The bat",
+    "The flying squirrel",
+    "The sugar glider",
+    "The flying lemur"
+   ],
+   "correctAnswer": "The bat",
+   "funFact": "Flying squirrels and colugos only glide. Bats flap their wings like birds.",
+   "difficulty": "easy",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_d4a3e42d04",
+   "category": "Funny GK",
+   "roundType": "weird",
+   "question": "How many is a \"baker's dozen\"?",
+   "options": [
+    "13",
+    "12",
+    "14",
+    "24"
+   ],
+   "correctAnswer": "13",
+   "funFact": "Bakers once added an extra loaf so they couldn't be accused of selling short weight.",
+   "difficulty": "easy",
+   "format": "mc",
+   "addedOn": "2026-12-16"
+  },
+  {
+   "id": "q_5608da3d24",
+   "category": "Weird Facts",
+   "roundType": "weird",
+   "question": "Counting its overseas territories, which country spans the most time zones?",
+   "options": [
+    "France",
+    "Russia",
+    "USA",
+    "China"
+   ],
+   "correctAnswer": "France",
+   "funFact": "Thanks to territories from the Pacific to the Indian Ocean, France covers 12 time zones. China uses just one.",
+   "difficulty": "hard",
+   "format": "mc",
+   "addedOn": "2026-12-16"
   }
  ]
 }
