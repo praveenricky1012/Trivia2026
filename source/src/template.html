@@ -303,6 +303,23 @@ canvas.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:non
 .hostcard{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:140px;padding:16px;border-radius:18px;border:2px solid var(--line2);background:var(--bg2);color:var(--ink);cursor:pointer;text-align:left;transition:transform .15s,border-color .15s}
 .hostcard:hover:not(:disabled){transform:translateY(-3px);border-color:var(--gold)}.hostcard:disabled{opacity:.45;cursor:not-allowed}.hostcard small{color:var(--mute)}.hostcard b{font:700 18px/1.2 Sora,sans-serif}
 .hostcard.demo{border-style:dashed}
+/* --- Office Dash --- */
+.dashwrap{padding:8px;position:relative}.dashstage{position:relative}
+.dashcanvas{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:12px;background:#7ec8ff;outline:none;touch-action:none}
+.dash-room .gamegrid.playing{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}@media(max-width:960px){.dash-room .gamegrid.playing{grid-template-columns:1fr}}
+.countdown{position:absolute;inset:0;display:grid;place-items:center;font:800 min(22vw,140px)/1 Sora,sans-serif;color:#fff;text-shadow:0 6px 0 rgba(0,0,0,.35);animation:cd 1s ease-out;pointer-events:none}
+.countdown.big{position:static;font-size:100px;margin-top:10px}
+@keyframes cd{0%{transform:scale(2);opacity:0}30%{opacity:1}100%{transform:scale(.9)}}
+.pad{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;user-select:none;-webkit-user-select:none;touch-action:none}
+.pad button{min-width:72px;min-height:64px;border-radius:18px;border:2px solid var(--line2);background:var(--card2);color:var(--ink);font:800 22px/1 Sora,sans-serif;touch-action:none}
+.pad button:active{background:var(--gold);color:var(--goldink)}.padl{display:flex;gap:10px}.padj{min-width:120px!important;background:rgba(255,200,61,.15)!important;border-color:var(--gold)!important;font-size:18px!important}
+@media(hover:hover) and (pointer:fine){.pad{opacity:.6}}
+.howto{margin:0;padding-left:0;list-style:none}.howto li{padding:5px 0;border-bottom:1px solid var(--line)}
+.raceboard{list-style:none;margin:0;padding:0}.raceboard li{display:grid;grid-template-columns:1.6em 18px minmax(0,7em) minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 4px;border-top:1px solid var(--line);font-size:14px;font-weight:600}
+.raceboard li.me{background:rgba(255,200,61,.1);border-radius:8px}.raceboard .rn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.raceboard .rt{font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px}
+.rtrack{position:relative;height:10px;border-radius:99px;background:var(--line)}.rtrack i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;transition:width .3s}.rtrack b{position:absolute;top:-2px;width:2px;height:14px;background:rgba(255,255,255,.35)}
+.rtrack em{position:absolute;top:-9px;transform:translateX(-50%) scaleX(-1);font-style:normal;font-size:14px;transition:left .3s}
+.dashresult h2{margin-top:6px}.dashresult{text-align:center}
 .hostpill{margin-left:6px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--gold);color:var(--goldink)}
 </style>
 <script src="config.js"></script>

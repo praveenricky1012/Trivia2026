@@ -118,3 +118,51 @@ export function snakes(script, logIn, now) {
 export const autoSkip = (S, room) => (S.deadline && (S.phase === 'roll' || S.phase === 'move') && room.now() > S.deadline + 400
   ? { id: 'skip-' + S.gid + '-' + S.rolls + '-' + S.turn, t: 'skip', pid: room.pid, turnNo: S.rolls + ':' + S.turn, at: room.now(), gid: S.gid } : null);
 
+
+/* ================= Office Dash: live platformer race ================= */
+// Each player runs the levels on their own device; this only keeps the race: who joined, when it started,
+// who finished which level in what time. Ranking: most levels finished, then lowest total time.
+export const DASH_TYPES = ['join', 'leave', 'fin', 'emote'];
+export const DASH_LEVELS = [
+  { id: 0, name: 'Monday Morning', icon: '☕' },
+  { id: 1, name: 'Deadline Rush', icon: '⏰' },
+  { id: 2, name: 'Rooftop Chai Break', icon: '🏙️' },
+];
+const DASH_COLORS = ['#ffb020', '#22c3e6', '#ff6fa8', '#8ee05a', '#b69cff', '#ff8a5b', '#3ad1ff', '#ffd766', '#f472b6', '#34d399', '#a78bfa', '#fb7185', '#facc15', '#60a5fa', '#4ade80', '#f97316'];
+export const DASH_COUNTDOWN = 3500;
+const DASH_LINES = {
+  level: ['cleared', 'smashed', 'sprinted through', 'nailed'],
+  done: ['crossed the WEEKEND flag! 🏁', 'is off for the weekend! 🎉', 'clocked out like a legend 😎'],
+};
+export function dash(script, logIn, now) {
+  const S = { game: 'dash', gid: script.gid, room: script.room, players: [], phase: 'lobby', levels: script.levels || [0, 1, 2], limitMs: (script.limitMin || 6) * 60000,
+    startAt: null, endAt: null, results: {}, events: [], rank: [], now, createdAt: script.createdAt, deadline: null };
+  const log = sorted(logIn, script.gid);
+  const say = (at, text, kind) => { S.events.unshift({ at, text, kind }); if (S.events.length > 12) S.events.pop(); };
+  for (const e of log) {
+    if (e.at > now) break;
+    if (e.t === 'join' && !S.startAt && !S.players.find((p) => p.pid === e.pid) && S.players.length < 16) { S.players.push({ pid: e.pid, name: String(e.name || 'Player').slice(0, 24), color: DASH_COLORS[S.players.length] }); S.results[e.pid] = { done: [], total: 0, coins: 0, finishedAt: null }; say(e.at, `${e.name} joined 👋`); continue; }
+    if (e.t === 'leave' && !S.startAt) { S.players = S.players.filter((p) => p.pid !== e.pid); S.players.forEach((p, k) => { p.color = DASH_COLORS[k]; }); continue; }
+    if (e.t === 'emote') { const p = S.players.find((x) => x.pid === e.pid); if (p) say(e.at, `${first(p.name)}: ${String(e.emoji).slice(0, 4)}`, 'emote'); continue; }
+    if (e.t === 'start' && e.byHost && !S.startAt && S.players.length >= 1) { S.startAt = e.at + DASH_COUNTDOWN; S.endAt = S.startAt + S.limitMs; say(e.at, 'Ready… set… DASH! 🏃💨'); continue; }
+    if (e.t === 'end' && e.byHost && S.startAt && (!S.endAt || e.at < S.endAt)) { S.endAt = e.at; say(e.at, 'The organiser ended the race 🏁'); continue; }
+    if (e.t === 'fin' && S.startAt && e.at >= S.startAt && e.at <= S.endAt + 2000) {
+      const r = S.results[e.pid], p = S.players.find((x) => x.pid === e.pid); if (!r || !p) continue;
+      if (Number(e.level) !== r.done.length || r.done.length >= S.levels.length) continue;
+      const ms = Math.max(3000, Math.min(S.limitMs, Math.round(Number(e.ms) || 0)));
+      r.done.push({ level: S.levels[r.done.length], ms, coins: Math.max(0, Math.min(999, Number(e.coins) || 0)) }); r.total += ms; r.coins += r.done[r.done.length - 1].coins;
+      const lv = DASH_LEVELS[S.levels[r.done.length - 1]] || DASH_LEVELS[0];
+      if (r.done.length === S.levels.length) { r.finishedAt = e.at; say(e.at, `${first(p.name)} ${pickOne(DASH_LINES.done, e.id)}`, 'win'); }
+      else say(e.at, `${first(p.name)} ${pickOne(DASH_LINES.level, e.id)} ${lv.name} in ${(ms / 1000).toFixed(1)}s ${lv.icon}`, 'level');
+    }
+  }
+  const allDone = S.players.length > 0 && S.players.every((p) => S.results[p.pid].done.length === S.levels.length);
+  if (!S.startAt) S.phase = 'lobby';
+  else if (now < S.startAt) S.phase = 'countdown';
+  else if (now >= S.endAt || allDone) S.phase = 'over';
+  else S.phase = 'racing';
+  S.deadline = S.phase === 'racing' ? S.endAt : null;
+  S.rank = S.players.slice().sort((a, b) => { const ra = S.results[a.pid], rb = S.results[b.pid]; return rb.done.length - ra.done.length || ra.total - rb.total || rb.coins - ra.coins; });
+  S.winner = S.phase === 'over' && S.rank.length && S.results[S.rank[0].pid].done.length ? S.rank[0].pid : null;
+  return S;
+}

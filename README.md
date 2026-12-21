@@ -1,7 +1,7 @@
 # M&C Trivia
 
 Live team games for the office: a quiz the organiser runs while everyone plays from their own phone, plus an
-Emoji Quiz, Ludo and Snakes & Ladders.
+Emoji Quiz, Ludo, Snakes & Ladders and Office Dash (a live platformer race).
 
 **Play:** https://praveenricky1012.github.io/Trivia2026/
 
@@ -30,10 +30,16 @@ automatically. With the optional game server, the answers also stay hidden on th
 - Rounds: Weird Facts · Pop-Culture Decode · Emoji Quiz · Fact or Fiction · Office Survival · Brain Teasers ·
   Rapid Fire · Double-or-Nothing. Up to 20 questions per round.
 
+## Office Dash
+
+An original 2D platformer race (3 levels: Monday Morning, Deadline Rush, Rooftop Chai Break). Everyone races the
+same levels at once on their own device, sees the others as ghosts, and the live board ranks levels finished, then
+total time. Phones get on-screen buttons; laptops use the arrow keys / A D and Space.
+
 ## Who can host
 
-Only the organiser. The home page is for players: they type a room code to join any Trivia, Emoji Quiz, Ludo or
-Snakes & Ladders room. Rooms are created from the organiser dashboard after login. Each room carries a certificate
+Only the organiser. The home page is for players: they type a room code to join any Trivia, Emoji Quiz, Ludo,
+Snakes & Ladders or Office Dash room. Rooms are created from the organiser dashboard after login. Each room carries a certificate
 signed with the organiser's key (which only the password unlocks), and players' devices refuse rooms without one.
 With the game server, the server also refuses rooms from anyone not logged in as the organiser.
 

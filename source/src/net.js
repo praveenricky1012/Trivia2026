@@ -59,14 +59,14 @@ export class MultiNet {
     if (msg.id || msg.seq) { if (this.seen.has(key)) return; this.seen.set(key, 1); if (this.seen.size > 3000) this.seen.delete(this.seen.keys().next().value); }
     // bridge: pass live messages on to the other relays this device reaches, so players who share no relay
     // still hear each other even when the organiser's tab is closed
-    if (from && msg.id && (suffix === 'a' || suffix === 'e')) for (const { c } of this.clients) if (c !== from && c.connected) { try { c.publish(this.topic(suffix), buf, { qos: 0 }); } catch { /* skip */ } }
+    if (from && msg.id && msg.t !== 'pos' && (suffix === 'a' || suffix === 'e')) for (const { c } of this.clients) if (c !== from && c.connected) { try { c.publish(this.topic(suffix), buf, { qos: 0 }); } catch { /* skip */ } }
     (this.handlers[suffix] || []).forEach((fn) => fn(msg));
   }
   sub(suffix, fn) { (this.handlers[suffix] = this.handlers[suffix] || []).push(fn); return () => { this.handlers[suffix] = this.handlers[suffix].filter((f) => f !== fn); }; }
   pub(suffix, obj, retain = false) {
     const payload = obj == null ? '' : JSON.stringify(obj);
     if (retain) this.retained[suffix] = payload;
-    else if (suffix === 'a' || suffix === 'e') { const now = Date.now(); this.queue = [...this.queue.filter((m) => m.at > now - 15000).slice(-30), { suffix, payload, at: now }]; }
+    else if ((suffix === 'a' || suffix === 'e') && !(obj && obj.t === 'pos')) { const now = Date.now(); this.queue = [...this.queue.filter((m) => m.at > now - 15000).slice(-30), { suffix, payload, at: now }]; }
     for (const { c } of this.clients) { try { if (c.connected) c.publish(this.topic(suffix), payload, { qos: 0, retain }); } catch { /* skip */ } }
   }
   close(clearRetained) {
