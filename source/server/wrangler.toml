@@ -1,0 +1,21 @@
+# M&C Trivia backend (Option A). Deployed by .github/workflows/deploy-backend.yml
+name = "mc-trivia"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[durable_objects.bindings]]
+name = "BANK"
+class_name = "Bank"
+
+# SQLite-backed Durable Objects are available on Cloudflare's free plan
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room", "Bank"]
+
+[vars]
+# SHA-256 of the organiser password. To change it, replace this with the SHA-256 hash of the new password.
+ORGANISER_PW_HASH = "fd6f59cdb1b91d7323ce2c9c4197f707481df0ac7a187646f6905f6526ace87a"

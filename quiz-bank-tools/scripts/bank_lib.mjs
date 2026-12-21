@@ -25,5 +25,6 @@ export function validate(q) {
   }
   if (q.roundType && !ROUND_TYPES.includes(q.roundType)) errs.push('unknown roundType ' + q.roundType);
   if (q.difficulty && !DIFFICULTIES.includes(q.difficulty)) errs.push('difficulty must be easy, moderate or hard');
+  if (q.region && !['india', 'global'].includes(q.region)) errs.push('region must be india or global');
   return errs;
 }

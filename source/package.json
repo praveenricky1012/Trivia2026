@@ -1,11 +1,13 @@
 {
   "name": "mc-trivia",
   "version": "1.0.0",
-  "description": "M&C Trivia: live team quiz",
+  "description": "M&C Trivia: live team quiz and board games",
   "scripts": {
     "build": "node build.mjs && PREVIEW=1 node build.mjs",
     "lint": "eslint src build.mjs",
-    "test": "node test/rules.mjs"
+    "test": "node test/rules.mjs",
+    "server:dev": "cd server && wrangler dev",
+    "server:deploy": "cd server && wrangler deploy"
   },
   "keywords": [],
   "author": "",
@@ -22,6 +24,7 @@
     "eslint": "^9.39.5",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^5.2.0",
-    "globals": "^17.15.0"
+    "globals": "^17.15.0",
+    "wrangler": "^4.176.1"
   }
 }

@@ -15,7 +15,7 @@ const added = [], skipped = [], invalid = [];
 for (const raw of cands) {
   const q = { category: raw.category, roundType: raw.roundType, question: String(raw.question || '').trim(), options: (raw.options || []).map((o) => String(o).trim()),
     correctAnswer: String(raw.correctAnswer || '').trim(), funFact: String(raw.funFact || '').trim(),
-    difficulty: String(raw.difficulty || '').toLowerCase().replace('medium', 'moderate'), format: raw.format === 'tf' ? 'tf' : 'mc' };
+    difficulty: String(raw.difficulty || '').toLowerCase().replace('medium', 'moderate'), format: raw.format === 'tf' ? 'tf' : 'mc', region: raw.region === 'india' ? 'india' : 'global' };
   if (raw.emoji) q.emoji = raw.emoji; if (raw.letters) q.letters = raw.letters; if (raw.source) q.source = raw.source;
   const errs = validate(q);
   if (errs.length) { invalid.push({ question: q.question, errs }); continue; }
@@ -45,3 +45,4 @@ console.log(`  bank before → after: ${before} → ${bank.questions.length}`);
 console.log('  by round type      :', JSON.stringify(count('roundType')));
 console.log('  by category        :', JSON.stringify(count('category')));
 console.log('  by difficulty      :', JSON.stringify(count('difficulty')));
+console.log('  by region         :', JSON.stringify(count('region')));

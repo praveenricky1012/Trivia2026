@@ -1,0 +1,120 @@
+// Rules for the board games (pure functions, shared by every device and the optional backend).
+const first = (n) => (String(n).length <= 14 ? String(n) : String(n).split(/\s+/)[0]);   // short names stay whole
+const pickOne = (arr, seed) => arr[Math.abs([...String(seed)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) % arr.length];
+export const TURN_MS = 30000;
+export const GAME_TYPES = ['join', 'leave', 'start', 'roll', 'move', 'skip', 'emote'];
+function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h; }
+const die = (seed, n) => 1 + (hash(seed + ':' + n) % 6);
+const sorted = (log, gid) => log.filter((e) => e.gid === gid).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
+export const LINES = {
+  six: ['Chhakka! 🏏 Roll again', 'SIX! The crowd goes wild 🙌', 'Six! Lucky charm activated 🍀'],
+  capture: ['Gotcha! Back to base 😈', 'Bye bye! 👋 Off you go', 'Captured! Revenge is sweet 🍬'],
+  captured: ['Ouch! Sent home 😭', 'Betrayal! 💔', 'Back to square one 🏠'],
+  home: ['Safe at home! 🏡', 'One more home 🎯'],
+  snake: ['Ssssorry! 🐍 Down you go', 'Snake bite! 😱', 'Slippery slope 🐍💨'],
+  ladder: ['Up you go! 🪜', 'Shortcut unlocked 🚀', 'Elevator to the top floor 🛗'],
+  overshoot: ['Too far! Need the exact number 🎯', 'Overshot! Try again ⛔'],
+  skip: ['Snoozed and lost the turn 😴', 'Turn skipped. Chai break? ☕'],
+  win: ['Champion! 🏆', 'Undisputed winner 👑', 'Victory dance time 💃'],
+};
+
+/* ================= Ludo rules ================= */
+export const LUDO_COLORS = [
+  { id: 'red', name: 'Red', hex: '#ff5c6c', start: 0 }, { id: 'green', name: 'Green', hex: '#34d399', start: 13 },
+  { id: 'yellow', name: 'Yellow', hex: '#ffc83d', start: 26 }, { id: 'blue', name: 'Blue', hex: '#3ab0ff', start: 39 },
+];
+export const SAFE = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
+export const FINISH = 56;   // 0..50 main track (51 squares), 51..55 home column, 56 home
+const seatOrder = (n) => (n === 2 ? ['red', 'yellow'] : n === 3 ? ['red', 'green', 'yellow'] : ['red', 'green', 'yellow', 'blue']);
+export const abs = (color, p) => (LUDO_COLORS.find((c) => c.id === color).start + p) % 52;
+export function ludoMoves(st, color, roll) {
+  return st.tokens[color].map((p, k) => {
+    if (p === FINISH) return null;
+    if (p === -1) return roll === 6 ? k : null;
+    return p + roll <= FINISH ? k : null;
+  }).filter((k) => k != null);
+}
+export function ludo(script, logIn, now) {
+  const S = { game: 'ludo', gid: script.gid, room: script.room, players: [], seats: {}, phase: 'lobby', turn: 0, roll: null, rolls: 0, sixes: 0, tokens: {}, events: [], winner: null, deadline: null, now, last: null, createdAt: script.createdAt };
+  const log = sorted(logIn, script.gid);
+  const say = (at, text, kind) => { S.events.unshift({ at, text, kind }); if (S.events.length > 10) S.events.pop(); };
+  const cur = () => S.players[S.turn % S.players.length];
+  const nextTurn = (at, extra) => { if (!extra) S.turn = (S.turn + 1) % S.players.length; S.roll = null; S.phase = 'roll'; S.deadline = at + TURN_MS; if (!extra) S.sixes = 0; };
+  for (const e of log) {
+    if (e.at > now) break;
+    if (e.t === 'join' && S.phase === 'lobby' && !S.players.find((p) => p.pid === e.pid) && S.players.length < 4) { S.players.push({ pid: e.pid, name: String(e.name || 'Player').slice(0, 24) }); say(e.at, `${e.name} joined 👋`); continue; }
+    if (e.t === 'leave' && S.phase === 'lobby') { S.players = S.players.filter((p) => p.pid !== e.pid); continue; }
+    if (e.t === 'emote') { const p = S.players.find((x) => x.pid === e.pid); if (p) say(e.at, `${first(p.name)}: ${String(e.emoji).slice(0, 4)}`, 'emote'); continue; }
+    if (e.t === 'start' && S.phase === 'lobby' && S.players.length >= 2 && S.players.some((p) => p.pid === e.pid)) {
+      const seats = seatOrder(S.players.length); S.players.forEach((p, k) => { p.color = seats[k]; S.seats[seats[k]] = p.pid; S.tokens[seats[k]] = [-1, -1, -1, -1]; });
+      S.phase = 'roll'; S.turn = 0; S.deadline = e.at + TURN_MS; S.startedAt = e.at; say(e.at, 'Game on! 🎲 Roll a six to leave base'); continue;
+    }
+    if (S.phase === 'roll' || S.phase === 'move') {
+      const p = cur();
+      if (e.t === 'skip' && e.turnNo === S.rolls + ':' + S.turn && e.at >= S.deadline) { say(e.at, `${first(p.name)}: ${pickOne(LINES.skip, e.id)}`, 'skip'); nextTurn(e.at); S.rolls++; continue; }
+      if (e.pid !== p.pid) continue;
+      if (e.t === 'roll' && S.phase === 'roll') {
+        const r = die(script.seed, S.rolls++); S.roll = r; S.last = { pid: p.pid, roll: r, at: e.at, n: S.rolls };
+        const moves = ludoMoves(S, p.color, r);
+        if (r === 6) { S.sixes++; if (S.sixes === 3) { say(e.at, `${first(p.name)} rolled three sixes. Turn over! 😵`); nextTurn(e.at); continue; } }
+        if (!moves.length) { say(e.at, `${first(p.name)} rolled ${r}. No moves 🤷`); nextTurn(e.at, false); continue; }
+        S.phase = 'move'; S.deadline = e.at + TURN_MS; continue;
+      }
+      if (e.t === 'move' && S.phase === 'move') {
+        const k = Number(e.token); const moves = ludoMoves(S, p.color, S.roll); if (!moves.includes(k)) continue;
+        const from = S.tokens[p.color][k]; const to = from === -1 ? 0 : from + S.roll; S.tokens[p.color][k] = to;
+        S.last = { pid: p.pid, color: p.color, token: k, from, to, at: e.at, roll: S.roll };
+        let extra = S.roll === 6;
+        if (to <= 50) {
+          const cell = abs(p.color, to);
+          if (!SAFE.has(cell)) {
+            for (const c of Object.keys(S.tokens)) if (c !== p.color) S.tokens[c].forEach((q, j) => { if (q >= 0 && q <= 50 && abs(c, q) === cell) { S.tokens[c][j] = -1; extra = true; const v = S.players.find((x) => x.color === c); say(e.at, `${first(p.name)} captured ${first(v.name)}! ${pickOne(LINES.capture, e.id)}`, 'capture'); S.last.capture = c; } });
+          }
+        }
+        if (to === FINISH) { extra = true; say(e.at, `${first(p.name)}: ${pickOne(LINES.home, e.id)}`, 'home'); }
+        else if (S.roll === 6) say(e.at, `${first(p.name)}: ${pickOne(LINES.six, e.id)}`, 'six');
+        if (S.tokens[p.color].every((q) => q === FINISH)) { S.phase = 'over'; S.winner = p.pid; S.deadline = null; say(e.at, `${p.name} wins! ${pickOne(LINES.win, e.id)}`, 'win'); continue; }
+        nextTurn(e.at, extra);
+      }
+    }
+  }
+  S.current = S.players.length && (S.phase === 'roll' || S.phase === 'move') ? cur() : null;
+  return S;
+}
+
+/* ================= Snakes & Ladders rules ================= */
+export const SNAKES = { 16: 6, 47: 26, 49: 11, 56: 53, 62: 19, 64: 60, 87: 24, 93: 73, 95: 75, 98: 78 };
+export const LADDERS = { 1: 38, 4: 14, 9: 31, 21: 42, 28: 84, 36: 44, 51: 67, 71: 91, 80: 100 };
+const SNAKE_COLORS = ['#ff5c6c', '#3ab0ff', '#34d399', '#ffc83d', '#b69cff', '#ff8a5b'];
+export function snakes(script, logIn, now) {
+  const S = { game: 'snakes', gid: script.gid, room: script.room, players: [], phase: 'lobby', turn: 0, rolls: 0, pos: {}, events: [], winner: null, deadline: null, now, last: null, createdAt: script.createdAt };
+  const log = sorted(logIn, script.gid);
+  const say = (at, text, kind) => { S.events.unshift({ at, text, kind }); if (S.events.length > 10) S.events.pop(); };
+  const cur = () => S.players[S.turn % S.players.length];
+  for (const e of log) {
+    if (e.at > now) break;
+    if (e.t === 'join' && S.phase === 'lobby' && !S.players.find((p) => p.pid === e.pid) && S.players.length < 6) { S.players.push({ pid: e.pid, name: String(e.name || 'Player').slice(0, 24), color: SNAKE_COLORS[S.players.length] }); say(e.at, `${e.name} joined 👋`); continue; }
+    if (e.t === 'leave' && S.phase === 'lobby') { S.players = S.players.filter((p) => p.pid !== e.pid); S.players.forEach((p, k) => { p.color = SNAKE_COLORS[k]; }); continue; }
+    if (e.t === 'emote') { const p = S.players.find((x) => x.pid === e.pid); if (p) say(e.at, `${first(p.name)}: ${String(e.emoji).slice(0, 4)}`, 'emote'); continue; }
+    if (e.t === 'start' && S.phase === 'lobby' && S.players.length >= 2 && S.players.some((p) => p.pid === e.pid)) { S.players.forEach((p) => { S.pos[p.pid] = 0; }); S.phase = 'roll'; S.deadline = e.at + TURN_MS; say(e.at, 'Game on! First to 100 wins 🏁'); continue; }
+    if (S.phase !== 'roll') continue;
+    const p = cur();
+    if (e.t === 'skip' && e.turnNo === S.rolls + ':' + S.turn && e.at >= S.deadline) { say(e.at, `${first(p.name)}: ${pickOne(LINES.skip, e.id)}`, 'skip'); S.turn = (S.turn + 1) % S.players.length; S.rolls++; S.deadline = e.at + TURN_MS; continue; }
+    if (e.t !== 'roll' || e.pid !== p.pid) continue;
+    const r = die(script.seed, S.rolls++); const from = S.pos[p.pid]; let to = from + r; let via = null;
+    if (to > 100) { to = from; say(e.at, `${first(p.name)} rolled ${r}. ${pickOne(LINES.overshoot, e.id)}`, 'over'); }
+    else if (SNAKES[to]) { via = { kind: 'snake', at: to }; say(e.at, `${first(p.name)} hit a snake at ${to}! ${pickOne(LINES.snake, e.id)}`, 'snake'); to = SNAKES[to]; }
+    else if (LADDERS[to]) { via = { kind: 'ladder', at: to }; say(e.at, `${first(p.name)} found a ladder at ${to}! ${pickOne(LINES.ladder, e.id)}`, 'ladder'); to = LADDERS[to]; }
+    S.pos[p.pid] = to; S.last = { pid: p.pid, roll: r, from, to, via, at: e.at, n: S.rolls };
+    if (to === 100) { S.phase = 'over'; S.winner = p.pid; S.deadline = null; say(e.at, `${p.name} reached 100! ${pickOne(LINES.win, e.id)}`, 'win'); continue; }
+    if (r !== 6) S.turn = (S.turn + 1) % S.players.length; else say(e.at, `${first(p.name)}: ${pickOne(LINES.six, e.id)}`, 'six');
+    S.deadline = e.at + TURN_MS;
+  }
+  S.current = S.players.length && S.phase === 'roll' ? cur() : null;
+  return S;
+}
+
+// the referee skips a turn once its deadline has passed
+export const autoSkip = (S, room) => (S.deadline && (S.phase === 'roll' || S.phase === 'move') && room.now() > S.deadline + 400
+  ? { id: 'skip-' + S.gid + '-' + S.rolls + '-' + S.turn, t: 'skip', pid: room.pid, turnNo: S.rolls + ':' + S.turn, at: room.now(), gid: S.gid } : null);
+

@@ -1,0 +1,52 @@
+# Turn on the always-on game server (Option A)
+
+M&C Trivia already keeps running when the organiser's tab sleeps or closes (Option B: every phone follows the
+same schedule and any phone can take over as referee). The game server adds:
+
+- answers stay on the server until each reveal, so nobody can peek;
+- the quiz keeps running even if **every** browser is closed, and anyone opening the room later sees the results;
+- "Reset & load fresh questions" deletes played questions from the server's question store for good, and your
+  play history follows you to any device.
+
+It runs on Cloudflare's free plan. About 10 minutes, once.
+
+## 1. Cloudflare account and keys
+
+1. Sign up (free) at https://dash.cloudflare.com/sign-up.
+2. Open **Workers & Pages** once. If it asks you to choose a `workers.dev` subdomain, pick one (e.g. `praveen`).
+3. Copy your **Account ID**: on the Workers & Pages overview it's in the right-hand column.
+4. Create an API token: profile icon → **My Profile** → **API Tokens** → **Create Token** → use the template
+   **Edit Cloudflare Workers** → **Continue to summary** → **Create Token**. Copy the token (it's shown once).
+
+## 2. Give the keys to GitHub (you type them, nobody else sees them)
+
+In this repo: **Settings → Secrets and variables → Actions → New repository secret**, twice:
+
+| Name | Value |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | the token from step 1.4 |
+| `CLOUDFLARE_ACCOUNT_ID` | the Account ID from step 1.3 |
+
+## 3. Deploy
+
+**Actions** tab → **Deploy game server (Option A)** → **Run workflow**. When it turns green, open the run, click
+**Deploy to Cloudflare** and find the address it printed, like `https://mc-trivia.praveen.workers.dev`.
+Open `https://mc-trivia.praveen.workers.dev/health`: it should say `"ok": true`.
+
+## 4. Point the game at it
+
+Edit **config.js** at the top of this repo (pencil icon on GitHub) so it reads:
+
+```js
+window.MCT_CONFIG = { server: 'https://mc-trivia.praveen.workers.dev' };
+```
+
+Commit. After a minute the site shows "⚡ Connected to the always-on game server" on the home page.
+
+To switch back to the free relays, set `server: null`. To test without changing the file, add `?server=off`
+to the page address.
+
+## Changing the organiser password
+
+The site and the server each check the password. Run `ORGANISER_PW=newpassword npm run build` in `source/`, and
+put the SHA-256 of the new password in `source/server/wrangler.toml` (`ORGANISER_PW_HASH`), then commit both.

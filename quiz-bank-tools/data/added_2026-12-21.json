@@ -1,0 +1,2836 @@
+[
+ {
+  "roundType": "weird",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "India GK",
+  "question": "What is India's national aquatic animal?",
+  "options": [
+   "The Ganges river dolphin",
+   "The blue whale",
+   "The olive ridley turtle",
+   "The mahseer fish"
+  ],
+  "correctAnswer": "The Ganges river dolphin",
+  "funFact": "It was declared in 2009. The dolphin is almost blind and finds its way by echolocation.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "India GK",
+  "question": "Which is the largest Indian state by area?",
+  "options": [
+   "Rajasthan",
+   "Madhya Pradesh",
+   "Maharashtra",
+   "Uttar Pradesh"
+  ],
+  "correctAnswer": "Rajasthan",
+  "funFact": "Rajasthan covers about a tenth of India, and much of it is the Thar Desert.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Weird India",
+  "question": "Mawsynram in Meghalaya is famous for being…",
+  "options": [
+   "One of the wettest places on Earth",
+   "The coldest town in India",
+   "India's highest village",
+   "Home to the most tigers"
+  ],
+  "correctAnswer": "One of the wettest places on Earth",
+  "funFact": "It gets over 11 metres of rain in a typical year. Umbrella sellers do very well.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "hard",
+  "region": "india",
+  "category": "Weird India",
+  "question": "What fills the Lonar crater in Maharashtra?",
+  "options": [
+   "A lake made by a meteorite impact",
+   "A dormant volcano",
+   "A dam reservoir",
+   "A salt mine"
+  ],
+  "correctAnswer": "A lake made by a meteorite impact",
+  "funFact": "A meteorite smashed into volcanic rock here. The lake it left is both salty and alkaline.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "hard",
+  "region": "india",
+  "category": "Weird India",
+  "question": "Which village in Meghalaya is often called the cleanest village in Asia?",
+  "options": [
+   "Mawlynnong",
+   "Khonoma",
+   "Malana",
+   "Hiware Bazar"
+  ],
+  "correctAnswer": "Mawlynnong",
+  "funFact": "A travel magazine gave it the title in 2003. Villagers use bamboo dustbins and plastic is banned.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Weird India",
+  "question": "What is unusual about homes in Shani Shingnapur, Maharashtra?",
+  "options": [
+   "Traditionally, they have no front doors",
+   "They are all painted blue",
+   "Nobody owns a phone",
+   "Cars are banned in the village"
+  ],
+  "correctAnswer": "Traditionally, they have no front doors",
+  "funFact": "Locals trust Lord Shani to keep thieves away. A bank opened a branch there without locks in 2011.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "India GK",
+  "question": "Which Indian state has the longest coastline?",
+  "options": [
+   "Gujarat",
+   "Tamil Nadu",
+   "Andhra Pradesh",
+   "Maharashtra"
+  ],
+  "correctAnswer": "Gujarat",
+  "funFact": "Gujarat has the longest coastline of any Indian state, from the Rann of Kutch to the Gulf of Khambhat.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "hard",
+  "region": "india",
+  "category": "Weird India",
+  "question": "Which Indian railway station has one of the longest platforms in the world?",
+  "options": [
+   "Hubballi Junction",
+   "Gorakhpur",
+   "Kollam Junction",
+   "Kharagpur"
+  ],
+  "correctAnswer": "Hubballi Junction",
+  "funFact": "Its platform stretches about 1.5 km. Gorakhpur held the record before it.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Weird India",
+  "question": "What are Meghalaya's famous living bridges made of?",
+  "options": [
+   "Trained roots of rubber fig trees",
+   "Bamboo poles",
+   "Steel cables",
+   "Carved stone"
+  ],
+  "correctAnswer": "Trained roots of rubber fig trees",
+  "funFact": "Villagers guide the roots across rivers for decades. Some bridges are over a century old and still growing.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "India GK",
+  "question": "Which spice gives Kashmiri dishes their golden colour and is one of the costliest by weight?",
+  "options": [
+   "Saffron",
+   "Turmeric",
+   "Cardamom",
+   "Clove"
+  ],
+  "correctAnswer": "Saffron",
+  "funFact": "Each saffron flower gives just three tiny red threads, all picked by hand.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Desi Origins",
+  "question": "Chess grew out of which ancient Indian game?",
+  "options": [
+   "Chaturanga",
+   "Pachisi",
+   "Kabaddi",
+   "Gilli-danda"
+  ],
+  "correctAnswer": "Chaturanga",
+  "funFact": "Chaturanga had four \"arms\" of the army: infantry, cavalry, elephants and chariots.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Desi Origins",
+  "question": "The board game Ludo comes from which Indian game?",
+  "options": [
+   "Pachisi",
+   "Chaturanga",
+   "Pallanguzhi",
+   "Carrom"
+  ],
+  "correctAnswer": "Pachisi",
+  "funFact": "Legend says Emperor Akbar played Pachisi on a giant courtyard board using people as the pieces.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Desi Origins",
+  "question": "Snakes and Ladders began as which Indian game?",
+  "options": [
+   "Moksha Patam",
+   "Pachisi",
+   "Chaturanga",
+   "Kho-kho"
+  ],
+  "correctAnswer": "Moksha Patam",
+  "funFact": "Ladders stood for virtues and snakes for vices. Landing on greed sent you sliding down.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "India GK",
+  "question": "Which Indian mathematician made 1729, the \"taxicab number\", famous?",
+  "options": [
+   "Srinivasa Ramanujan",
+   "Aryabhata",
+   "C. R. Rao",
+   "Shakuntala Devi"
+  ],
+  "correctAnswer": "Srinivasa Ramanujan",
+  "funFact": "1729 is the smallest number you can write as the sum of two cubes in two different ways.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "India GK",
+  "question": "Shakuntala Devi was famously known as…",
+  "options": [
+   "The Human Computer",
+   "The Iron Lady",
+   "The Flying Sikh",
+   "The Little Master"
+  ],
+  "correctAnswer": "The Human Computer",
+  "funFact": "In 1980 she multiplied two 13-digit numbers in her head in 28 seconds.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "India GK",
+  "question": "Which city is known as the Pink City of India?",
+  "options": [
+   "Jaipur",
+   "Udaipur",
+   "Jodhpur",
+   "Bikaner"
+  ],
+  "correctAnswer": "Jaipur",
+  "funFact": "It was painted pink in 1876 to welcome the Prince of Wales.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "India GK",
+  "question": "How many languages are listed in the Eighth Schedule of the Indian Constitution?",
+  "options": [
+   "22",
+   "14",
+   "18",
+   "28"
+  ],
+  "correctAnswer": "22",
+  "funFact": "The list started with 14 in 1950 and has grown over the years.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "hard",
+  "region": "india",
+  "category": "India GK",
+  "question": "Which was the first Indian state formed on linguistic lines, in 1953?",
+  "options": [
+   "Andhra State",
+   "Kerala",
+   "Gujarat",
+   "Punjab"
+  ],
+  "correctAnswer": "Andhra State",
+  "funFact": "It came after Potti Sriramulu's fast for a Telugu-speaking state.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "hard",
+  "region": "india",
+  "category": "Weird India",
+  "question": "What is unusual about the Great Banyan tree near Kolkata?",
+  "options": [
+   "Its main trunk was removed in 1925, yet the tree lives on",
+   "It flowers only once every 12 years",
+   "It was planted by Emperor Ashoka",
+   "It grows upside down"
+  ],
+  "correctAnswer": "Its main trunk was removed in 1925, yet the tree lives on",
+  "funFact": "Thousands of aerial roots hold it up. From a distance it looks like a small forest.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Weird India",
+  "question": "How often do the neelakurinji flowers of the Western Ghats bloom?",
+  "options": [
+   "Once every 12 years",
+   "Every year",
+   "Every 5 years",
+   "Every 50 years"
+  ],
+  "correctAnswer": "Once every 12 years",
+  "funFact": "When they bloom, the hills around Munnar turn blue. The last big bloom was in 2018.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "India GK",
+  "question": "Which is known as the highest battlefield in the world?",
+  "options": [
+   "Siachen Glacier",
+   "Kargil",
+   "Galwan Valley",
+   "Doklam"
+  ],
+  "correctAnswer": "Siachen Glacier",
+  "funFact": "Soldiers serve there at well over 5,000 metres above sea level.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "India GK",
+  "question": "Indian Standard Time is how far ahead of UTC?",
+  "options": [
+   "5 hours 30 minutes",
+   "5 hours",
+   "6 hours",
+   "4 hours 30 minutes"
+  ],
+  "correctAnswer": "5 hours 30 minutes",
+  "funFact": "IST is set from a line passing near Mirzapur in Uttar Pradesh.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "hard",
+  "region": "india",
+  "category": "Weird India",
+  "question": "Where does India see its first sunrise?",
+  "options": [
+   "Dong, Arunachal Pradesh",
+   "Kanyakumari",
+   "Puri",
+   "Tawang"
+  ],
+  "correctAnswer": "Dong, Arunachal Pradesh",
+  "funFact": "In summer the sun rises in Dong around 4 am, while most of India is fast asleep.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "India GK",
+  "question": "India's first satellite, launched in 1975, was named after which astronomer?",
+  "options": [
+   "Aryabhata",
+   "Bhaskara",
+   "Varahamihira",
+   "Brahmagupta"
+  ],
+  "correctAnswer": "Aryabhata",
+  "funFact": "It went up on a Soviet rocket. Its picture later appeared on the ₹2 note.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "India GK",
+  "question": "In 2023, Chandrayaan-3 became the first mission to land near which part of the Moon?",
+  "options": [
+   "The south pole region",
+   "The far side",
+   "The equator",
+   "The north pole"
+  ],
+  "correctAnswer": "The south pole region",
+  "funFact": "India now celebrates 23 August, the landing day, as National Space Day.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "India GK",
+  "question": "Which Indian state calls itself \"God's Own Country\"?",
+  "options": [
+   "Kerala",
+   "Goa",
+   "Himachal Pradesh",
+   "Sikkim"
+  ],
+  "correctAnswer": "Kerala",
+  "funFact": "The slogan came from a 1980s tourism campaign and stuck.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "hard",
+  "region": "india",
+  "category": "India GK",
+  "question": "Which animal was declared India's national heritage animal in 2010?",
+  "options": [
+   "The elephant",
+   "The tiger",
+   "The Asiatic lion",
+   "The peacock"
+  ],
+  "correctAnswer": "The elephant",
+  "funFact": "The tiger is the national animal. The elephant got its own title to boost its protection.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "hard",
+  "region": "india",
+  "category": "Weird India",
+  "question": "What is the name of the Indian Railways mascot, a lantern-carrying elephant guard?",
+  "options": [
+   "Bholu",
+   "Appu",
+   "Shera",
+   "Chintu"
+  ],
+  "correctAnswer": "Bholu",
+  "funFact": "Bholu was created for 150 years of Indian Railways in 2003. Appu was the 1982 Asian Games mascot.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "India GK",
+  "question": "How many states does India have?",
+  "options": [
+   "28",
+   "29",
+   "26",
+   "30"
+  ],
+  "correctAnswer": "28",
+  "funFact": "There are also 8 union territories.",
+  "format": "mc"
+ },
+ {
+  "roundType": "weird",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Desi Origins",
+  "question": "Which number system idea did India give the world?",
+  "options": [
+   "Zero as a number",
+   "Roman numerals",
+   "Negative fractions only",
+   "The abacus"
+  ],
+  "correctAnswer": "Zero as a number",
+  "funFact": "Brahmagupta wrote rules for calculating with zero back in 628 CE.",
+  "format": "mc"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Desi Pop Culture",
+  "question": "\"Naatu Naatu\", which won the Oscar for Best Original Song in 2023, is from which film?",
+  "options": [
+   "RRR",
+   "Baahubali 2",
+   "Pushpa",
+   "KGF: Chapter 2"
+  ],
+  "correctAnswer": "RRR",
+  "funFact": "The song was shot in front of the presidential palace in Kyiv, Ukraine.",
+  "format": "mc"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Desi Pop Culture",
+  "question": "Which Indian short documentary won an Oscar in 2023?",
+  "options": [
+   "The Elephant Whisperers",
+   "All That Breathes",
+   "Writing with Fire",
+   "Smile Pinki"
+  ],
+  "correctAnswer": "The Elephant Whisperers",
+  "funFact": "It follows a couple in Tamil Nadu raising an orphaned baby elephant called Raghu.",
+  "format": "mc"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Desi Pop Culture",
+  "question": "In the film Sholay, who asks \"Kitne aadmi the?\"",
+  "options": [
+   "Gabbar Singh",
+   "Mogambo",
+   "Shakaal",
+   "Kancha Cheena"
+  ],
+  "correctAnswer": "Gabbar Singh",
+  "funFact": "Amjad Khan played Gabbar. The line is one of the most quoted in Hindi cinema.",
+  "format": "mc"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Desi Pop Culture",
+  "question": "\"Mogambo khush hua!\" is from which film?",
+  "options": [
+   "Mr. India",
+   "Shaan",
+   "Karma",
+   "Tezaab"
+  ],
+  "correctAnswer": "Mr. India",
+  "funFact": "Amrish Puri played Mogambo, one of Bollywood's most loved villains.",
+  "format": "mc"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Cricket",
+  "question": "Which Indian cricketer is nicknamed \"Captain Cool\"?",
+  "options": [
+   "MS Dhoni",
+   "Rahul Dravid",
+   "Virat Kohli",
+   "Sourav Ganguly"
+  ],
+  "correctAnswer": "MS Dhoni",
+  "funFact": "Dravid is \"The Wall\" and Ganguly is \"Dada\". Dhoni stayed calm even in last-ball finishes.",
+  "format": "mc"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Sports",
+  "question": "Who was the first Indian to win an individual Olympic gold medal?",
+  "options": [
+   "Abhinav Bindra",
+   "Neeraj Chopra",
+   "Leander Paes",
+   "Milkha Singh"
+  ],
+  "correctAnswer": "Abhinav Bindra",
+  "funFact": "He won the 10 m air rifle at the 2008 Beijing Olympics.",
+  "format": "mc"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Sports",
+  "question": "Neeraj Chopra won Olympic gold at Tokyo 2020 in which event?",
+  "options": [
+   "Javelin throw",
+   "Shot put",
+   "Long jump",
+   "Discus throw"
+  ],
+  "correctAnswer": "Javelin throw",
+  "funFact": "It was India's first Olympic gold in track and field.",
+  "format": "mc"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Cricket",
+  "question": "Which Indian bowler took all 10 wickets in a Test innings in 1999?",
+  "options": [
+   "Anil Kumble",
+   "Harbhajan Singh",
+   "Kapil Dev",
+   "R. Ashwin"
+  ],
+  "correctAnswer": "Anil Kumble",
+  "funFact": "He did it against Pakistan in Delhi. Only one other bowler had done it before.",
+  "format": "mc"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Cricket",
+  "question": "In which year did India first win the Cricket World Cup?",
+  "options": [
+   "1983",
+   "2011",
+   "1987",
+   "1975"
+  ],
+  "correctAnswer": "1983",
+  "funFact": "Kapil Dev's team beat the mighty West Indies at Lord's.",
+  "format": "mc"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Desi Pop Culture",
+  "question": "\"Why did Kattappa kill Baahubali?\" was the cliffhanger of which film?",
+  "options": [
+   "Baahubali: The Beginning",
+   "Magadheera",
+   "Eega",
+   "Bajirao Mastani"
+  ],
+  "correctAnswer": "Baahubali: The Beginning",
+  "funFact": "Fans waited two whole years for the answer in the sequel.",
+  "format": "mc"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Desi Pop Culture",
+  "question": "Kaleen Bhaiya is a character in which web series?",
+  "options": [
+   "Mirzapur",
+   "Sacred Games",
+   "Panchayat",
+   "Paatal Lok"
+  ],
+  "correctAnswer": "Mirzapur",
+  "funFact": "Pankaj Tripathi plays him. The carpet business is just a front.",
+  "format": "mc"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Desi Pop Culture",
+  "question": "In the web series Panchayat, Abhishek becomes the secretary of which village?",
+  "options": [
+   "Phulera",
+   "Mirzapur",
+   "Malgudi",
+   "Champaner"
+  ],
+  "correctAnswer": "Phulera",
+  "funFact": "An engineering graduate stuck in a village office: the most relatable struggle on Indian streaming.",
+  "format": "mc"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Desi Pop Culture",
+  "question": "Who wrote the stories of \"Malgudi Days\"?",
+  "options": [
+   "R. K. Narayan",
+   "Ruskin Bond",
+   "Munshi Premchand",
+   "Vikram Seth"
+  ],
+  "correctAnswer": "R. K. Narayan",
+  "funFact": "Malgudi is a made-up South Indian town that feels completely real.",
+  "format": "mc"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Desi Pop Culture",
+  "question": "Which composer scored \"Roja\" and later won two Oscars for \"Slumdog Millionaire\"?",
+  "options": [
+   "A. R. Rahman",
+   "Ilaiyaraaja",
+   "Pritam",
+   "Shankar Mahadevan"
+  ],
+  "correctAnswer": "A. R. Rahman",
+  "funFact": "Roja (1992) was his first film score, and it was an instant hit.",
+  "format": "mc"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Desi Pop Culture",
+  "question": "Chhota Bheem lives in which kingdom?",
+  "options": [
+   "Dholakpur",
+   "Hastinapur",
+   "Mahishmati",
+   "Kalakeya"
+  ],
+  "correctAnswer": "Dholakpur",
+  "funFact": "Mahishmati is from Baahubali. Bheem gets his strength from laddoos.",
+  "format": "mc"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "hard",
+  "region": "india",
+  "category": "Desi Pop Culture",
+  "question": "At which Mumbai cinema did \"Dilwale Dulhania Le Jayenge\" run for over 20 years?",
+  "options": [
+   "Maratha Mandir",
+   "Regal",
+   "Liberty",
+   "Gaiety"
+  ],
+  "correctAnswer": "Maratha Mandir",
+  "funFact": "It became one of the longest-running films in cinema history.",
+  "format": "mc"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Desi Ads",
+  "question": "The cheeky girl in a polka-dot dress, on topical hoardings since 1966, is the mascot of which brand?",
+  "options": [
+   "Amul",
+   "Parle-G",
+   "Nirma",
+   "Bisleri"
+  ],
+  "correctAnswer": "Amul",
+  "funFact": "Her tagline: \"Utterly Butterly Delicious\".",
+  "format": "mc"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Desi Ads",
+  "question": "Finish the jingle: \"Washing powder ___\"",
+  "options": [
+   "Nirma",
+   "Surf",
+   "Tide",
+   "Rin"
+  ],
+  "correctAnswer": "Nirma",
+  "funFact": "The girl in the white frock was named after the founder's daughter, Nirupama.",
+  "format": "mc"
+ },
+ {
+  "roundType": "factfiction",
+  "format": "tf",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "India MythBusters",
+  "question": "Chess first took shape in ancient India.",
+  "options": [
+   "Fact",
+   "Fiction"
+  ],
+  "correctAnswer": "Fact",
+  "funFact": "It grew out of the Indian game chaturanga, around the 6th century, then spread through Persia."
+ },
+ {
+  "roundType": "factfiction",
+  "format": "tf",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "India MythBusters",
+  "question": "Snakes and Ladders was invented in India.",
+  "options": [
+   "Fact",
+   "Fiction"
+  ],
+  "correctAnswer": "Fact",
+  "funFact": "It began as Moksha Patam, a game about good and bad deeds."
+ },
+ {
+  "roundType": "factfiction",
+  "format": "tf",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "India MythBusters",
+  "question": "The full version of India's national anthem takes about 52 seconds to sing.",
+  "options": [
+   "Fact",
+   "Fiction"
+  ],
+  "correctAnswer": "Fact",
+  "funFact": "There is also a short version of about 20 seconds with the first and last lines."
+ },
+ {
+  "roundType": "factfiction",
+  "format": "tf",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "India MythBusters",
+  "question": "Indian Railways is one of the largest employers in the world.",
+  "options": [
+   "Fact",
+   "Fiction"
+  ],
+  "correctAnswer": "Fact",
+  "funFact": "It has over a million employees, more than many countries have soldiers."
+ },
+ {
+  "roundType": "factfiction",
+  "format": "tf",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "India MythBusters",
+  "question": "India officially uses more than one time zone.",
+  "options": [
+   "Fact",
+   "Fiction"
+  ],
+  "correctAnswer": "Fiction",
+  "funFact": "All of India runs on IST, so the sun rises nearly two hours earlier in the north-east than in Gujarat."
+ },
+ {
+  "roundType": "factfiction",
+  "format": "tf",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Tech MythBusters",
+  "question": "UPI payments were launched in India in 2016.",
+  "options": [
+   "Fact",
+   "Fiction"
+  ],
+  "correctAnswer": "Fact",
+  "funFact": "NPCI launched UPI in April 2016. It now handles billions of payments every month."
+ },
+ {
+  "roundType": "factfiction",
+  "format": "tf",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "India MythBusters",
+  "question": "India's Mars mission Mangalyaan reached Mars orbit on its very first attempt.",
+  "options": [
+   "Fact",
+   "Fiction"
+  ],
+  "correctAnswer": "Fact",
+  "funFact": "In 2014 India became the first country to manage it on a maiden attempt."
+ },
+ {
+  "roundType": "factfiction",
+  "format": "tf",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "India MythBusters",
+  "question": "Mangalyaan cost more than the Hollywood film \"Gravity\".",
+  "options": [
+   "Fact",
+   "Fiction"
+  ],
+  "correctAnswer": "Fiction",
+  "funFact": "The mission cost around $74 million, less than the film, which cost about $100 million."
+ },
+ {
+  "roundType": "factfiction",
+  "format": "tf",
+  "difficulty": "hard",
+  "region": "india",
+  "category": "Word MythBusters",
+  "question": "The English word \"shampoo\" comes from Hindi.",
+  "options": [
+   "Fact",
+   "Fiction"
+  ],
+  "correctAnswer": "Fact",
+  "funFact": "It comes from \"champo\", meaning to press or massage the head."
+ },
+ {
+  "roundType": "factfiction",
+  "format": "tf",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "India MythBusters",
+  "question": "Diamonds were first mined in India.",
+  "options": [
+   "Fact",
+   "Fiction"
+  ],
+  "correctAnswer": "Fact",
+  "funFact": "For centuries India was the only known source. The Koh-i-Noor came from the Golconda mines."
+ },
+ {
+  "roundType": "factfiction",
+  "format": "tf",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "India MythBusters",
+  "question": "India's national animal is the lion.",
+  "options": [
+   "Fact",
+   "Fiction"
+  ],
+  "correctAnswer": "Fiction",
+  "funFact": "It is the Bengal tiger. The lion sits on the national emblem, though."
+ },
+ {
+  "roundType": "factfiction",
+  "format": "tf",
+  "difficulty": "hard",
+  "region": "india",
+  "category": "India MythBusters",
+  "question": "One of the highest cricket grounds in the world is in Chail, Himachal Pradesh.",
+  "options": [
+   "Fact",
+   "Fiction"
+  ],
+  "correctAnswer": "Fact",
+  "funFact": "It sits at about 2,400 metres. Fielders get a free mountain view."
+ },
+ {
+  "roundType": "factfiction",
+  "format": "tf",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "India MythBusters",
+  "question": "Hindi is the only official language of the Government of India.",
+  "options": [
+   "Fact",
+   "Fiction"
+  ],
+  "correctAnswer": "Fiction",
+  "funFact": "English is also an official language of the central government."
+ },
+ {
+  "roundType": "factfiction",
+  "format": "tf",
+  "difficulty": "hard",
+  "region": "india",
+  "category": "India MythBusters",
+  "question": "Hockey is officially declared as India's national sport.",
+  "options": [
+   "Fact",
+   "Fiction"
+  ],
+  "correctAnswer": "Fiction",
+  "funFact": "In 2012 the sports ministry said in an RTI reply that no sport has been declared the national sport."
+ },
+ {
+  "roundType": "factfiction",
+  "format": "tf",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "India MythBusters",
+  "question": "The idea of zero as a number was developed in India.",
+  "options": [
+   "Fact",
+   "Fiction"
+  ],
+  "correctAnswer": "Fact",
+  "funFact": "Brahmagupta set out rules for zero in 628 CE."
+ },
+ {
+  "roundType": "factfiction",
+  "format": "tf",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "India MythBusters",
+  "question": "Sikkim was the first Indian state to become fully organic.",
+  "options": [
+   "Fact",
+   "Fiction"
+  ],
+  "correctAnswer": "Fact",
+  "funFact": "It was declared fully organic in 2016."
+ },
+ {
+  "roundType": "factfiction",
+  "format": "tf",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "India MythBusters",
+  "question": "India's first metro rail opened in Delhi.",
+  "options": [
+   "Fact",
+   "Fiction"
+  ],
+  "correctAnswer": "Fiction",
+  "funFact": "Kolkata Metro came first, in 1984. Delhi Metro opened in 2002."
+ },
+ {
+  "roundType": "factfiction",
+  "format": "tf",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "India MythBusters",
+  "question": "India's first passenger train ran between Bombay and Thane in 1853.",
+  "options": [
+   "Fact",
+   "Fiction"
+  ],
+  "correctAnswer": "Fact",
+  "funFact": "It covered about 34 km with 14 coaches and three engines."
+ },
+ {
+  "roundType": "factfiction",
+  "format": "tf",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "India MythBusters",
+  "question": "The Indian national flag is officially in the ratio 3:2.",
+  "options": [
+   "Fact",
+   "Fiction"
+  ],
+  "correctAnswer": "Fact",
+  "funFact": "Its width to height is 3 to 2, and the Ashoka Chakra has 24 spokes."
+ },
+ {
+  "roundType": "factfiction",
+  "format": "tf",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "India MythBusters",
+  "question": "India's national song is \"Jana Gana Mana\".",
+  "options": [
+   "Fact",
+   "Fiction"
+  ],
+  "correctAnswer": "Fiction",
+  "funFact": "\"Jana Gana Mana\" is the national anthem. The national song is \"Vande Mataram\"."
+ },
+ {
+  "roundType": "factfiction",
+  "format": "tf",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "India MythBusters",
+  "question": "India is the largest producer of milk in the world.",
+  "options": [
+   "Fact",
+   "Fiction"
+  ],
+  "correctAnswer": "Fact",
+  "funFact": "Thank the White Revolution of the 1970s and Operation Flood."
+ },
+ {
+  "roundType": "factfiction",
+  "format": "tf",
+  "difficulty": "hard",
+  "region": "india",
+  "category": "India MythBusters",
+  "question": "Kolkata's Howrah Bridge was built without a single nut or bolt.",
+  "options": [
+   "Fact",
+   "Fiction"
+  ],
+  "correctAnswer": "Fact",
+  "funFact": "It is held together by rivets. It opened in 1943 and carries huge daily traffic."
+ },
+ {
+  "roundType": "factfiction",
+  "format": "tf",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "India MythBusters",
+  "question": "Mumbai's dabbawalas have been studied by business schools for their delivery accuracy.",
+  "options": [
+   "Fact",
+   "Fiction"
+  ],
+  "correctAnswer": "Fact",
+  "funFact": "They deliver lakhs of lunch boxes a day using a colour-and-number code, with very few mistakes."
+ },
+ {
+  "roundType": "office",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Indian Office English",
+  "question": "Your manager writes \"Kindly do the needful\". What do they want?",
+  "options": [
+   "Do whatever is required",
+   "Take the day off",
+   "Forward it to everyone",
+   "Reply only if needed"
+  ],
+  "correctAnswer": "Do whatever is required",
+  "funFact": "It's classic Indian office English, inherited from old British letters.",
+  "format": "mc"
+ },
+ {
+  "roundType": "office",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Indian Office English",
+  "question": "In Indian office English, \"Please revert by EOD\" means…",
+  "options": [
+   "Please reply by the end of the day",
+   "Undo your changes",
+   "Go back to the old version",
+   "Leave early today"
+  ],
+  "correctAnswer": "Please reply by the end of the day",
+  "funFact": "Elsewhere \"revert\" means to go back. In Indian offices it usually means \"reply\".",
+  "format": "mc"
+ },
+ {
+  "roundType": "office",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Indian Office English",
+  "question": "What does it mean to \"prepone\" a meeting?",
+  "options": [
+   "Move it earlier",
+   "Cancel it",
+   "Make it longer",
+   "Move it online"
+  ],
+  "correctAnswer": "Move it earlier",
+  "funFact": "This Indian English word is now in major English dictionaries.",
+  "format": "mc"
+ },
+ {
+  "roundType": "office",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Payroll Basics",
+  "question": "Which form shows the tax deducted from your salary by your employer in India?",
+  "options": [
+   "Form 16",
+   "Form 26AS",
+   "Form 15G",
+   "ITR-1"
+  ],
+  "correctAnswer": "Form 16",
+  "funFact": "Form 16 is the TDS certificate from your employer. Keep it handy at tax time.",
+  "format": "mc"
+ },
+ {
+  "roundType": "office",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Payroll Basics",
+  "question": "On an Indian payslip, what does \"PF\" usually stand for?",
+  "options": [
+   "Provident Fund",
+   "Paid Fringe",
+   "Performance Fee",
+   "Pending File"
+  ],
+  "correctAnswer": "Provident Fund",
+  "funFact": "Your employer also adds a matching contribution to it every month.",
+  "format": "mc"
+ },
+ {
+  "roundType": "office",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Payroll Basics",
+  "question": "Which body manages the Employees' Provident Fund in India?",
+  "options": [
+   "EPFO",
+   "SEBI",
+   "NABARD",
+   "IRDAI"
+  ],
+  "correctAnswer": "EPFO",
+  "funFact": "You can check your PF balance online with your UAN number.",
+  "format": "mc"
+ },
+ {
+  "roundType": "office",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Office Life",
+  "question": "Which city's dabbawalas deliver home-cooked lunches to offices?",
+  "options": [
+   "Mumbai",
+   "Kolkata",
+   "Pune",
+   "Chennai"
+  ],
+  "correctAnswer": "Mumbai",
+  "funFact": "Many dabbawalas cannot read, so the boxes carry a code of colours and symbols.",
+  "format": "mc"
+ },
+ {
+  "roundType": "office",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Indian Office English",
+  "question": "In many Indian offices, \"tiffin\" means…",
+  "options": [
+   "A packed lunch",
+   "A short meeting",
+   "A tea break",
+   "A tiny office"
+  ],
+  "correctAnswer": "A packed lunch",
+  "funFact": "And the best tiffin in the team always gets shared, whether you like it or not.",
+  "format": "mc"
+ },
+ {
+  "roundType": "office",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Indian Office English",
+  "question": "A colleague is \"out of station\". Where are they?",
+  "options": [
+   "Away from their home city",
+   "Stuck at a railway station",
+   "Off the company network",
+   "On sick leave"
+  ],
+  "correctAnswer": "Away from their home city",
+  "funFact": "Another Indian English classic, born in the days of railway travel.",
+  "format": "mc"
+ },
+ {
+  "roundType": "office",
+  "difficulty": "easy",
+  "region": "global",
+  "category": "Office Survival",
+  "question": "Your boss asks for a \"small favour\" at 6:55 pm on a Friday. Most professional reply?",
+  "options": [
+   "Ask about the deadline and agree a realistic time",
+   "Pretend your laptop is updating",
+   "Say yes and quietly cry",
+   "Reply on Monday"
+  ],
+  "correctAnswer": "Ask about the deadline and agree a realistic time",
+  "funFact": "Clarifying the deadline often turns \"tonight\" into \"Monday morning\".",
+  "format": "mc"
+ },
+ {
+  "roundType": "office",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Business India",
+  "question": "Which Indian IT company was founded in 1981 by N. R. Narayana Murthy and six others?",
+  "options": [
+   "Infosys",
+   "TCS",
+   "Wipro",
+   "HCLTech"
+  ],
+  "correctAnswer": "Infosys",
+  "funFact": "They started it with about ₹10,000, borrowed partly from Sudha Murty.",
+  "format": "mc"
+ },
+ {
+  "roundType": "office",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Business India",
+  "question": "Which was the first Indian company to reach a $100 billion market value, in 2018?",
+  "options": [
+   "TCS",
+   "Reliance Industries",
+   "Infosys",
+   "HDFC Bank"
+  ],
+  "correctAnswer": "TCS",
+  "funFact": "Tata Consultancy Services hit the mark in April 2018.",
+  "format": "mc"
+ },
+ {
+  "roundType": "office",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Business India",
+  "question": "In which year did Jamsetji Tata start the business that grew into the Tata Group?",
+  "options": [
+   "1868",
+   "1901",
+   "1947",
+   "1835"
+  ],
+  "correctAnswer": "1868",
+  "funFact": "It began as a trading company in Bombay.",
+  "format": "mc"
+ },
+ {
+  "roundType": "office",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Office Survival",
+  "question": "Team chai break has turned into a 30-minute cricket debate before a deadline. Best move?",
+  "options": [
+   "Suggest finishing the debate at lunch and get back to work",
+   "Start a second debate on football",
+   "Order more chai for everyone",
+   "Book a meeting room for the debate"
+  ],
+  "correctAnswer": "Suggest finishing the debate at lunch and get back to work",
+  "funFact": "Cricket debates in India never actually end, so scheduling them is the only option.",
+  "format": "mc"
+ },
+ {
+  "roundType": "brain",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Lateral Thinking",
+  "question": "Raju's mother has three children: Eeny, Meeny and…?",
+  "options": [
+   "Raju",
+   "Miny",
+   "Moe",
+   "Ronny"
+  ],
+  "correctAnswer": "Raju",
+  "funFact": "The answer was in the question. Read slowly!",
+  "format": "mc"
+ },
+ {
+  "roundType": "brain",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Logic Puzzles",
+  "question": "A batter scores 50, 70 and 90 in three innings. What must he score in the fourth to average 80?",
+  "options": [
+   "110",
+   "100",
+   "90",
+   "120"
+  ],
+  "correctAnswer": "110",
+  "funFact": "An average of 80 over 4 innings needs 320 runs. 320 − 210 = 110.",
+  "format": "mc"
+ },
+ {
+  "roundType": "brain",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Logic Puzzles",
+  "question": "A chaiwala sells 3 cups for ₹20. How much do 12 cups cost?",
+  "options": [
+   "₹80",
+   "₹60",
+   "₹72",
+   "₹100"
+  ],
+  "correctAnswer": "₹80",
+  "funFact": "12 cups is 4 lots of 3 cups, so 4 × ₹20 = ₹80.",
+  "format": "mc"
+ },
+ {
+  "roundType": "brain",
+  "difficulty": "hard",
+  "region": "india",
+  "category": "Logic Puzzles",
+  "question": "A batter hits only fours and sixes: 10 boundaries for 50 runs. How many were sixes?",
+  "options": [
+   "5",
+   "4",
+   "6",
+   "3"
+  ],
+  "correctAnswer": "5",
+  "funFact": "Ten fours would make 40. Each six adds 2 more, so 5 sixes make up the extra 10.",
+  "format": "mc"
+ },
+ {
+  "roundType": "brain",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Logic Puzzles",
+  "question": "What comes next: 1, 1, 2, 3, 5, 8, …? (Indian poets described this pattern centuries ago)",
+  "options": [
+   "13",
+   "11",
+   "12",
+   "16"
+  ],
+  "correctAnswer": "13",
+  "funFact": "Each number is the sum of the two before. Indian scholars like Virahanka wrote about it long before Fibonacci.",
+  "format": "mc"
+ },
+ {
+  "roundType": "brain",
+  "difficulty": "hard",
+  "region": "global",
+  "category": "Logic Puzzles",
+  "question": "How many squares of all sizes are there on an 8×8 chessboard?",
+  "options": [
+   "204",
+   "64",
+   "128",
+   "196"
+  ],
+  "correctAnswer": "204",
+  "funFact": "64 + 49 + 36 + 25 + 16 + 9 + 4 + 1 = 204.",
+  "format": "mc"
+ },
+ {
+  "roundType": "brain",
+  "difficulty": "hard",
+  "region": "india",
+  "category": "Logic Puzzles",
+  "question": "A 200 m Mumbai local train passes a lamp post in 10 seconds. What is its speed?",
+  "options": [
+   "72 km/h",
+   "60 km/h",
+   "20 km/h",
+   "36 km/h"
+  ],
+  "correctAnswer": "72 km/h",
+  "funFact": "200 m in 10 s is 20 m/s, and 20 × 3.6 = 72 km/h.",
+  "format": "mc"
+ },
+ {
+  "roundType": "brain",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Lateral Thinking",
+  "question": "Arjun turned 32 in 2024 but has had only 8 birthdays on his actual birth date. How?",
+  "options": [
+   "He was born on 29 February",
+   "He lives near the date line",
+   "He skipped some years",
+   "He was born at midnight"
+  ],
+  "correctAnswer": "He was born on 29 February",
+  "funFact": "Born in 1992, he gets a true birthday only in leap years: 8 by 2024.",
+  "format": "mc"
+ },
+ {
+  "roundType": "brain",
+  "difficulty": "easy",
+  "region": "global",
+  "category": "Lateral Thinking",
+  "question": "Which word becomes shorter when you add two letters to it?",
+  "options": [
+   "Short",
+   "Long",
+   "Small",
+   "Brief"
+  ],
+  "correctAnswer": "Short",
+  "funFact": "Add \"er\" and you get \"shorter\". Language is a trickster.",
+  "format": "mc"
+ },
+ {
+  "roundType": "brain",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Logic Puzzles",
+  "question": "If 5 tailors stitch 5 kurtas in 5 days, how long do 10 tailors take to stitch 10 kurtas?",
+  "options": [
+   "5 days",
+   "10 days",
+   "2 days",
+   "1 day"
+  ],
+  "correctAnswer": "5 days",
+  "funFact": "Each tailor makes one kurta in 5 days, so double the tailors makes double the kurtas in the same time.",
+  "format": "mc"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Jumble Mumble",
+  "question": "Unscramble the letters",
+  "options": [
+   "KABADDI",
+   "KABADDY",
+   "BADKIDA",
+   "DABBIKA"
+  ],
+  "correctAnswer": "KABADDI",
+  "funFact": "Kabaddi is so popular now that its league gets crores of TV viewers.",
+  "format": "mc",
+  "letters": "BIDKADA"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Jumble Mumble",
+  "question": "Unscramble the letters",
+  "options": [
+   "CRICKET",
+   "RICKETC",
+   "TICKERC",
+   "CRICKER"
+  ],
+  "correctAnswer": "CRICKET",
+  "funFact": "In India, cricket is less a sport and more a second religion.",
+  "format": "mc",
+  "letters": "TRICKEC"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Jumble Mumble",
+  "question": "Unscramble the letters",
+  "options": [
+   "DIWALI",
+   "DIWLAI",
+   "WADILI",
+   "LIWADI"
+  ],
+  "correctAnswer": "DIWALI",
+  "funFact": "The festival of lights. Also the festival of eating too many sweets.",
+  "format": "mc",
+  "letters": "WAIDIL"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Jumble Mumble",
+  "question": "Unscramble the letters",
+  "options": [
+   "RANGOLI",
+   "RONGALI",
+   "LANGORI",
+   "GORLINA"
+  ],
+  "correctAnswer": "RANGOLI",
+  "funFact": "Rangoli is made with coloured powder, rice or flower petals at the doorstep.",
+  "format": "mc",
+  "letters": "GOLINRA"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Jumble Mumble",
+  "question": "Unscramble the letters",
+  "options": [
+   "MASALA",
+   "SAMALA",
+   "MALASA",
+   "AMASLA"
+  ],
+  "correctAnswer": "MASALA",
+  "funFact": "Every Indian kitchen has a masala dabba with its own secret mix.",
+  "format": "mc",
+  "letters": "LAMSAA"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Jumble Mumble",
+  "question": "Unscramble the letters",
+  "options": [
+   "PAKORA",
+   "KORAPA",
+   "PORAKA",
+   "APKORA"
+  ],
+  "correctAnswer": "PAKORA",
+  "funFact": "Rain + chai + pakora is the official monsoon combo.",
+  "format": "mc",
+  "letters": "RAKOPA"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "hard",
+  "region": "india",
+  "category": "Jumble Mumble",
+  "question": "Unscramble the letters",
+  "options": [
+   "BOLLYWOOD",
+   "BOWLYLOOD",
+   "DOLLYWOOB",
+   "BLOWYOLDO"
+  ],
+  "correctAnswer": "BOLLYWOOD",
+  "funFact": "India makes more films a year than any other country.",
+  "format": "mc",
+  "letters": "WOODYLLOB"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Jumble Mumble",
+  "question": "Unscramble the letters",
+  "options": [
+   "KOLKATA",
+   "KOKLATA",
+   "TALKOKA",
+   "KALKOTA"
+  ],
+  "correctAnswer": "KOLKATA",
+  "funFact": "The City of Joy, and home to the famous rasgulla debates.",
+  "format": "mc",
+  "letters": "AKKLOTA"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Jumble Mumble",
+  "question": "Unscramble the letters",
+  "options": [
+   "CHUTNEY",
+   "CHUNTEY",
+   "NUTCHEY",
+   "CHETNUY"
+  ],
+  "correctAnswer": "CHUTNEY",
+  "funFact": "From mint to tamarind, chutney makes every snack better.",
+  "format": "mc",
+  "letters": "TUNCHEY"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "hard",
+  "region": "india",
+  "category": "Jumble Mumble",
+  "question": "Unscramble the letters",
+  "options": [
+   "JUGAAD",
+   "GUJAAD",
+   "JAGUAD",
+   "DUGAJA"
+  ],
+  "correctAnswer": "JUGAAD",
+  "funFact": "Jugaad: the Indian art of a clever quick fix. Now even business books use the word.",
+  "format": "mc",
+  "letters": "DAAGJU"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Quick India GK",
+  "question": "What is the capital of Kerala?",
+  "options": [
+   "Thiruvananthapuram",
+   "Kochi",
+   "Kozhikode",
+   "Thrissur"
+  ],
+  "correctAnswer": "Thiruvananthapuram",
+  "funFact": "Its name means \"city of Lord Anantha\", the serpent of Vishnu.",
+  "format": "mc"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "hard",
+  "region": "india",
+  "category": "Quick India GK",
+  "question": "Which river is called the \"Sorrow of Bihar\"?",
+  "options": [
+   "Kosi",
+   "Ganga",
+   "Son",
+   "Gandak"
+  ],
+  "correctAnswer": "Kosi",
+  "funFact": "It often changes course and floods huge areas.",
+  "format": "mc"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Quick India GK",
+  "question": "What is India's national fruit?",
+  "options": [
+   "Mango",
+   "Banana",
+   "Jackfruit",
+   "Guava"
+  ],
+  "correctAnswer": "Mango",
+  "funFact": "India grows more mangoes than any other country, with over a thousand varieties.",
+  "format": "mc"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Quick India GK",
+  "question": "How many players from each side are on the court in kabaddi?",
+  "options": [
+   "7",
+   "5",
+   "9",
+   "11"
+  ],
+  "correctAnswer": "7",
+  "funFact": "And the raider has to keep chanting \"kabaddi\" in one breath.",
+  "format": "mc"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Quick India GK",
+  "question": "Which city is known as the Blue City of India?",
+  "options": [
+   "Jodhpur",
+   "Jaipur",
+   "Udaipur",
+   "Jaisalmer"
+  ],
+  "correctAnswer": "Jodhpur",
+  "funFact": "Its old town is full of blue houses under Mehrangarh Fort.",
+  "format": "mc"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "hard",
+  "region": "india",
+  "category": "Quick India GK",
+  "question": "In which year was the ₹ rupee symbol introduced?",
+  "options": [
+   "2010",
+   "2004",
+   "2014",
+   "1999"
+  ],
+  "correctAnswer": "2010",
+  "funFact": "It was designed by D. Udaya Kumar, mixing the Devanagari \"र\" and the Roman \"R\".",
+  "format": "mc"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Quick India GK",
+  "question": "Which festival is called the festival of colours?",
+  "options": [
+   "Holi",
+   "Diwali",
+   "Pongal",
+   "Onam"
+  ],
+  "correctAnswer": "Holi",
+  "funFact": "Holi welcomes spring. White clothes rarely survive it.",
+  "format": "mc"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Quick India GK",
+  "question": "Bharatanatyam comes from which state?",
+  "options": [
+   "Tamil Nadu",
+   "Kerala",
+   "Odisha",
+   "Karnataka"
+  ],
+  "correctAnswer": "Tamil Nadu",
+  "funFact": "It is one of the oldest classical dance forms in India.",
+  "format": "mc"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Quick India GK",
+  "question": "Kathakali is a classical dance form of which state?",
+  "options": [
+   "Kerala",
+   "Tamil Nadu",
+   "Manipur",
+   "Andhra Pradesh"
+  ],
+  "correctAnswer": "Kerala",
+  "funFact": "Dancers wear bold green face make-up, which can take hours to apply.",
+  "format": "mc"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Quick India GK",
+  "question": "What does ISRO stand for?",
+  "options": [
+   "Indian Space Research Organisation",
+   "Indian Science and Rocket Office",
+   "International Space Research Organisation",
+   "Indian Satellite Research Office"
+  ],
+  "correctAnswer": "Indian Space Research Organisation",
+  "funFact": "ISRO started in 1969. In the early 1960s, rocket parts were famously carried on bicycles.",
+  "format": "mc"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Quick India GK",
+  "question": "Which is the longest river in India?",
+  "options": [
+   "Ganga",
+   "Godavari",
+   "Brahmaputra",
+   "Yamuna"
+  ],
+  "correctAnswer": "Ganga",
+  "funFact": "It flows over 2,500 km from the Himalayas to the Bay of Bengal.",
+  "format": "mc"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Quick India GK",
+  "question": "Major Dhyan Chand's birthday, 29 August, is celebrated as…",
+  "options": [
+   "National Sports Day",
+   "Teachers' Day",
+   "Children's Day",
+   "Hockey Day"
+  ],
+  "correctAnswer": "National Sports Day",
+  "funFact": "The hockey wizard helped India win three Olympic golds.",
+  "format": "mc"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Quick India GK",
+  "question": "Who wrote India's national anthem?",
+  "options": [
+   "Rabindranath Tagore",
+   "Bankim Chandra Chatterjee",
+   "Sarojini Naidu",
+   "Subramania Bharati"
+  ],
+  "correctAnswer": "Rabindranath Tagore",
+  "funFact": "Tagore also wrote the national anthem of Bangladesh.",
+  "format": "mc"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Quick India GK",
+  "question": "Which state produces the most tea in India?",
+  "options": [
+   "Assam",
+   "Kerala",
+   "West Bengal",
+   "Tamil Nadu"
+  ],
+  "correctAnswer": "Assam",
+  "funFact": "Assam tea is strong and malty, perfect for kadak chai.",
+  "format": "mc"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Quick India GK",
+  "question": "What does UPI stand for?",
+  "options": [
+   "Unified Payments Interface",
+   "United Payment India",
+   "Universal Pay Instant",
+   "Unified Phone Identity"
+  ],
+  "correctAnswer": "Unified Payments Interface",
+  "funFact": "The vegetable vendor now prefers UPI over cash.",
+  "format": "mc"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Quick India GK",
+  "question": "The Gateway of India is in which city?",
+  "options": [
+   "Mumbai",
+   "Delhi",
+   "Kolkata",
+   "Chennai"
+  ],
+  "correctAnswer": "Mumbai",
+  "funFact": "It was built to welcome King George V and Queen Mary, though it was finished after their 1911 visit.",
+  "format": "mc"
+ },
+ {
+  "roundType": "rapid",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Quick India GK",
+  "question": "What does PIN stand for in an Indian PIN code?",
+  "options": [
+   "Postal Index Number",
+   "Personal Identity Number",
+   "Post In Nation",
+   "Public Index Network"
+  ],
+  "correctAnswer": "Postal Index Number",
+  "funFact": "The six-digit PIN system began in 1972.",
+  "format": "mc"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Emoji: Bollywood",
+  "question": "Decode the emojis (Bollywood)",
+  "options": [
+   "Ek Tha Tiger",
+   "Tiger Zinda Hai",
+   "Sher Khan",
+   "Baaghi"
+  ],
+  "correctAnswer": "Ek Tha Tiger",
+  "funFact": "Salman Khan as a RAW agent. \"Ek\" means one.",
+  "format": "mc",
+  "emoji": "1️⃣ 🐯"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Emoji: Bollywood",
+  "question": "Decode the emojis (Bollywood)",
+  "options": [
+   "Taare Zameen Par",
+   "Chandni",
+   "Dharti Ke Lal",
+   "Sitara"
+  ],
+  "correctAnswer": "Taare Zameen Par",
+  "funFact": "\"Stars on the ground\": a film about a boy with dyslexia and the teacher who gets him.",
+  "format": "mc",
+  "emoji": "⭐ ⭐ 🌍 ⬇️"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Emoji: Bollywood",
+  "question": "Decode the emojis (Bollywood)",
+  "options": [
+   "Queen",
+   "Tanu Weds Manu",
+   "English Vinglish",
+   "Piku"
+  ],
+  "correctAnswer": "Queen",
+  "funFact": "Kangana Ranaut goes on her honeymoon to Paris alone, and has the time of her life.",
+  "format": "mc",
+  "emoji": "👸 ✈️ 🗼"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Emoji: Bollywood",
+  "question": "Decode the emojis (Bollywood)",
+  "options": [
+   "Chak De! India",
+   "Dangal",
+   "Mary Kom",
+   "Lagaan"
+  ],
+  "correctAnswer": "Chak De! India",
+  "funFact": "Shah Rukh Khan coaches the women's hockey team. \"Sattar minute!\"",
+  "format": "mc",
+  "emoji": "🏑 👩‍👩‍👧‍👧 🇮🇳"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Emoji: Bollywood",
+  "question": "Decode the emojis (Bollywood)",
+  "options": [
+   "Bhaag Milkha Bhaag",
+   "Paan Singh Tomar",
+   "Run",
+   "Jo Jeeta Wohi Sikandar"
+  ],
+  "correctAnswer": "Bhaag Milkha Bhaag",
+  "funFact": "Based on \"The Flying Sikh\" Milkha Singh.",
+  "format": "mc",
+  "emoji": "🏃 🧔 🏃"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Emoji: Bollywood",
+  "question": "Decode the emojis (Bollywood)",
+  "options": [
+   "Golmaal",
+   "Dhamaal",
+   "Phir Hera Pheri",
+   "Total Dhamaal"
+  ],
+  "correctAnswer": "Golmaal",
+  "funFact": "\"Gol\" (round) + \"maal\" (stuff). The series is loved for its chaotic comedy.",
+  "format": "mc",
+  "emoji": "⭕ 💰"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Emoji: South Cinema",
+  "question": "Decode the emojis (South Cinema)",
+  "options": [
+   "RRR",
+   "KGF",
+   "Pushpa",
+   "Vikram"
+  ],
+  "correctAnswer": "RRR",
+  "funFact": "Three Rs for the film's three letters. Rise, Roar, Revolt.",
+  "format": "mc",
+  "emoji": "®️ ®️ ®️"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Emoji: South Cinema",
+  "question": "Decode the emojis (South Cinema)",
+  "options": [
+   "Pushpa",
+   "Kantara",
+   "Baahubali",
+   "Jailer"
+  ],
+  "correctAnswer": "Pushpa",
+  "funFact": "\"Pushpa\" means flower, but he says he's fire. \"Jhukega nahi!\"",
+  "format": "mc",
+  "emoji": "🌸 🔥"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Emoji: Bollywood",
+  "question": "Decode the emojis (Bollywood)",
+  "options": [
+   "PK",
+   "Koi... Mil Gaya",
+   "Ra.One",
+   "Robot"
+  ],
+  "correctAnswer": "PK",
+  "funFact": "Aamir Khan plays an alien who loses the remote to his spaceship.",
+  "format": "mc",
+  "emoji": "👽 📻"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Emoji: Bollywood",
+  "question": "Decode the emojis (Bollywood)",
+  "options": [
+   "Gully Boy",
+   "Rockstar",
+   "Aashiqui 2",
+   "Jab Tak Hai Jaan"
+  ],
+  "correctAnswer": "Gully Boy",
+  "funFact": "Inspired by Mumbai street rappers. \"Apna time aayega!\"",
+  "format": "mc",
+  "emoji": "🏚️ 🧢 🎤"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Emoji: Bollywood",
+  "question": "Decode the emojis (Bollywood)",
+  "options": [
+   "Dilwale Dulhania Le Jayenge",
+   "Kuch Kuch Hota Hai",
+   "Jab We Met",
+   "Chennai Express"
+  ],
+  "correctAnswer": "Dilwale Dulhania Le Jayenge",
+  "funFact": "The train scene where Simran runs to Raj is pure Bollywood magic.",
+  "format": "mc",
+  "emoji": "❤️ 👰 🚂"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Emoji: Bollywood",
+  "question": "Decode the emojis (Bollywood)",
+  "options": [
+   "Munna Bhai M.B.B.S.",
+   "Dabangg",
+   "Doctor G",
+   "Ghajini"
+  ],
+  "correctAnswer": "Munna Bhai M.B.B.S.",
+  "funFact": "A gangster pretends to be a doctor and spreads \"jadoo ki jhappi\".",
+  "format": "mc",
+  "emoji": "👊 🩺"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Emoji: Bollywood",
+  "question": "Decode the emojis (Bollywood)",
+  "options": [
+   "Barfi!",
+   "Jalebi",
+   "Laddoo",
+   "Piku"
+  ],
+  "correctAnswer": "Barfi!",
+  "funFact": "Ranbir Kapoor plays a charming young man who can't hear or speak.",
+  "format": "mc",
+  "emoji": "🍬 🤐"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Emoji: Bollywood",
+  "question": "Decode the emojis (Bollywood)",
+  "options": [
+   "Jawan",
+   "Pathaan",
+   "Uri",
+   "Shershaah"
+  ],
+  "correctAnswer": "Jawan",
+  "funFact": "Shah Rukh Khan with a shaved head, and more than one role.",
+  "format": "mc",
+  "emoji": "🪖 👨‍🦲"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Emoji: Indian City",
+  "question": "Decode the emojis (Indian City)",
+  "options": [
+   "Mumbai",
+   "Delhi",
+   "Kolkata",
+   "Chennai"
+  ],
+  "correctAnswer": "Mumbai",
+  "funFact": "Monsoon, local trains, Bollywood and the sea: the city never sleeps.",
+  "format": "mc",
+  "emoji": "🌧️ 🚂 🎬 🌊"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Emoji: Indian Place",
+  "question": "Decode the emojis (Indian Place)",
+  "options": [
+   "Goa",
+   "Kerala",
+   "Puducherry",
+   "Andaman"
+  ],
+  "correctAnswer": "Goa",
+  "funFact": "Beaches, scooters and coconuts. Every office trip plan starts here and ends in a group chat.",
+  "format": "mc",
+  "emoji": "🏖️ 🛵 🥥"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Emoji: Indian City",
+  "question": "Decode the emojis (Indian City)",
+  "options": [
+   "Hyderabad",
+   "Lucknow",
+   "Agra",
+   "Bhopal"
+  ],
+  "correctAnswer": "Hyderabad",
+  "funFact": "Biryani, pearls and the Charminar.",
+  "format": "mc",
+  "emoji": "🍛 💎 🕌"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Emoji: Indian City",
+  "question": "Decode the emojis (Indian City)",
+  "options": [
+   "Agra",
+   "Delhi",
+   "Lucknow",
+   "Jaipur"
+  ],
+  "correctAnswer": "Agra",
+  "funFact": "The Taj Mahal was built by Shah Jahan in memory of Mumtaz Mahal.",
+  "format": "mc",
+  "emoji": "🕌 ❤️"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Emoji: Indian Place",
+  "question": "Decode the emojis (Indian Place)",
+  "options": [
+   "Darjeeling",
+   "Shimla",
+   "Ooty",
+   "Munnar"
+  ],
+  "correctAnswer": "Darjeeling",
+  "funFact": "Tea gardens, the toy train and a view of Kangchenjunga.",
+  "format": "mc",
+  "emoji": "🍵 🚂 🏔️"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Emoji: Indian Place",
+  "question": "Decode the emojis (Indian Place)",
+  "options": [
+   "Kerala",
+   "Assam",
+   "Goa",
+   "Karnataka"
+  ],
+  "correctAnswer": "Kerala",
+  "funFact": "Backwaters, coconut palms and temple elephants.",
+  "format": "mc",
+  "emoji": "🛶 🌴 🐘"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Emoji: Desi Phrase",
+  "question": "Decode the emojis (Desi Phrase)",
+  "options": [
+   "Chai pe charcha",
+   "Garam chai",
+   "Chai ki tapri",
+   "Cutting chai"
+  ],
+  "correctAnswer": "Chai pe charcha",
+  "funFact": "A chat over tea: where most office decisions really get made.",
+  "format": "mc",
+  "emoji": "☕ 💬"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "india",
+  "category": "Emoji: Desi Phrase",
+  "question": "Decode the emojis (Desi Phrase)",
+  "options": [
+   "Timepass",
+   "Time waste",
+   "Overtime",
+   "Part-time"
+  ],
+  "correctAnswer": "Timepass",
+  "funFact": "Indian English for killing time, usually with peanuts.",
+  "format": "mc",
+  "emoji": "⏰ ➡️ 🗑️"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Emoji: Desi Phrase",
+  "question": "Decode the emojis (Desi Phrase)",
+  "options": [
+   "Paisa vasool",
+   "Paisa hi paisa",
+   "Kanjoos",
+   "Dhan dhana dhan"
+  ],
+  "correctAnswer": "Paisa vasool",
+  "funFact": "Value for money, the highest praise for any film or buffet.",
+  "format": "mc",
+  "emoji": "💰 ✅"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "india",
+  "category": "Emoji: Desi Phrase",
+  "question": "Decode the emojis (Desi Phrase)",
+  "options": [
+   "Yeh dil maange more",
+   "Dil to pagal hai",
+   "Dil hai ki manta nahin",
+   "Dil se"
+  ],
+  "correctAnswer": "Yeh dil maange more",
+  "funFact": "A famous cola slogan, later made legendary by Kargil hero Captain Vikram Batra.",
+  "format": "mc",
+  "emoji": "❤️ 🙏 ➕"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "global",
+  "category": "Emoji: Hollywood",
+  "question": "Decode the emojis (Hollywood)",
+  "options": [
+   "The Lord of the Rings",
+   "Harry Potter",
+   "The Hobbit",
+   "Narnia"
+  ],
+  "correctAnswer": "The Lord of the Rings",
+  "funFact": "One ring to rule them all, and one volcano to destroy it.",
+  "format": "mc",
+  "emoji": "🧙‍♂️ 💍 🌋"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "global",
+  "category": "Emoji: Hollywood",
+  "question": "Decode the emojis (Hollywood)",
+  "options": [
+   "Batman",
+   "Spider-Man",
+   "Superman",
+   "Ant-Man"
+  ],
+  "correctAnswer": "Batman",
+  "funFact": "He has no superpowers, just gadgets and a lot of money.",
+  "format": "mc",
+  "emoji": "🦇 🧔"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "global",
+  "category": "Emoji: Hollywood",
+  "question": "Decode the emojis (Hollywood)",
+  "options": [
+   "Finding Nemo",
+   "Shark Tale",
+   "The Little Mermaid",
+   "Moana"
+  ],
+  "correctAnswer": "Finding Nemo",
+  "funFact": "Dory's motto: \"Just keep swimming\".",
+  "format": "mc",
+  "emoji": "🐠 🔍"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "global",
+  "category": "Emoji: Hollywood",
+  "question": "Decode the emojis (Hollywood)",
+  "options": [
+   "Pirates of the Caribbean",
+   "Titanic",
+   "Waterworld",
+   "Moby Dick"
+  ],
+  "correctAnswer": "Pirates of the Caribbean",
+  "funFact": "Captain Jack Sparrow, \"savvy?\"",
+  "format": "mc",
+  "emoji": "🏴‍☠️ 🚢 🌊"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "global",
+  "category": "Emoji: Hollywood",
+  "question": "Decode the emojis (Hollywood)",
+  "options": [
+   "Toy Story",
+   "Cars",
+   "Up",
+   "Inside Out"
+  ],
+  "correctAnswer": "Toy Story",
+  "funFact": "To infinity and beyond! It was the world's first fully computer-animated feature film.",
+  "format": "mc",
+  "emoji": "🧸 🚀 🤠"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "global",
+  "category": "Emoji: Hollywood",
+  "question": "Decode the emojis (Hollywood)",
+  "options": [
+   "E.T. the Extra-Terrestrial",
+   "Men in Black",
+   "Avatar",
+   "Close Encounters"
+  ],
+  "correctAnswer": "E.T. the Extra-Terrestrial",
+  "funFact": "\"E.T. phone home.\" The bicycle-and-moon scene became a famous logo.",
+  "format": "mc",
+  "emoji": "👽 ☎️ 🏠"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "global",
+  "category": "Emoji: Hollywood",
+  "question": "Decode the emojis (Hollywood)",
+  "options": [
+   "Jaws",
+   "The Meg",
+   "Deep Blue Sea",
+   "Sharknado"
+  ],
+  "correctAnswer": "Jaws",
+  "funFact": "This 1975 film made a whole generation scared of the beach.",
+  "format": "mc",
+  "emoji": "🦈 🏖️ 😱"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "global",
+  "category": "Emoji: Hollywood",
+  "question": "Decode the emojis (Hollywood)",
+  "options": [
+   "Star Wars",
+   "Star Trek",
+   "Guardians of the Galaxy",
+   "Dune"
+  ],
+  "correctAnswer": "Star Wars",
+  "funFact": "May the Force be with you.",
+  "format": "mc",
+  "emoji": "⭐ ⚔️"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "global",
+  "category": "Emoji: Hollywood",
+  "question": "Decode the emojis (Hollywood)",
+  "options": [
+   "Charlie and the Chocolate Factory",
+   "Willy's Sweets",
+   "Matilda",
+   "Wonka Bars"
+  ],
+  "correctAnswer": "Charlie and the Chocolate Factory",
+  "funFact": "Five golden tickets, one very strange factory tour.",
+  "format": "mc",
+  "emoji": "🍫 🏭 🎫"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "global",
+  "category": "Emoji: Country",
+  "question": "Decode the emojis (Country)",
+  "options": [
+   "Italy",
+   "Spain",
+   "Greece",
+   "France"
+  ],
+  "correctAnswer": "Italy",
+  "funFact": "Pizza, pasta and Vespa scooters.",
+  "format": "mc",
+  "emoji": "🍕 🍝 🛵"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "global",
+  "category": "Emoji: Country",
+  "question": "Decode the emojis (Country)",
+  "options": [
+   "France",
+   "Belgium",
+   "Italy",
+   "Switzerland"
+  ],
+  "correctAnswer": "France",
+  "funFact": "France is the most visited country in the world.",
+  "format": "mc",
+  "emoji": "🗼 🥐 🍷"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "global",
+  "category": "Emoji: Country",
+  "question": "Decode the emojis (Country)",
+  "options": [
+   "Japan",
+   "China",
+   "South Korea",
+   "Thailand"
+  ],
+  "correctAnswer": "Japan",
+  "funFact": "Sushi, Mount Fuji and cherry blossom season.",
+  "format": "mc",
+  "emoji": "🍣 🗻 🌸"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "global",
+  "category": "Emoji: Country",
+  "question": "Decode the emojis (Country)",
+  "options": [
+   "Australia",
+   "New Zealand",
+   "South Africa",
+   "Fiji"
+  ],
+  "correctAnswer": "Australia",
+  "funFact": "Kangaroos outnumber people there.",
+  "format": "mc",
+  "emoji": "🦘 🏄 🐨"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "global",
+  "category": "Emoji: Country",
+  "question": "Decode the emojis (Country)",
+  "options": [
+   "Canada",
+   "Russia",
+   "Norway",
+   "Finland"
+  ],
+  "correctAnswer": "Canada",
+  "funFact": "The maple leaf is on its flag.",
+  "format": "mc",
+  "emoji": "🍁 🏒 🫎"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "global",
+  "category": "Emoji: Country",
+  "question": "Decode the emojis (Country)",
+  "options": [
+   "Mexico",
+   "Spain",
+   "Peru",
+   "Argentina"
+  ],
+  "correctAnswer": "Mexico",
+  "funFact": "Tacos, cacti and piñatas.",
+  "format": "mc",
+  "emoji": "🌮 🌵 🪅"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "global",
+  "category": "Emoji: Country",
+  "question": "Decode the emojis (Country)",
+  "options": [
+   "Netherlands",
+   "Denmark",
+   "Belgium",
+   "Germany"
+  ],
+  "correctAnswer": "Netherlands",
+  "funFact": "The Dutch have more bicycles than people.",
+  "format": "mc",
+  "emoji": "🌷 🚲 🧀"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "global",
+  "category": "Emoji: Country",
+  "question": "Decode the emojis (Country)",
+  "options": [
+   "Switzerland",
+   "Austria",
+   "Norway",
+   "France"
+  ],
+  "correctAnswer": "Switzerland",
+  "funFact": "Cheese, watches and the Alps. And chocolate, of course.",
+  "format": "mc",
+  "emoji": "🧀 ⌚ 🏔️"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "global",
+  "category": "Emoji: Country",
+  "question": "Decode the emojis (Country)",
+  "options": [
+   "Egypt",
+   "Morocco",
+   "Saudi Arabia",
+   "Jordan"
+  ],
+  "correctAnswer": "Egypt",
+  "funFact": "The Great Pyramid was the tallest man-made structure for thousands of years.",
+  "format": "mc",
+  "emoji": "🐫 🏜️ 🔺"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "global",
+  "category": "Emoji: Country",
+  "question": "Decode the emojis (Country)",
+  "options": [
+   "Brazil",
+   "Colombia",
+   "Argentina",
+   "Portugal"
+  ],
+  "correctAnswer": "Brazil",
+  "funFact": "Coffee, samba and five football World Cups.",
+  "format": "mc",
+  "emoji": "☕ 💃 ⚽"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "global",
+  "category": "Emoji: Word",
+  "question": "Decode the emojis (Word)",
+  "options": [
+   "Rainbow",
+   "Rainfall",
+   "Raincoat",
+   "Ribbon"
+  ],
+  "correctAnswer": "Rainbow",
+  "funFact": "Rain + bow. Simple once you see it!",
+  "format": "mc",
+  "emoji": "🌧️ 🎀"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "global",
+  "category": "Emoji: Word",
+  "question": "Decode the emojis (Word)",
+  "options": [
+   "Honeymoon",
+   "Moonlight",
+   "Sweetheart",
+   "Honeybee"
+  ],
+  "correctAnswer": "Honeymoon",
+  "funFact": "Honey + moon.",
+  "format": "mc",
+  "emoji": "🍯 🌙"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "global",
+  "category": "Emoji: Word",
+  "question": "Decode the emojis (Word)",
+  "options": [
+   "Starfish",
+   "Goldfish",
+   "Swordfish",
+   "Sunfish"
+  ],
+  "correctAnswer": "Starfish",
+  "funFact": "Starfish aren't fish at all. Scientists prefer \"sea star\".",
+  "format": "mc",
+  "emoji": "⭐ 🐟"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "global",
+  "category": "Emoji: Word",
+  "question": "Decode the emojis (Word)",
+  "options": [
+   "Sunflower",
+   "Daisy",
+   "Sunshine",
+   "Marigold"
+  ],
+  "correctAnswer": "Sunflower",
+  "funFact": "Young sunflowers turn to follow the sun across the sky.",
+  "format": "mc",
+  "emoji": "☀️ 🌻"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "global",
+  "category": "Emoji: Word",
+  "question": "Decode the emojis (Word)",
+  "options": [
+   "Dragonfly",
+   "Firefly",
+   "Butterfly",
+   "Horsefly"
+  ],
+  "correctAnswer": "Dragonfly",
+  "funFact": "Dragonflies were around long before dinosaurs.",
+  "format": "mc",
+  "emoji": "🐉 🪰"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "global",
+  "category": "Emoji: Phrase",
+  "question": "Decode the emojis (Phrase)",
+  "options": [
+   "Break the ice",
+   "Cold feet",
+   "Ice age",
+   "Hammer time"
+  ],
+  "correctAnswer": "Break the ice",
+  "funFact": "What every team quiz is secretly for.",
+  "format": "mc",
+  "emoji": "🧊 🔨"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "global",
+  "category": "Emoji: Phrase",
+  "question": "Decode the emojis (Phrase)",
+  "options": [
+   "It's raining cats and dogs",
+   "Fighting like cats and dogs",
+   "Puppy love",
+   "Cat nap"
+  ],
+  "correctAnswer": "It's raining cats and dogs",
+  "funFact": "Meaning: it's raining really hard. No pets fall from the sky.",
+  "format": "mc",
+  "emoji": "🌧️ 🐱 🐶"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "easy",
+  "region": "global",
+  "category": "Emoji: Phrase",
+  "question": "Decode the emojis (Phrase)",
+  "options": [
+   "A piece of cake",
+   "Have your cake",
+   "Icing on the cake",
+   "Cake walk"
+  ],
+  "correctAnswer": "A piece of cake",
+  "funFact": "Meaning: very easy. Like this question.",
+  "format": "mc",
+  "emoji": "🍰 ✅"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "moderate",
+  "region": "global",
+  "category": "Emoji: Phrase",
+  "question": "Decode the emojis (Phrase)",
+  "options": [
+   "Let the cat out of the bag",
+   "Curiosity killed the cat",
+   "Cat got your tongue",
+   "Bag of tricks"
+  ],
+  "correctAnswer": "Let the cat out of the bag",
+  "funFact": "Meaning: reveal a secret by accident.",
+  "format": "mc",
+  "emoji": "🐱 👜 ⬆️"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "hard",
+  "region": "global",
+  "category": "Emoji: Phrase",
+  "question": "Decode the emojis (Phrase)",
+  "options": [
+   "Kill two birds with one stone",
+   "A bird in the hand",
+   "Birds of a feather",
+   "Early bird"
+  ],
+  "correctAnswer": "Kill two birds with one stone",
+  "funFact": "Meaning: get two things done with one action. No birds were harmed in this quiz.",
+  "format": "mc",
+  "emoji": "🐦 🐦 🪨"
+ },
+ {
+  "roundType": "decode",
+  "difficulty": "hard",
+  "region": "global",
+  "category": "Emoji: Phrase",
+  "question": "Decode the emojis (Phrase)",
+  "options": [
+   "Global warming",
+   "Fire planet",
+   "Hot spot",
+   "Earth day"
+  ],
+  "correctAnswer": "Global warming",
+  "funFact": "Not a joke, but an easy emoji to decode.",
+  "format": "mc",
+  "emoji": "🌍 🔥"
+ }
+]

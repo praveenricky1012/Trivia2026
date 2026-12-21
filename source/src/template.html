@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a0f24">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%23ffc83d%22/%3E%3Ctext x=%2250%22 y=%2264%22 font-size=%2238%22 font-weight=%22800%22 text-anchor=%22middle%22 font-family=%22Arial%22 fill=%22%231b1400%22%3EM%26amp;C%3C/text%3E%3C/svg%3E">
 <title>M&amp;C Trivia</title>
 <!--FONTS-->
 <style>
@@ -242,6 +243,58 @@ select.in{appearance:auto}
 canvas.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
 @media(max-width:520px){.rprog .rlbl{font-size:14px}.th small{font-size:13px}.opt{font-size:16px;min-height:54px}}
 </style>
+<style>
+/* --- always-live + mix --- */
+.gen{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0;padding:8px 12px;border-radius:12px;background:rgba(58,209,255,.08);border:1px solid rgba(58,209,255,.35);font-size:14px;color:var(--mute)}
+.gen b{color:var(--ink)}.genpulse{width:9px;height:9px;border-radius:50%;background:var(--info);box-shadow:0 0 0 0 rgba(58,209,255,.7);animation:gp 1.6s infinite}
+@keyframes gp{70%{box-shadow:0 0 0 10px rgba(58,209,255,0)}100%{box-shadow:0 0 0 0 rgba(58,209,255,0)}}
+.away{margin:0 0 10px;padding:8px 12px;border-radius:12px;background:rgba(182,156,255,.12);border:1px solid rgba(182,156,255,.45);font-size:14px;font-weight:600}
+.livenote{margin:10px 0 0;font-size:13px;color:var(--mute)}
+.nextin{font-size:14px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
+.verdict{text-align:center;font:800 26px/1.2 Sora,sans-serif;margin:6px 0 0;animation:introIn .6s cubic-bezier(.2,.9,.3,1.25)}.verdict.win{color:var(--gold)}.verdict.lose{color:var(--C)}
+.witty{font:700 18px/1.2 Sora,sans-serif;margin:4px 0 6px;animation:pop .35s}
+.burst{position:fixed;z-index:60;pointer-events:none;font-size:28px;animation:burst 1.5s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes burst{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}15%{opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--r)) scale(1.2);opacity:0}}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+.modecard{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px;border-radius:16px;border:2px solid var(--line2);background:var(--bg2);color:var(--ink);cursor:pointer;text-align:left;transition:transform .15s,border-color .15s}
+.modecard:hover{transform:translateY(-2px)}.modecard.on{border-color:var(--gold);background:rgba(255,200,61,.08)}.modecard small{color:var(--mute)}.mi{font-size:30px;line-height:1}
+.mix{display:flex;flex-direction:column;gap:10px}.mixbtns{display:flex;flex-wrap:wrap;gap:6px}
+.dbtn.mixon{background:rgba(58,209,255,.14);border-color:var(--info);color:var(--ink)}
+.slider{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:14px;font-weight:600}
+.slider input{width:100%;accent-color:var(--gold);min-height:32px}
+.mixbar{height:10px;border-radius:99px;background:linear-gradient(90deg,#3a64d8,#22c3e6);overflow:hidden}.mixbar i{display:block;height:100%;background:linear-gradient(90deg,#ff9933,#ffffff 55%,#138808);transition:width .4s}
+.warnpanel{border-color:rgba(255,107,107,.6);background:rgba(255,107,107,.08)}.warnpanel p{margin:0 0 6px}
+/* --- landing games --- */
+.gamesh{text-align:center;margin:30px 0 12px}
+.cards.games .game{position:relative;overflow:hidden;transition:transform .2s}.cards.games .game:hover{transform:translateY(-3px) rotate(-.3deg)}
+.gi{font-size:40px;line-height:1;display:inline-block;animation:bob 2.2s ease-in-out infinite}.game.ludo{border-color:rgba(255,92,108,.5)}.game.snakes{border-color:rgba(52,211,153,.5)}.game.emo{border-color:rgba(255,200,61,.5)}
+.game .row{margin-top:auto}
+/* --- board games --- */
+.gamehub{max-width:480px;margin:0 auto}
+.gamegrid{display:grid;gap:16px;margin-top:14px}@media(min-width:960px){.gamegrid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+.boardwrap{background:var(--card);border:1px solid var(--line2);border-radius:20px;padding:10px;box-shadow:0 30px 60px -30px rgba(0,0,0,.8)}
+.boardwrap svg{display:block;width:100%;height:auto;max-height:78vh;margin:0 auto;transform:perspective(1400px) rotateX(8deg);transform-origin:50% 100%}
+.cell{stroke:#0a0f24;stroke-width:.04}
+.tok{transition:transform .14s linear}.tok.movable{cursor:pointer}.tok .halo{animation:halo 1s ease-in-out infinite;transform-origin:center}
+@keyframes halo{50%{opacity:.25}}
+.dicerow{display:flex;align-items:center;gap:16px;margin:10px 0}
+.dice{width:76px;height:76px;border:0;background:none;padding:0;cursor:pointer;perspective:400px;flex:none}.dice:disabled{cursor:default;opacity:.75}
+.dice.live{filter:drop-shadow(0 0 12px var(--dc))}.dice.live:hover .cube{transform:var(--end) rotateZ(6deg)}
+.cube{position:relative;width:60px;height:60px;margin:8px;transform-style:preserve-3d;transform:var(--end);animation:roll .7s cubic-bezier(.2,.8,.3,1)}
+@keyframes roll{0%{transform:rotateX(400deg) rotateY(300deg) translateY(-20px)}100%{transform:var(--end)}}
+.face{position:absolute;inset:0;border-radius:12px;background:#f4f6ff;border:2px solid #d9def3;display:grid;grid-template-columns:repeat(3,1fr);padding:8px;gap:2px}
+.face i{border-radius:50%}.face i.pip{background:#0a0f24}
+.f1{transform:translateZ(30px)}.f6{transform:rotateY(180deg) translateZ(30px)}.f2{transform:rotateX(90deg) translateZ(30px)}.f5{transform:rotateX(-90deg) translateZ(30px)}.f3{transform:rotateY(-90deg) translateZ(30px)}.f4{transform:rotateY(90deg) translateZ(30px)}
+.turnclock{font-weight:700;margin:2px 0 0}.turnclock.hurry{color:var(--no)}
+.turnpanel h3{font-size:18px}.winline{color:var(--gold);font-size:22px!important}
+.gplayers{list-style:none;padding:0;margin:8px 0}.gplayers li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;font-weight:600}.gplayers li b{margin-left:auto;font-variant-numeric:tabular-nums}
+.gplayers li.now{background:rgba(255,200,61,.12);box-shadow:inset 3px 0 0 var(--gold)}
+.gdot{width:18px;height:18px;border-radius:50%;flex:none;box-shadow:0 0 0 2px #0a0f24;display:grid;place-items:center;font-size:11px;font-weight:800;color:#0a0f24}
+.emotes{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.emotes button{width:42px;height:42px;border-radius:12px;border:1px solid var(--line2);background:var(--bg2);font-size:20px;cursor:pointer;transition:transform .1s}.emotes button:active{transform:scale(1.25)}
+.gfeed li.k-capture,.gfeed li.k-snake{color:var(--no)}.gfeed li.k-ladder,.gfeed li.k-home,.gfeed li.k-win{color:var(--ok)}.gfeed li.k-six{color:var(--gold)}.gfeed li.k-emote{color:var(--ink);font-size:16px}
+@media(prefers-reduced-motion:reduce){.boardwrap svg{transform:none}}
+</style>
+<script src="config.js"></script>
 <script src="quiz_bank.js"></script>
 <!--APP-->
 </body>
