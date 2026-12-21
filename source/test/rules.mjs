@@ -26,3 +26,8 @@ ok(s2.slice(0, 5).map((q) => q.id).join() === g.slice(0, 5).map((q) => q.id).joi
 ok(s2.map((q) => q.round).join() === g.map((q) => q.round).join(), 'shuffle: round order and sizes unchanged');
 ok(s2.slice(5).every((q) => !pl.has(q.id)) && new Set(s2.map((q) => q.id)).size === s2.length, 'shuffle: no played or duplicate questions');
 ok(s2.slice(5).map((q) => q.id).join() !== g.slice(5).map((q) => q.id).join(), 'shuffle: upcoming questions changed');
+// 7. India / Global mix
+const india = Q.buildGame(bank, { weird: 10, decode: 10 }, new Set(), null, 100).qs; ok(india.every((q) => q.pub.region === 'india'), `India-focused: ${india.length}/${india.length} India questions`);
+const glob = Q.buildGame(bank, { weird: 10, decode: 10 }, new Set(), null, 0).qs; ok(glob.every((q) => q.pub.region === 'global'), `Global: ${glob.length}/${glob.length} global questions`);
+const half = Q.buildGame(bank, { weird: 10, office: 10 }, new Set(), null, 50).qs; ok(half.filter((q) => q.pub.region === 'india').length === 10, `50/50: ${half.filter((q) => q.pub.region === 'india').length} India of ${half.length}`);
+const emo = Q.buildGame(bank, { emoji: 20 }, new Set(), null, 50).qs; ok(emo.length === 20 && emo.every((q) => q.pub.big), 'Emoji Quiz: 20 emoji puzzles');

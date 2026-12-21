@@ -1,0 +1,321 @@
+// Shared screen pieces for M&C Trivia.
+import React, { useState, useEffect } from 'react';
+import { DIFFS, RISK_LOSS, getBank, online } from './questions.js';
+import { FETCH_ROUNDS, fetchNewQuestions } from './online.js';
+import { TEAM_IDS } from './core.js';
+
+export const APP = 'M&C Trivia';
+export const DEFAULT_ROSTER = ['Anjum Banu', 'Bharat Kumar', 'Bharath Selvarajan', 'Indira Chivukula', 'Kondapalakala Praveen', 'Mahesh Venkatayya Jala',
+  'Mirza Burhanuddin', 'Parshapogu Vijay Paul', 'Rachakonda Gnaneswar', 'Rindu Kondaparthy', 'Sandhya Akkinapalli', 'Saptarshi Roy',
+  'Sayantan Sarkar (SAM)', 'Subba Tejasree Gunda', 'Yendru Raj Kumar', 'Zainab Fatima'];
+export const FUN_NAMES = ['Chai Champions', 'Samosa Squad', 'Deadline Dodgers', 'Ctrl Alt Elite', 'Biryani Brigade', 'Excel-lent Ones', 'Masala Mavericks',
+  'Meeting Mutineers', 'Pani Puri Pirates', 'Vada Pav Vikings', 'Tadka Titans', 'Jalebi Jugglers'];
+export const ALL_DIFFS = DIFFS.map((d) => d.id);
+export const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* off */ } } };
+export const myPid = () => { let p = store.get('tm-pid'); if (!p) { p = 'p' + Math.random().toString(36).slice(2, 10); store.set('tm-pid', p); } return p; };
+export const initials = (n) => String(n).replace(/\(.*?\)/g, '').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
+export const first = (n) => String(n).split(/\s+/)[0];
+export const teamOf = (s, id) => (s.teams || []).find((t) => t.id === id) || { id, name: 'Team ' + id };
+export const diffName = (d) => (DIFFS.find((x) => x.id === d) || { name: '' }).name;
+export const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+export async function sha256hex(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join(''); }
+export async function copyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch { try { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch { return false; } } }
+
+/* ---------- confetti ---------- */
+export const fx = { canvas: null };
+export function confetti(from, count = 160) {
+  const canvas = fx.canvas; if (!canvas || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const dpr = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr; const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const r = from && from.getBoundingClientRect ? from.getBoundingClientRect() : { left: W / 2 - 40, top: H * 0.3, width: 80, height: 0 };
+  const ox = r.left + r.width / 2, oy = r.top + Math.min(r.height, 120) * 0.3, cols = ['#ffc83d', '#3ad1ff', '#ff5c8a', '#7cf29c', '#ffffff', '#b69cff'];
+  const ps = Array.from({ length: count }, () => { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4, v = 6 + Math.random() * 10;
+    return { x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, w: 5 + Math.random() * 6, h: 4 + Math.random() * 5, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, c: cols[(Math.random() * cols.length) | 0], round: Math.random() < 0.3 }; });
+  const t0 = performance.now();
+  const step = (t) => { const age = t - t0; ctx.clearRect(0, 0, W, H);
+    for (const p of ps) { p.vy += 0.3; p.vx *= 0.985; p.vy *= 0.985; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      ctx.save(); ctx.globalAlpha = Math.max(0, 1 - age / 2600); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c;
+      if (p.round) { ctx.beginPath(); ctx.arc(0, 0, p.h / 2, 0, 7); ctx.fill(); } else ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * 0.6); ctx.restore(); }
+    if (age < 2700) requestAnimationFrame(step); else ctx.clearRect(0, 0, W, H); };
+  requestAnimationFrame(step);
+}
+
+/* ---------- small pieces ---------- */
+export function Av({ name, team, online: on = true, size = 36, done }) {
+  return <span className={`av t${team || 'x'}${on ? '' : ' off'}${done ? ' done' : ''}`} style={{ width: size, height: size, fontSize: size * 0.36 }} title={name}>{initials(name)}</span>;
+}
+export function Scoreboard({ s, big }) {
+  const teams = s.teams || []; const sc = (t) => (s.scores || {})[t.id] || 0;
+  const max = Math.max(1, ...teams.map(sc)); const top = teams.slice().sort((a, b) => sc(b) - sc(a));
+  const lead = top.length > 1 && sc(top[0]) > sc(top[1]) ? top[0].id : null;
+  return (
+    <div className={'sb' + (big ? ' big' : '')} role="group" aria-label="Team scores">
+      {teams.map((t) => (
+        <div key={t.id} className={'sbt t' + t.id + (lead === t.id ? ' lead' : '')}>
+          <span className="sbn">{lead === t.id && <span aria-label="leading">👑 </span>}{t.name}</span>
+          <b className="sbs">{sc(t)}</b>
+          <span className="sbbar"><i style={{ width: (sc(t) / max) * 100 + '%' }} /></span>
+        </div>
+      ))}
+    </div>
+  );
+}
+export function useClockTick(ms = 200) { const [, setT] = useState(0); useEffect(() => { const t = setInterval(() => setT((x) => x + 1), ms); return () => clearInterval(t); }, [ms]); }
+export function Countdown({ endAt, clock, secs, mult = 1 }) {
+  useClockTick(150);
+  const left = Math.max(0, (endAt || 0) - (clock ? clock() : Date.now())), frac = secs ? Math.min(1, left / (secs * 1000)) : 0, s = Math.ceil(left / 1000), C = 2 * Math.PI * 19;
+  return (
+    <div className={'timerrow' + (s <= 5 ? ' hurry' : '')} role="timer" aria-label={`${s} seconds left`}>
+      <div className="ring"><svg viewBox="0 0 44 44" aria-hidden="true"><circle className="trk" cx="22" cy="22" r="19" /><circle className="val" cx="22" cy="22" r="19" style={{ strokeDasharray: C, strokeDashoffset: C * (1 - frac) }} /></svg><b>{s}</b></div>
+      <div className="tinfo"><span className="bonusnow">Speed bonus +{Math.round(50 * frac) * mult}</span><div className="tbar"><i style={{ width: frac * 100 + '%' }} /></div></div>
+    </div>
+  );
+}
+export function NextIn({ endAt, clock, label }) {
+  useClockTick(250);
+  const s = Math.max(0, Math.ceil(((endAt || 0) - clock()) / 1000));
+  return <span className="nextin" aria-live="off">{label} in {s}s</span>;
+}
+export function Conn({ st }) {
+  if (!st) return null;
+  return <span className={'conn' + (st.up ? '' : ' bad')} title="Live connection">{st.up ? `● Live (${st.up}/${st.total})` : '● Connecting…'}</span>;
+}
+export function Answered({ s }) {
+  return (
+    <div className="answered">
+      {(s.teams || []).map((t) => {
+        const mem = Object.entries(s.players).filter(([, p]) => p.team === t.id);
+        return (
+          <div key={t.id} className={'ansteam t' + t.id}>
+            <small>{t.name}{s.phase === 'question' ? ` · ${mem.filter(([id]) => s.answered[id]).length}/${mem.filter(([, p]) => p.online).length} answered` : ''}</small>
+            <div className="avs">{mem.length ? mem.map(([id, p]) => <Av key={id} name={p.name} team={t.id} online={p.online} size={28} done={!!s.answered[id]} />) : <em>No one yet</em>}</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+export function RoundProgress({ s, compact }) {
+  const plan = s.plan || []; if (!plan.length) return null;
+  const cur = s.q ? s.q.i : s.phase === 'intro' ? s.i + 1 : s.total;
+  return (
+    <div className={'rprog' + (compact ? ' compact' : '')} aria-label="Game progress">
+      {plan.map((r) => {
+        const done = cur >= r.start + r.count && !(s.q && s.q.i === r.start + r.count - 1 && s.phase === 'question'), now = cur >= r.start && cur < r.start + r.count;
+        return (
+          <div key={r.id} className={'rseg' + (done ? ' done' : '') + (now ? ' now' : '')} title={r.name}>
+            <span className="rlbl">{r.icon}{compact ? '' : ' ' + (r.short || r.name)}</span>
+            <div className="dots">{Array.from({ length: r.count }, (_, k) => { const idx = r.start + k; return <i key={k} className={idx < cur || (idx === cur && s.phase === 'reveal') ? 'on' : idx === cur ? 'cur' : ''} />; })}</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+export function Leaderboard({ s, limit = 5, me }) {
+  const rows = Object.entries(s.players).filter(([, p]) => p.team).sort((x, y) => y[1].score - x[1].score).slice(0, limit);
+  if (!rows.length) return null;
+  return (
+    <div className="lb"><h3>Live leaderboard</h3><ol>{rows.map(([id, p], k) => (
+      <li key={id} className={id === me ? 'me' : ''}><span className="rk">{k + 1}</span><Av name={p.name} team={p.team} online={p.online || p.placeholder} size={26} /><span className="nm2">{first(p.name)}{p.late && <em className="newtag">new</em>}</span>
+        {(p.streak || 0) >= 2 && <span className="fire" title={`${p.streak} correct in a row`}>🔥{p.streak}</span>}<b>{p.score}</b></li>
+    ))}</ol></div>
+  );
+}
+export function RoundIntro({ intro }) {
+  return (
+    <div className={'intro r-' + intro.id} key={intro.id}>
+      <p className="kick">Round {intro.n} of {intro.of} · {intro.kind}</p>
+      <div className="ibig" aria-hidden="true">{intro.icon}</div>
+      <h2>{intro.name}</h2>
+      <p className="iblurb">{intro.blurb}</p>
+      <div className="ichips"><span>{plural(intro.count, 'question')}</span><span>{intro.secs}s each</span>{intro.mult > 1 && <span className="hot">×{intro.mult} points</span>}
+        {intro.risk ? <span className="hot">🎲 Double = ×2 if right, −{RISK_LOSS} if wrong</span> : <span>🔥 streaks multiply points</span>}</div>
+    </div>
+  );
+}
+export function QMeta({ q }) {
+  return (
+    <p className="qmeta">
+      <span className="kick">{q.icon} {q.roundShort || q.roundName} · {q.inRound}/{q.roundCount}</span>
+      {q.difficulty && <span className={'dchip d-' + q.difficulty}>{diffName(q.difficulty)}</span>}
+      {q.category && <span className="cat">{q.category}</span>}
+      {q.mult > 1 && <span className="multb">×{q.mult}</span>}
+    </p>
+  );
+}
+export function QBody({ q, onPick, picked, reveal, disabled }) {
+  return (
+    <div className="qbody">
+      {q.big && <div className="emoji" aria-label="Emoji clue">{q.big}</div>}
+      {q.letters && <div className="tiles" aria-label={'Letters ' + q.letters.split('').join(' ')}>{q.letters.split('').map((c, i) => <span key={i}>{c}</span>)}</div>}
+      {q.tf && <p className="tfask">Fact or fiction?</p>}
+      {q.options && (
+        <div className={'opts' + (q.tf ? ' tf' : '')}>
+          {q.options.map((o, i) => {
+            const isRight = reveal && reveal.index === i, isPicked = picked === i;
+            const cnt = reveal && reveal.picks ? reveal.picks[i] || 0 : null;
+            return (
+              <button key={i} type="button" className={'opt o' + i + (isPicked ? ' picked' : '') + (isRight ? ' right' : '') + (reveal && isPicked && !isRight ? ' wrong' : '') + (reveal && !isRight ? ' dim' : '')}
+                disabled={disabled || !onPick} onClick={() => onPick && onPick(i)}>
+                <span className="ol" aria-hidden="true">{q.tf ? (o === 'Fact' ? '✓' : '✕') : 'ABCD'[i]}</span><span className="ot">{o}</span>{cnt != null && <span className="oc" aria-label={`${cnt} picked this`}>{cnt}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+export function Fact({ text, credit }) {
+  if (text) return <p className="fact"><span aria-hidden="true">💡</span><span><b>Did you know?</b> {text}</span></p>;
+  return credit ? <p className="credit">{credit}</p> : null;
+}
+export function Feed({ s }) { return <ul className="feed" aria-label="Activity">{(s.feed || []).slice(0, 6).map((f, i) => <li key={f.at + '-' + i}>{f.text}</li>)}</ul>; }
+export function winnerOf(s) {
+  const teams = (s.teams || []).slice().sort((a, b) => (s.scores[b.id] || 0) - (s.scores[a.id] || 0));
+  if (teams.length < 2) return teams[0] || null;
+  return (s.scores[teams[0].id] || 0) > (s.scores[teams[1].id] || 0) ? teams[0] : null;
+}
+export function Podium({ s }) {
+  const ranked = Object.entries(s.players).filter(([, p]) => p.team).sort((x, y) => y[1].score - x[1].score);
+  const win = winnerOf(s);
+  const streaker = ranked.slice().sort((x, y) => (y[1].best || 0) - (x[1].best || 0))[0];
+  return (
+    <div className="final">
+      <p className="kick">Final result</p>
+      <h2 className={win ? 't' + win.id : ''}>{win ? `${win.name} win!` : 'It\'s a tie!'}</h2>
+      <Scoreboard s={s} big />
+      <h3>Top players</h3>
+      <ol className="mvp">{ranked.slice(0, 3).map(([id, p], k) => <li key={id}><span className="medal">{['🥇', '🥈', '🥉'][k]}</span><Av name={p.name} team={p.team} size={32} /><b>{p.name}</b><span>{p.score} pts</span></li>)}</ol>
+      {streaker && (streaker[1].best || 0) >= 2 && <p className="award">🔥 Longest streak: <b>{streaker[1].name}</b>, {streaker[1].best} in a row</p>}
+      {(s.plan || []).length > 0 && (
+        <div className="rstats">{s.plan.map((r) => { const st = (s.roundStats || {})[r.id] || { correct: 0, answers: 0 }; const pct = st.answers ? Math.round((st.correct / st.answers) * 100) : 0;
+          return <div key={r.id}><span>{r.icon} {r.short || r.name}</span><div className="tbar"><i style={{ width: pct + '%' }} /></div><b>{pct}%</b></div>; })}<p className="small">Correct answers per round</p></div>
+      )}
+    </div>
+  );
+}
+export function DiffPicker({ value, onChange, label = 'Difficulty' }) {
+  const toggle = (id) => { const next = value.includes(id) ? value.filter((x) => x !== id) : [...value, id]; if (next.length) onChange(ALL_DIFFS.filter((d) => next.includes(d))); };
+  return (
+    <div className="diffs" role="group" aria-label={label}>
+      {DIFFS.map((d) => <button key={d.id} type="button" className={'dbtn d-' + d.id + (value.includes(d.id) ? ' on' : '')} aria-pressed={value.includes(d.id)} onClick={() => toggle(d.id)}>{d.name}</button>)}
+    </div>
+  );
+}
+
+/* ---------- organiser tools: fetch online, add player/team, shuffle ---------- */
+export function FetchPanel({ initialDiffs, onAdded }) {
+  const [round, setRound] = useState('weird'); const [diffs, setDiffs] = useState(initialDiffs && initialDiffs.length ? initialDiffs : ALL_DIFFS);
+  const [amount, setAmount] = useState(10); const [busy, setBusy] = useState(false); const [res, setRes] = useState(null); const [err, setErr] = useState('');
+  const [stored, setStored] = useState(() => online.get().length); const [confirmClear, setConfirmClear] = useState(false);
+  const go = async () => {
+    setBusy(true); setErr(''); setRes(null);
+    try { const r = await fetchNewQuestions({ roundId: round, diffs, amount, bank: getBank() }); setStored(online.add(r.added)); setRes(r); if (onAdded) onAdded(r.added.length); }
+    catch (e) { setErr(e && e.message ? e.message : 'Something went wrong. Try again.'); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div className="panel" data-testid="fetchpanel">
+      <h3>🌐 Fetch new questions online</h3>
+      <p className="small">Pulls fresh questions from The Trivia API and Open Trivia DB. Anything already in your bank, or too close to it, is skipped. New questions are saved in this browser.</p>
+      <div className="frow">
+        <label><span className="lbl">For round</span><select className="in" value={round} onChange={(e) => setRound(e.target.value)} aria-label="Round to fetch questions for">{FETCH_ROUNDS.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select></label>
+        <label><span className="lbl">How many</span><select className="in" value={amount} onChange={(e) => setAmount(Number(e.target.value))} aria-label="How many questions to fetch">{[5, 10, 15, 20, 30].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
+      </div>
+      <span className="lbl">Difficulty</span><DiffPicker value={diffs} onChange={setDiffs} label="Difficulty to fetch" />
+      <div className="row"><button type="button" className="b go" onClick={go} disabled={busy}>{busy ? 'Fetching…' : 'Fetch New Questions Online'}</button>
+        <span className="small">{stored ? `${stored} fetched questions saved` : ''}</span></div>
+      {res && <p className="okmsg" role="status">Fetched {res.fetched} · <b>{res.added.length} new added</b>{res.duplicates ? ` · ${res.duplicates} duplicates skipped` : ''}{res.skipped ? ` · ${res.skipped} unsuitable skipped` : ''}</p>}
+      {err && <p className="err" role="alert">{err}</p>}
+      {stored > 0 && (confirmClear
+        ? <p className="small">Remove all {stored} fetched questions from this browser? <button type="button" className="b sm red" onClick={() => { online.clear(); setStored(0); setConfirmClear(false); if (onAdded) onAdded(0); }}>Remove</button> <button type="button" className="b sm" onClick={() => setConfirmClear(false)}>Cancel</button></p>
+        : <button type="button" className="link" onClick={() => setConfirmClear(true)}>Remove fetched questions</button>)}
+    </div>
+  );
+}
+export function AddPanel({ ctl, s }) {
+  const smallest = () => (s.teams || []).slice().sort((a, b) => Object.values(s.players).filter((p) => p.team === a.id).length - Object.values(s.players).filter((p) => p.team === b.id).length)[0];
+  const [name, setName] = useState(''); const [team, setTeam] = useState(() => (smallest() || {}).id); const [pts, setPts] = useState(0);
+  const [tname, setTname] = useState(''); const [tpts, setTpts] = useState(0); const [msg, setMsg] = useState(null);
+  const addP = async (e) => { e.preventDefault(); const err = await ctl.addPlayer(name, team, pts); setMsg(err ? { err } : { ok: `${name.trim()} added to ${teamOf(s, team).name}${Number(pts) ? ` with ${pts} points` : ''}. They can join from their phone by picking their name.` }); if (!err) { setName(''); } };
+  const addT = async (e) => { e.preventDefault(); const err = await ctl.addTeam(tname, tpts); setMsg(err ? { err } : { ok: `Team "${tname.trim() || 'new team'}" added.` }); if (!err) setTname(''); };
+  return (
+    <div className="panel" data-testid="addpanel">
+      <h3>➕ Add a player or team {s.phase !== 'lobby' && <span className="livepill">live</span>}</h3>
+      <p className="small">Works mid-game too: the timer and current question keep going, and the new player shows on the leaderboard straight away.</p>
+      <form className="addform" onSubmit={addP}>
+        <label><span className="lbl">Player name</span><input className="in" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ravi Kumar" aria-label="New player name" /></label>
+        <label><span className="lbl">Team</span><select className="in" value={team || ''} onChange={(e) => setTeam(e.target.value)} aria-label="Team for new player">{(s.teams || []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+        <label><span className="lbl">Starting points</span><input className="in" type="number" min="0" step="50" value={pts} onChange={(e) => setPts(e.target.value)} aria-label="Starting points for new player" /></label>
+        <button className="b go" disabled={!name.trim()}>Add player</button>
+      </form>
+      <form className="addform" onSubmit={addT}>
+        <label><span className="lbl">New team name</span><input className="in" value={tname} onChange={(e) => setTname(e.target.value)} placeholder={FUN_NAMES.find((n) => !(s.teams || []).some((t) => t.name === n)) || 'Team name'} aria-label="New team name" /></label>
+        <label><span className="lbl">Starting points</span><input className="in" type="number" min="0" step="50" value={tpts} onChange={(e) => setTpts(e.target.value)} aria-label="Starting points for new team" /></label>
+        <button className="b" disabled={(s.teams || []).length >= TEAM_IDS.length}>Add team</button>
+      </form>
+      {msg && <p className={msg.err ? 'err' : 'okmsg'} role="status">{msg.err || msg.ok}</p>}
+    </div>
+  );
+}
+export function HostTools({ ctl, s, onBank }) {
+  const [open, setOpen] = useState(null); const [flash, setFlash] = useState('');
+  const shuffle = async () => { const ok = await ctl.shuffleQuestions(); setFlash(ok ? (s.phase === 'lobby' ? 'New random question queue drawn' : 'Upcoming questions shuffled') : 'Nothing left to shuffle'); setTimeout(() => setFlash(''), 2500); };
+  const canShuffle = s.phase === 'lobby' || ((s.phase === 'question' || s.phase === 'reveal' || s.phase === 'intro') && s.i + 1 < s.total);
+  return (
+    <div className="tools" aria-label="Organiser controls">
+      <div className="toolbtns">
+        <button type="button" className="b" onClick={shuffle} disabled={!canShuffle}>🔀 Shuffle Questions</button>
+        <button type="button" className={'b' + (open === 'fetch' ? ' on' : '')} aria-expanded={open === 'fetch'} onClick={() => setOpen(open === 'fetch' ? null : 'fetch')}>🌐 Fetch New Questions Online</button>
+        <button type="button" className={'b' + (open === 'add' ? ' on' : '')} aria-expanded={open === 'add'} onClick={() => setOpen(open === 'add' ? null : 'add')}>➕ Add Player / Team</button>
+        {flash && <span className="okmsg inline" role="status">{flash}</span>}
+      </div>
+      {open === 'fetch' && <FetchPanel initialDiffs={s.diffs} onAdded={() => { ctl.bankChanged(); onBank && onBank(); }} />}
+      {open === 'add' && <AddPanel ctl={ctl} s={s} />}
+    </div>
+  );
+}
+export function QueueBox({ s }) {
+  const q = s.queue; if (!q) return null;
+  return (
+    <div className="queue" data-testid="queue">
+      <h3>Question queue <span>{plural(q.total, 'question')}, none played before</span></h3>
+      <ul>{q.rounds.map((r) => <li key={r.id} className={r.count < r.want ? 'short' : ''}><span>{r.icon} {r.name}</span><b>{r.count}{r.count < r.want ? ` of ${r.want}` : ''}</b></li>)}</ul>
+      {q.short.length > 0 && <p className="warn">Not enough unplayed questions for every round. Fetch new questions online, choose more difficulties, or reset the history in setup.</p>}
+      <p className="small">{q.india != null ? `${q.india} India-related · ${q.global} global` : ''}</p>
+    </div>
+  );
+}
+
+/* ---------- personality: reactions for right / wrong / win / lose ---------- */
+export const WITTY = {
+  right: ['Nailed it! 🎯', 'Genius alert! 🧠', "Chef's kiss 👌", 'Too good! 🔥', 'Boom! 💥', 'Shabaash! 🏏', 'Big brain move 🤓', 'Kya baat hai! 🤩'],
+  wrong: ['Oops! 🙈', 'So close… 🤏', "Next one's yours 💪", 'Even Google blinked 😅', 'Arre yaar! 🤦', 'Plot twist! 🌀', "That's a learning, not a loss 📚"],
+  slow: ['Too slow! Chai break? ☕', 'The clock won this one ⏰', 'Buffering… 🐢'],
+  win: ['Party time! 🥳', 'Champions! 🏆', 'Treat pe treat! 🍕', 'Legends only 👑'],
+  lose: ["We still love you 💛", 'Rematch? 😤', 'Moral victory! 🏅', 'Next time, for sure 💪'],
+};
+export const pickOne = (arr, seed) => arr[Math.abs([...String(seed)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) % arr.length];
+
+export function Generating({ s }) {
+  if (!s || !s.label) return null;
+  return <p className="gen" data-testid="generating"><span className="genpulse" aria-hidden="true" />Generating: <b>{s.label}</b>{s.mode === 'emoji' ? ' · 😜 Emoji Quiz' : ''}</p>;
+}
+export function AwayNote({ s }) {
+  if (!s || s.hostOnline !== false || s.phase === 'lobby') return null;
+  return <p className="away" role="status">🛰️ The organiser is away. The quiz keeps running by itself.</p>;
+}
+// floating emoji burst for big moments
+export function emojiBurst(emojis, from) {
+  if (typeof document === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = from && from.getBoundingClientRect ? from.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
+  for (let i = 0; i < 14; i++) {
+    const el = document.createElement('span'); el.className = 'burst'; el.textContent = emojis[i % emojis.length];
+    el.style.left = r.left + r.width / 2 + 'px'; el.style.top = r.top + Math.min(r.height, 160) / 2 + 'px';
+    el.style.setProperty('--dx', (Math.random() * 2 - 1) * 180 + 'px'); el.style.setProperty('--dy', -(80 + Math.random() * 220) + 'px'); el.style.setProperty('--r', (Math.random() * 2 - 1) * 60 + 'deg');
+    el.style.animationDelay = Math.random() * 120 + 'ms';
+    document.body.appendChild(el); setTimeout(() => el.remove(), 1700);
+  }
+}

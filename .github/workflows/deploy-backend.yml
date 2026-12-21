@@ -1,0 +1,37 @@
+name: Deploy game server (Option A)
+
+# Deploys the always-on M&C Trivia backend (Cloudflare Worker + Durable Objects).
+# Needs two repository secrets: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (see SETUP-BACKEND.md).
+# Without them this workflow does nothing and the game keeps using the free relays (Option B).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'source/server/**'
+      - 'source/src/core.js'
+      - 'source/src/boards.js'
+      - 'source/src/questions.js'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Cloudflare secrets
+        id: check
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$ACCOUNT" ]; then
+            echo "::notice::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets to deploy the game server. See SETUP-BACKEND.md."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Deploy to Cloudflare
+        if: steps.check.outputs.skip != 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: source/server

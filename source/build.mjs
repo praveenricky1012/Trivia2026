@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 const preview = process.env.PREVIEW === '1';
 const DATA = '../quiz-bank-tools/data';   // the quiz bank lives with the import tools
@@ -12,8 +12,9 @@ const face = (fam, file, w) => `@font-face{font-family:"${fam}";font-style:norma
 const fonts = '<style>' + [face('Sora', 'sora/files/sora-latin-600-normal.woff2', 600), face('Sora', 'sora/files/sora-latin-700-normal.woff2', 700), face('Sora', 'sora/files/sora-latin-800-normal.woff2', 800),
   face('Inter', 'inter/files/inter-latin-400-normal.woff2', 400), face('Inter', 'inter/files/inter-latin-600-normal.woff2', 600), face('Inter', 'inter/files/inter-latin-700-normal.woff2', 700)].join('') + '</style>';
 const html = readFileSync('src/template.html', 'utf8').replace('<!--FONTS-->', () => fonts).replace('<!--APP-->', () => `<script>${js}</script>`);
-const out = preview ? 'preview' : '..';   // the live site is index.html + quiz_bank.js at the top of the repo
+const out = preview ? 'preview' : '..';   // the live site is index.html + quiz_bank.js + config.js at the top of the repo
 mkdirSync(out, { recursive: true }); writeFileSync(out + '/index.html', html);
 writeFileSync(out + '/quiz_bank.js', readFileSync(DATA + '/quiz_bank.js', 'utf8'));
+if (!existsSync(out + '/config.js')) writeFileSync(out + '/config.js', "window.MCT_CONFIG = { server: null };\n");   // never overwrite your settings
 const nq = JSON.parse(readFileSync(DATA + '/quiz_bank.json', 'utf8')).questions.length;
 console.log('built', out, (html.length / 1024).toFixed(0) + ' KB', '| quiz bank:', nq, 'questions (quiz_bank.js + built-in copy)');
