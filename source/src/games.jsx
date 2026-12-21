@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { compute } from './core.js';
 import { store, first, confetti, emojiBurst, pickOne, Conn } from './ui.jsx';
-import { GAME_TYPES, LINES, LUDO_COLORS, SAFE, FINISH, abs, ludoMoves, ludo, SNAKES, LADDERS, snakes, autoSkip } from './boards.js';
+import { GAME_TYPES, LINES, LUDO_COLORS, SAFE, FINISH, abs, ludoMoves, ludo, SNAKES, LADDERS, snakes, autoSkip, dash, DASH_TYPES } from './boards.js';
 
 /* ================= shared UI ================= */
 function Dice({ value, rolling, onRoll, disabled, color }) {
@@ -129,10 +129,10 @@ function SnakesBoard({ S }) {
 
 /* ================= rooms ================= */
 // One reducer for any room: players join with just a code and the room's script says which game it is.
-export const anyReducer = (sc, log, now) => (sc.type === 'ludo' ? ludo(sc, log, now) : sc.type === 'snakes' ? snakes(sc, log, now) : compute(sc, log, now));
-export const ALL_PLAYER_TYPES = ['join', 'team', 'ans', ...GAME_TYPES];
-export { autoSkip, GAME_TYPES };
-export const boardScript = (game, code) => ({ type: game, gid: 'b' + Date.now().toString(36), v: 1, room: code, seed: [...crypto.getRandomValues(new Uint32Array(4))].map((x) => x.toString(36)).join(''), createdAt: Date.now() });
+export const anyReducer = (sc, log, now) => (sc.type === 'ludo' ? ludo(sc, log, now) : sc.type === 'snakes' ? snakes(sc, log, now) : sc.type === 'dash' ? dash(sc, log, now) : compute(sc, log, now));
+export const ALL_PLAYER_TYPES = ['join', 'team', 'ans', 'fin', ...GAME_TYPES];
+export { autoSkip, GAME_TYPES, DASH_TYPES };
+export const boardScript = (game, code, extra = {}) => ({ ...extra, type: game, gid: 'b' + Date.now().toString(36), v: 1, room: code, seed: [...crypto.getRandomValues(new Uint32Array(4))].map((x) => x.toString(36)).join(''), createdAt: Date.now() });
 function useTick(room, ms = 300) {
   const [, setV] = useState(0);
   useEffect(() => { const off = room.onChange(() => setV((x) => x + 1)); const t = setInterval(() => setV((x) => x + 1), ms); return () => { off(); clearInterval(t); }; }, [room, ms]);

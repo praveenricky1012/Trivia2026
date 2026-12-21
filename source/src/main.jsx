@@ -12,7 +12,9 @@ import {
   Av, Scoreboard, Countdown, NextIn, Conn, Answered, RoundProgress, Leaderboard, RoundIntro, QMeta, QBody, Fact, Feed, Podium, DiffPicker,
   FetchPanel, HostTools, QueueBox, WITTY, pickOne, Generating, AwayNote, emojiBurst, winnerOf,
 } from './ui.jsx';
-import { BoardView, anyReducer, ALL_PLAYER_TYPES, GAME_TYPES, autoSkip, boardScript } from './games.jsx';
+import { BoardView, anyReducer, ALL_PLAYER_TYPES, GAME_TYPES, DASH_TYPES, autoSkip, boardScript } from './games.jsx';
+import { DashView } from './dashview.jsx';
+import { DASH_LEVELS } from './boards.js';
 import { unlock, makeCert } from './auth.js';
 
 /* global __PREVIEW__, __PUBLIC_URL__ */
@@ -456,7 +458,21 @@ const HOSTABLE = [
   { id: 'emoji', icon: '😜', name: 'Emoji Quiz', blurb: 'Movies, words, phrases and places from emojis' },
   { id: 'ludo', icon: '🎲', name: 'Ludo', blurb: '2 to 4 players online' },
   { id: 'snakes', icon: '🐍', name: 'Snakes & Ladders', blurb: '2 to 6 players online' },
+  { id: 'dash', icon: '🏃', name: 'Office Dash', blurb: 'Live platformer race, up to 16 players, 3 levels' },
 ];
+function DashSetup({ onCreate, onBack }) {
+  const [levels, setLevels] = useState([0, 1, 2]); const [limit, setLimit] = useState(6);
+  const toggle = (i) => setLevels((l) => (l.includes(i) ? (l.length > 1 ? l.filter((x) => x !== i) : l) : [...l, i].sort()));
+  return (
+    <div className="setup"><p><button className="link" onClick={onBack}>← Back to dashboard</button></p>
+      <h2>🏃 Office Dash race</h2>
+      <p className="small">Everyone races the same levels at the same time on their own phone, and sees the others as ghosts. Most levels finished, then fastest total time, wins.</p>
+      <section><span className="lbl">Levels</span><div className="modes">{DASH_LEVELS.map((l) => <button key={l.id} type="button" className={'modecard' + (levels.includes(l.id) ? ' on' : '')} aria-pressed={levels.includes(l.id)} onClick={() => toggle(l.id)}><span className="mi">{l.icon}</span><b>Level {l.id + 1}: {l.name}</b><small>{['Easy warm-up', 'Gaps and deadline tape', 'Rooftops, hardest'][l.id]}</small></button>)}</div></section>
+      <section><label className="lbl" htmlFor="dl">Time limit</label><select id="dl" className="in" style={{ maxWidth: 220 }} value={limit} onChange={(e) => setLimit(Number(e.target.value))}>{[3, 5, 6, 8, 10].map((n) => <option key={n} value={n}>{n} minutes</option>)}</select></section>
+      <button className="b big go full" onClick={() => onCreate({ levels, limitMin: limit })}>Create the race room ▶</button>
+    </div>
+  );
+}
 function Dashboard({ onPick, resumable, onResume, onDropResume }) {
   return (
     <div className="setup dash">
@@ -493,8 +509,8 @@ function RealHost({ onExit }) {
     const keys = resume ? resume.keys : await makeHostKeys();
     const cert = resume ? resume.cert : await makeCert(code, keys && keys.pub);   // proves the organiser created this room
     const net = openNet(code, { host: true, token: bankSync.token() }).start(setStatus);
-    const board = kind === 'ludo' || kind === 'snakes';
-    const room = new LiveRoom({ net, room: code, pid: 'host-' + code, role: 'host', keys, cert, ...(board ? { reducer: anyReducer, playerTypes: GAME_TYPES, autoAct: autoSkip } : {}) }).start();
+    const board = kind === 'ludo' || kind === 'snakes' || kind === 'dash';
+    const room = new LiveRoom({ net, room: code, pid: 'host-' + code, role: 'host', keys, cert, ...(board ? { reducer: anyReducer, playerTypes: kind === 'dash' ? DASH_TYPES : GAME_TYPES, autoAct: autoSkip } : {}) }).start();
     if (/[?&]debug=1/.test(location.search)) window.__mct = { room };
     return { code, keys, cert, net, room, board };
   };
@@ -507,11 +523,11 @@ function RealHost({ onExit }) {
     if (!resume) await ctl.openLobby();
     else setTimeout(() => { if (!r.room.script) ctl.openLobby(); }, 5000);
   };
-  const launchBoard = async (game, resume) => {
+  const launchBoard = async (game, resume, extra) => {
     const r = await openRoom(game, resume);
     const ss = { code: r.code, keys: r.keys, cert: r.cert, kind: game, at: Date.now() }; store.set('mct-session', ss); setSess(ss);
     setLive({ ...r, kind: 'board', game });
-    if (!resume) await r.room.publishScript(boardScript(game, r.code));
+    if (!resume) await r.room.publishScript(boardScript(game, r.code, extra));
   };
   const close = () => { live.room.clearRoom(); live.room.stop(); live.net.close(true); store.set('mct-session', null); setSess(null); setLive(null); setPick(null); };
   if (!unlocked) return (
@@ -525,16 +541,18 @@ function RealHost({ onExit }) {
       <button type="button" className="link" onClick={onExit}>Back</button>
     </form>
   );
+  if (live && live.kind === 'board' && live.game === 'dash') return <DashView room={live.room} pid={live.room.pid} host status={status} link={siteBase() + '#join-' + live.code} onClose={close} />;
   if (live && live.kind === 'board') return <BoardView room={live.room} pid={live.room.pid} host status={status} link={siteBase() + '#join-' + live.code} onClose={close} />;
   if (live) {
     if (!s) return <div className="pcard center"><h2>Opening the room…</h2></div>;
     return <HostScreen ctl={live.ctl} room={live.room} s={s} link={siteBase() + '#join-' + s.room} status={status} onClose={close} fresh={freshTxt} onBank={bump} />;
   }
   if (pick === 'demo') return <Demo onExit={() => setPick(null)} />;
+  if (pick === 'dash') return <DashSetup onBack={() => setPick(null)} onCreate={(extra) => { setPick(null); launchBoard('dash', null, extra); }} />;
   if (pick === 'trivia' || pick === 'emoji') return (<><p><button className="link" onClick={() => setPick(null)}>← Back to dashboard</button></p><HostSetup onOpen={(cfg) => launch(cfg, null)} presetMode={pick} key={pick} /></>);
   return <Dashboard resumable={resumable}
     onPick={(k) => { if (k === 'ludo' || k === 'snakes') launchBoard(k, null); else setPick(k); }}
-    onResume={() => (resumable.kind === 'ludo' || resumable.kind === 'snakes' ? launchBoard(resumable.kind, resumable) : launch(resumable.cfg, resumable))}
+    onResume={() => (resumable.kind === 'ludo' || resumable.kind === 'snakes' || resumable.kind === 'dash' ? launchBoard(resumable.kind, resumable) : launch(resumable.cfg, resumable))}
     onDropResume={() => { store.set('mct-session', null); setSess(null); }} />;
 }
 
@@ -601,7 +619,7 @@ function Landing({ go }) {
         <label className="lbl" htmlFor="rc">Room code</label>
         <input id="rc" className="in code" placeholder="CODE" maxLength={6} value={code} autoComplete="off" onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} disabled={__PREVIEW__} />
         <button className="b big go full" disabled={code.length !== 6 || __PREVIEW__}>Join ▶</button>
-        <ul className="roundchips" aria-label="Games you can join"><li>🧠 Trivia</li><li>😜 Emoji Quiz</li><li>🎲 Ludo</li><li>🐍 Snakes &amp; Ladders</li></ul>
+        <ul className="roundchips" aria-label="Games you can join"><li>🧠 Trivia</li><li>😜 Emoji Quiz</li><li>🎲 Ludo</li><li>🐍 Snakes &amp; Ladders</li><li>🏃 Office Dash</li></ul>
       </form>
       {__PREVIEW__ && <p className="note">This is a preview. Joining live rooms works on the GitHub Pages site.</p>}
       {srv && <p className="note">⚡ Connected to the always-on game server.</p>}
@@ -624,6 +642,7 @@ function JoinAny({ room: code, onExit }) {
   useEffect(() => live.room.onChange(() => setV((x) => x + 1)), [live]);
   const sc = live.room.script;
   if (!sc && live.room.rejected) return <div className="pcard center"><h2>This room isn't an official M&amp;C Trivia room 🚫</h2><p className="small">Only the organiser can create rooms. Check the code with your organiser.</p><button className="link" onClick={onExit}>Back</button></div>;
+  if (sc && sc.type === 'dash') return <DashView room={live.room} pid={pid} status={status} onExit={onExit} />;
   if (sc && (sc.type === 'ludo' || sc.type === 'snakes')) return <BoardView room={live.room} pid={pid} status={status} onExit={onExit} />;
   return <><PlayerScreen room={live.room} pid={pid} status={status} /><p className="center"><button className="link" onClick={onExit}>Leave</button></p></>;
 }
@@ -655,3 +674,4 @@ function App() {
   );
 }
 createRoot(document.getElementById('root')).render(<App />);
+if (/[?&]debug=1/.test(location.search)) import('./dash.js').then((m) => { window.__DashGame = m.DashGame; });

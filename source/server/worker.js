@@ -6,7 +6,7 @@
 //  • Bank: the organiser's question store (played, deleted-for-good and fetched questions), so a reset really
 //    deletes questions and the history follows the organiser to any device.
 import { compute, timeline } from '../src/core.js';
-import { ludo, snakes, autoSkip, GAME_TYPES } from '../src/boards.js';
+import { ludo, snakes, dash, autoSkip, GAME_TYPES, DASH_TYPES } from '../src/boards.js';
 
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'GET, POST, OPTIONS' };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', ...CORS } });
@@ -79,7 +79,7 @@ export class Room {
     this.parse(); this.loaded = true;
   }
   parse() { this.script = null; if (this.g && this.g.body) try { this.script = JSON.parse(this.g.body); } catch { /* bad */ } }
-  kind() { return this.script ? (this.script.type === 'ludo' || this.script.type === 'snakes' ? this.script.type : 'trivia') : null; }
+  kind() { return this.script ? (['ludo', 'snakes', 'dash'].includes(this.script.type) ? this.script.type : 'trivia') : null; }
   now() { return Date.now(); }
   hostEvents() { return this.wraps.map((w) => { try { return { ...JSON.parse(w.body), id: w.id, byHost: true }; } catch { return null; } }).filter(Boolean); }
   log() { return [...this.events, ...this.hostEvents()]; }
@@ -88,6 +88,7 @@ export class Room {
     const k = this.kind();
     if (k === 'ludo') return ludo(this.script, this.log(), this.now());
     if (k === 'snakes') return snakes(this.script, this.log(), this.now());
+    if (k === 'dash') return dash(this.script, this.log(), this.now());
     return compute({ ...this.script, key: this.revealed[this.script.gid] || {} }, this.log(), this.now());
   }
   send(ws, topic, msg) { try { ws.send(JSON.stringify({ op: 'msg', topic, msg, st: this.now() })); } catch { /* gone */ } }
@@ -148,7 +149,7 @@ export class Room {
       this.broadcast('e', msg); await this.schedule(); return;
     }
     if (topic === 'a' && msg) {
-      const types = this.kind() === 'trivia' ? TRIVIA_TYPES : new Set(GAME_TYPES);
+      const types = this.kind() === 'trivia' ? TRIVIA_TYPES : this.kind() === 'dash' ? new Set(DASH_TYPES) : new Set(GAME_TYPES);
       if (msg.t === 'ans') msg = { ...msg, at: this.now() };           // the server's clock decides answer times
       if (types.has(msg.t) && msg.t !== 'skip') await this.addEvent(msg);
       this.broadcast('a', msg);
