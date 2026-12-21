@@ -293,6 +293,17 @@ canvas.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:non
 .emotes{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.emotes button{width:42px;height:42px;border-radius:12px;border:1px solid var(--line2);background:var(--bg2);font-size:20px;cursor:pointer;transition:transform .1s}.emotes button:active{transform:scale(1.25)}
 .gfeed li.k-capture,.gfeed li.k-snake{color:var(--no)}.gfeed li.k-ladder,.gfeed li.k-home,.gfeed li.k-win{color:var(--ok)}.gfeed li.k-six{color:var(--gold)}.gfeed li.k-emote{color:var(--ink);font-size:16px}
 @media(prefers-reduced-motion:reduce){.boardwrap svg{transform:none}}
+/* --- join-only home + organiser dashboard --- */
+.joinbig{max-width:440px;margin:6px auto 0;padding:22px;border-color:rgba(255,200,61,.55);box-shadow:0 0 0 6px rgba(255,200,61,.06),0 30px 60px -30px rgba(0,0,0,.7)}
+.joinbig .in.code{font-size:30px;min-height:64px;letter-spacing:.35em}.joinbig .roundchips{margin:16px 0 0}
+.orglink{text-align:center;margin-top:26px;font-size:14px}.orglink .link{color:var(--mute);font-weight:600}
+.joinwrap>.pcard,.joinwrap>p{max-width:640px;margin-left:auto;margin-right:auto}
+.dash{max-width:900px;margin:0 auto}
+.hostcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin-top:12px}
+.hostcard{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:140px;padding:16px;border-radius:18px;border:2px solid var(--line2);background:var(--bg2);color:var(--ink);cursor:pointer;text-align:left;transition:transform .15s,border-color .15s}
+.hostcard:hover:not(:disabled){transform:translateY(-3px);border-color:var(--gold)}.hostcard:disabled{opacity:.45;cursor:not-allowed}.hostcard small{color:var(--mute)}.hostcard b{font:700 18px/1.2 Sora,sans-serif}
+.hostcard.demo{border-style:dashed}
+.hostpill{margin-left:6px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--gold);color:var(--goldink)}
 </style>
 <script src="config.js"></script>
 <script src="quiz_bank.js"></script>

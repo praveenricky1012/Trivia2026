@@ -30,9 +30,16 @@ automatically. With the optional game server, the answers also stay hidden on th
 - Rounds: Weird Facts · Pop-Culture Decode · Emoji Quiz · Fact or Fiction · Office Survival · Brain Teasers ·
   Rapid Fire · Double-or-Nothing. Up to 20 questions per round.
 
+## Who can host
+
+Only the organiser. The home page is for players: they type a room code to join any Trivia, Emoji Quiz, Ludo or
+Snakes & Ladders room. Rooms are created from the organiser dashboard after login. Each room carries a certificate
+signed with the organiser's key (which only the password unlocks), and players' devices refuse rooms without one.
+With the game server, the server also refuses rooms from anyone not logged in as the organiser.
+
 ## Organiser controls
 
-Shuffle Questions, Fetch New Questions Online, and Add Player / Team (works mid-game). The organiser password is
-set at build time: `ORGANISER_PW=newpassword npm run build`.
+Shuffle Questions, Fetch New Questions Online, and Add Player / Team (works mid-game). To change the organiser
+password: `cd source && node organiser-key.mjs NEWPASSWORD && npm run build` (see SETUP-BACKEND.md for the server).
 
 Developed by Praveen😉

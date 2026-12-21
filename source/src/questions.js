@@ -37,7 +37,7 @@ const fixDiff = (d) => (d === 'medium' ? 'moderate' : ['easy', 'moderate', 'hard
 export const ONLINE_KEY = 'mct-online-bank';
 export const online = {
   get() { try { const v = JSON.parse(localStorage.getItem(ONLINE_KEY) || '[]'); return Array.isArray(v) ? v.filter(usable) : []; } catch { return []; } },
-  add(list) { const all = online.get().concat(list); try { localStorage.setItem(ONLINE_KEY, JSON.stringify(all)); } catch { /* storage full or off */ } return all.length; },
+  add(list) { const gone = retired.get(); const all = online.get().concat(list.filter((q) => !gone.has(q.id))); /* deleted questions never come back */ try { localStorage.setItem(ONLINE_KEY, JSON.stringify(all)); } catch { /* storage full or off */ } return all.length; },
   clear() { try { localStorage.removeItem(ONLINE_KEY); } catch { /* off */ } },
   remove(ids) { const keep = online.get().filter((q) => !ids.has(q.id)); try { localStorage.setItem(ONLINE_KEY, JSON.stringify(keep)); } catch { /* off */ } return keep.length; },
 };

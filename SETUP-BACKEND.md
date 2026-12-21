@@ -20,12 +20,13 @@ It runs on Cloudflare's free plan. About 10 minutes, once.
 
 ## 2. Give the keys to GitHub (you type them, nobody else sees them)
 
-In this repo: **Settings → Secrets and variables → Actions → New repository secret**, twice:
+In this repo: **Settings → Secrets and variables → Actions → New repository secret**, three times:
 
 | Name | Value |
 | --- | --- |
 | `CLOUDFLARE_API_TOKEN` | the token from step 1.4 |
 | `CLOUDFLARE_ACCOUNT_ID` | the Account ID from step 1.3 |
+| `ORGANISER_PASSWORD` | your organiser password (the same one you log in with) |
 
 ## 3. Deploy
 
@@ -48,5 +49,6 @@ to the page address.
 
 ## Changing the organiser password
 
-The site and the server each check the password. Run `ORGANISER_PW=newpassword npm run build` in `source/`, and
-put the SHA-256 of the new password in `source/server/wrangler.toml` (`ORGANISER_PW_HASH`), then commit both.
+1. Site: in `source/`, run `node organiser-key.mjs NEWPASSWORD`, then `npm run build`, and commit. This re-locks the
+   organiser key with the new password (rooms are certified with that key, so only the organiser can create them).
+2. Game server (if you use one): update the `ORGANISER_PASSWORD` secret and run the deploy workflow again.
