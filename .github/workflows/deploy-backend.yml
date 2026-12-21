@@ -1,7 +1,7 @@
 name: Deploy game server (Option A)
 
 # Deploys the always-on M&C Trivia backend (Cloudflare Worker + Durable Objects).
-# Needs two repository secrets: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (see SETUP-BACKEND.md).
+# Needs three repository secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and ORGANISER_PASSWORD (see SETUP-BACKEND.md).
 # Without them this workflow does nothing and the game keeps using the free relays (Option B).
 on:
   workflow_dispatch:
@@ -23,9 +23,10 @@ jobs:
         env:
           TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PW: ${{ secrets.ORGANISER_PASSWORD }}
         run: |
-          if [ -z "$TOKEN" ] || [ -z "$ACCOUNT" ]; then
-            echo "::notice::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets to deploy the game server. See SETUP-BACKEND.md."
+          if [ -z "$TOKEN" ] || [ -z "$ACCOUNT" ] || [ -z "$PW" ]; then
+            echo "::notice::Add the CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and ORGANISER_PASSWORD secrets to deploy the game server. See SETUP-BACKEND.md."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Deploy to Cloudflare
@@ -35,3 +36,7 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: source/server
+          secrets: |
+            ORGANISER_PASSWORD
+        env:
+          ORGANISER_PASSWORD: ${{ secrets.ORGANISER_PASSWORD }}

@@ -2,7 +2,7 @@
 const first = (n) => (String(n).length <= 14 ? String(n) : String(n).split(/\s+/)[0]);   // short names stay whole
 const pickOne = (arr, seed) => arr[Math.abs([...String(seed)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) % arr.length];
 export const TURN_MS = 30000;
-export const GAME_TYPES = ['join', 'leave', 'start', 'roll', 'move', 'skip', 'emote'];
+export const GAME_TYPES = ['join', 'leave', 'roll', 'move', 'skip', 'emote'];   // 'start' is organiser-only (signed)
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h; }
 const die = (seed, n) => 1 + (hash(seed + ':' + n) % 6);
 const sorted = (log, gid) => log.filter((e) => e.gid === gid).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
@@ -45,7 +45,7 @@ export function ludo(script, logIn, now) {
     if (e.t === 'join' && S.phase === 'lobby' && !S.players.find((p) => p.pid === e.pid) && S.players.length < 4) { S.players.push({ pid: e.pid, name: String(e.name || 'Player').slice(0, 24) }); say(e.at, `${e.name} joined 👋`); continue; }
     if (e.t === 'leave' && S.phase === 'lobby') { S.players = S.players.filter((p) => p.pid !== e.pid); continue; }
     if (e.t === 'emote') { const p = S.players.find((x) => x.pid === e.pid); if (p) say(e.at, `${first(p.name)}: ${String(e.emoji).slice(0, 4)}`, 'emote'); continue; }
-    if (e.t === 'start' && S.phase === 'lobby' && S.players.length >= 2 && S.players.some((p) => p.pid === e.pid)) {
+    if (e.t === 'start' && S.phase === 'lobby' && S.players.length >= 2 && e.byHost) {
       const seats = seatOrder(S.players.length); S.players.forEach((p, k) => { p.color = seats[k]; S.seats[seats[k]] = p.pid; S.tokens[seats[k]] = [-1, -1, -1, -1]; });
       S.phase = 'roll'; S.turn = 0; S.deadline = e.at + TURN_MS; S.startedAt = e.at; say(e.at, 'Game on! 🎲 Roll a six to leave base'); continue;
     }
@@ -96,7 +96,7 @@ export function snakes(script, logIn, now) {
     if (e.t === 'join' && S.phase === 'lobby' && !S.players.find((p) => p.pid === e.pid) && S.players.length < 6) { S.players.push({ pid: e.pid, name: String(e.name || 'Player').slice(0, 24), color: SNAKE_COLORS[S.players.length] }); say(e.at, `${e.name} joined 👋`); continue; }
     if (e.t === 'leave' && S.phase === 'lobby') { S.players = S.players.filter((p) => p.pid !== e.pid); S.players.forEach((p, k) => { p.color = SNAKE_COLORS[k]; }); continue; }
     if (e.t === 'emote') { const p = S.players.find((x) => x.pid === e.pid); if (p) say(e.at, `${first(p.name)}: ${String(e.emoji).slice(0, 4)}`, 'emote'); continue; }
-    if (e.t === 'start' && S.phase === 'lobby' && S.players.length >= 2 && S.players.some((p) => p.pid === e.pid)) { S.players.forEach((p) => { S.pos[p.pid] = 0; }); S.phase = 'roll'; S.deadline = e.at + TURN_MS; say(e.at, 'Game on! First to 100 wins 🏁'); continue; }
+    if (e.t === 'start' && S.phase === 'lobby' && S.players.length >= 2 && e.byHost) { S.players.forEach((p) => { S.pos[p.pid] = 0; }); S.phase = 'roll'; S.deadline = e.at + TURN_MS; say(e.at, 'Game on! First to 100 wins 🏁'); continue; }
     if (S.phase !== 'roll') continue;
     const p = cur();
     if (e.t === 'skip' && e.turnNo === S.rolls + ':' + S.turn && e.at >= S.deadline) { say(e.at, `${first(p.name)}: ${pickOne(LINES.skip, e.id)}`, 'skip'); S.turn = (S.turn + 1) % S.players.length; S.rolls++; S.deadline = e.at + TURN_MS; continue; }

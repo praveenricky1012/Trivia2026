@@ -40,7 +40,8 @@ export class Bank {
     const url = new URL(req.url);
     if (url.pathname === '/api/login' && req.method === 'POST') {
       const { password } = await req.json().catch(() => ({}));
-      if (!password || (await sha256(String(password).trim())) !== this.env.ORGANISER_PW_HASH) return json({ error: 'wrong password' }, 401);
+      const want = this.env.ORGANISER_PASSWORD;   // private Cloudflare secret, set by the deploy workflow
+      if (!want || !password || (await sha256(String(password).trim())) !== (await sha256(String(want).trim()))) return json({ error: 'wrong password' }, 401);
       const exp = String(Date.now() + 12 * 3600 * 1000); return json({ token: exp + '.' + (await this.sign(exp)) });
     }
     if (url.pathname === '/api/verify' && req.method === 'POST') { const { token } = await req.json().catch(() => ({})); return json({ ok: await this.valid(token) }); }
@@ -68,7 +69,7 @@ export class Bank {
 
 /* ---------------- one live game room ---------------- */
 export class Room {
-  constructor(state, env) { this.state = state; this.env = env; this.loaded = false; this.seen = new Map(); }
+  constructor(state, env) { this.state = state; this.env = env; this.loaded = false; this.seen = new Map(); this.authing = new Map(); }
   async load() {
     if (this.loaded) return;
     const st = this.state.storage;
@@ -80,13 +81,13 @@ export class Room {
   parse() { this.script = null; if (this.g && this.g.body) try { this.script = JSON.parse(this.g.body); } catch { /* bad */ } }
   kind() { return this.script ? (this.script.type === 'ludo' || this.script.type === 'snakes' ? this.script.type : 'trivia') : null; }
   now() { return Date.now(); }
-  hostEvents() { return this.wraps.map((w) => { try { return { ...JSON.parse(w.body), id: w.id }; } catch { return null; } }).filter(Boolean); }
-  log() { return this.kind() === 'trivia' ? [...this.events, ...this.hostEvents()] : this.events; }
+  hostEvents() { return this.wraps.map((w) => { try { return { ...JSON.parse(w.body), id: w.id, byHost: true }; } catch { return null; } }).filter(Boolean); }
+  log() { return [...this.events, ...this.hostEvents()]; }
   view() {
     if (!this.script) return null;
     const k = this.kind();
-    if (k === 'ludo') return ludo(this.script, this.events, this.now());
-    if (k === 'snakes') return snakes(this.script, this.events, this.now());
+    if (k === 'ludo') return ludo(this.script, this.log(), this.now());
+    if (k === 'snakes') return snakes(this.script, this.log(), this.now());
     return compute({ ...this.script, key: this.revealed[this.script.gid] || {} }, this.log(), this.now());
   }
   send(ws, topic, msg) { try { ws.send(JSON.stringify({ op: 'msg', topic, msg, st: this.now() })); } catch { /* gone */ } }
@@ -118,23 +119,23 @@ export class Room {
   async webSocketMessage(ws, raw) {
     await this.load();
     let m; try { m = JSON.parse(raw); } catch { return; }
-    const att = ws.deserializeAttachment() || {};
     if (m.op === 'auth') {
-      const r = await this.env.BANK.get(this.env.BANK.idFromName('bank')).fetch('https://bank/api/verify', { method: 'POST', body: JSON.stringify({ token: m.token }) });
-      const ok = (await r.json()).ok; ws.serializeAttachment({ ...att, host: !!ok });
-      ws.send(JSON.stringify({ op: 'auth', ok, st: this.now() })); return;
+      const check = (async () => {
+        const r = await this.env.BANK.get(this.env.BANK.idFromName('bank')).fetch('https://bank/api/verify', { method: 'POST', body: JSON.stringify({ token: m.token }) });
+        const ok = !!(await r.json()).ok; ws.serializeAttachment({ ...(ws.deserializeAttachment() || {}), host: ok });
+        ws.send(JSON.stringify({ op: 'auth', ok, st: this.now() }));
+      })();
+      this.authing.set(ws, check); await check; this.authing.delete(ws); return;
     }
+    if (this.authing.has(ws)) await this.authing.get(ws);       // finish checking the organiser login first
+    const att = ws.deserializeAttachment() || {};
     if (m.op === 'key') { if (!att.host) return; this.keys[m.gid] = m.key; await this.state.storage.put('keys', this.keys); await this.schedule(); return; }
     if (m.op !== 'pub') return;
     const { topic } = m; let msg = m.msg;
     if (msg && msg.pid) this.seen.set(msg.pid, this.now());
     if (topic === 'x') return;                              // the server builds snapshots itself
     if (topic === 'g') {
-      const isBoard = msg && msg.body && /"type":"(ludo|snakes)"/.test(msg.body);
-      if (isBoard) {                                         // a board game belongs to whoever created the room
-        if (this.script && !att.creator) return;
-        ws.serializeAttachment({ ...att, creator: true });
-      } else if (!att.host) return;                          // only the organiser may set up a quiz
+      if (!att.host) return;                                 // only the logged-in organiser may create or host a room
       const oldGid = this.script && this.script.gid;
       this.g = msg; await this.state.storage.put('g', msg); this.parse();
       if (!msg) { this.broadcast('g', null); return; }

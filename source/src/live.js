@@ -5,6 +5,7 @@
 //   everyone has answered. If it disappears, the next device takes over within seconds.
 // - Organiser actions are signed with the organiser's private key; players can't fake them.
 import { compute, scramble, unscramble } from './core.js';
+import { checkCert } from './auth.js';
 
 const rid = () => Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
 const HOST_GONE_MS = 9000, PLAYER_GONE_MS = 13000, HB_MS = 3000, SNAP_EVERY = 2500;
@@ -37,7 +38,9 @@ export class LiveRoom {
   // role: 'host' | 'player'; keys: { priv, pub } for the host
   // reducer(script, log, now) → view (defaults to the trivia core); playerTypes: event types players may send;
   // autoAct(view, room) → an event the referee should send (e.g. skip an idle player's turn)
-  constructor({ net, room, pid, role, keys, mode, reducer, playerTypes, autoAct }) {
+  // requireCert: only accept rooms whose script carries a valid organiser certificate (off for the local demo)
+  constructor({ net, room, pid, role, keys, mode, reducer, playerTypes, autoAct, cert, requireCert = true }) {
+    this.cert = cert || null; this.requireCert = requireCert;
     this.reducer = reducer || compute; this.playerTypes = new Set(playerTypes || ['join', 'team', 'ans']); this.autoAct = autoAct || null;
     this.net = net; this.room = room; this.pid = pid; this.role = role; this.keys = keys || null; this.mode = mode || 'relay';
     this.script = null; this.scriptRaw = null; this.scriptV = -1; this.events = new Map(); this.wraps = new Map();
@@ -93,6 +96,7 @@ export class LiveRoom {
     if (this.role === 'host' && this.keys) pin = this.keys.pub;
     if (pin && sc.hostPub && JSON.stringify(pin) !== JSON.stringify(sc.hostPub)) return;
     if (!(await verifyStr(sc.hostPub, m.body, m.sig))) return;
+    if (this.requireCert && !(await checkCert(sc))) { this.rejected = true; this.bump(); return; }   // not created by the organiser
     if (!pin && sc.hostPub) try { sessionStorage.setItem(pinKey, JSON.stringify(sc.hostPub)); } catch { /* no storage */ }
     if (this.script && sc.gid !== this.script.gid && sc.createdAt < this.script.createdAt) return;  // older game
     if (sc.keyS) sc.key = unscramble(sc.keyS, sc.gid + this.room);
@@ -115,7 +119,7 @@ export class LiveRoom {
     const pub = this.script ? this.script.hostPub : null;
     if (!this.script) { this.pending = [...(this.pending || []), w].slice(-200); return; }
     if (!(await verifyStr(pub, w.body, w.sig))) return;
-    this.wraps.set(w.id, w); this.addEvent({ ...ev, id: w.id });
+    this.wraps.set(w.id, w); this.addEvent({ ...ev, id: w.id, byHost: true });
   }
   onPlayerMsg(m, local) {
     if (!m.pid) return;
@@ -123,7 +127,7 @@ export class LiveRoom {
     if (m.t === 'hb') { if (m.ref) this.clockSample(m.hat, 1); return; }
     if (m.t === 'bye') { this.presence.delete(m.pid); this.version++; this.listeners.forEach((fn) => fn(this.version)); return; }
     // with the backend, its copy (stamped with the official time) replaces this device's own copy
-    if (this.playerTypes.has(m.t)) { const { ref, hat, ...e } = m; this.addEvent({ ...e, recv: this.now() }, this.net.server && !local); } // eslint-disable-line no-unused-vars
+    if (this.playerTypes.has(m.t)) { const { ref, hat, byHost, ...e } = m; this.addEvent({ ...e, recv: this.now() }, this.net.server && !local); } // eslint-disable-line no-unused-vars
   }
   addEvent(e, replace) {
     if (!e.id) return;
@@ -186,7 +190,7 @@ export class LiveRoom {
 
   // ---- organiser actions
   async publishScript(script) {
-    const sc = { ...script, hostPub: this.keys ? this.keys.pub : null };
+    const sc = { ...script, hostPub: this.keys ? this.keys.pub : null, cert: this.cert };
     if (sc.key) {
       this.ownKey = { gid: sc.gid, key: sc.key };
       if (this.net.server) this.net.sendKey(sc.gid, sc.key);      // answers stay on the server until each reveal

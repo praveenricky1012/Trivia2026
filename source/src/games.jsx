@@ -1,10 +1,9 @@
 // Ludo and Snakes & Ladders: online multiplayer on the same always-live sync as the quiz.
 // Every device replays the same event log; dice rolls come from a shared seed, so nobody can pick their number,
 // and an idle player's turn is skipped automatically after a timeout.
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { LiveRoom } from './live.js';
-import { openNet, newRoomCode } from './net.js';
-import { store, myPid, first, confetti, emojiBurst, pickOne, Conn } from './ui.jsx';
+import React, { useState, useEffect, useRef } from 'react';
+import { compute } from './core.js';
+import { store, first, confetti, emojiBurst, pickOne, Conn } from './ui.jsx';
 import { GAME_TYPES, LINES, LUDO_COLORS, SAFE, FINISH, abs, ludoMoves, ludo, SNAKES, LADDERS, snakes, autoSkip } from './boards.js';
 
 /* ================= shared UI ================= */
@@ -33,20 +32,6 @@ function useAnimated(target, stepMs = 140) {   // walk a token one cell at a tim
   }, [target, stepMs]);
   return shown;
 }
-function useBoard(game, code) {
-  const [status, setStatus] = useState(null);
-  const pid = useMemo(() => myPid(), []);
-  const live = useMemo(() => {
-    const net = openNet(code, { topics: ['g', 'x', 'a'] }).start(setStatus);
-    const room = new LiveRoom({ net, room: code, pid, role: 'player', reducer: game === 'ludo' ? ludo : snakes, playerTypes: GAME_TYPES, autoAct: autoSkip }).start();
-    return { net, room };
-  }, [game, code, pid]);
-  useEffect(() => () => { live.room.stop(); live.net.close(false); }, [live]);
-  const [, setV] = useState(0);
-  useEffect(() => { const off = live.room.onChange(() => setV((x) => x + 1)); const t = setInterval(() => setV((x) => x + 1), 300); return () => { off(); clearInterval(t); }; }, [live]);
-  return { room: live.room, view: live.room.view(), status, pid };
-}
-
 /* ================= Ludo board ================= */
 const PATH = [[6, 1], [6, 2], [6, 3], [6, 4], [6, 5], [5, 6], [4, 6], [3, 6], [2, 6], [1, 6], [0, 6], [0, 7], [0, 8], [1, 8], [2, 8], [3, 8], [4, 8], [5, 8],
   [6, 9], [6, 10], [6, 11], [6, 12], [6, 13], [6, 14], [7, 14], [8, 14], [8, 13], [8, 12], [8, 11], [8, 10], [8, 9], [9, 8], [10, 8], [11, 8], [12, 8], [13, 8], [14, 8],
@@ -143,42 +128,22 @@ function SnakesBoard({ S }) {
 }
 
 /* ================= rooms ================= */
-export function GamesHub({ game, go, onExit }) {
-  const [name, setName] = useState(store.get('tm-name', '') || '');
-  const [code, setCode] = useState('');
-  const title = game === 'ludo' ? 'Ludo' : 'Snakes & Ladders';
-  const create = () => { store.set('tm-name', name.trim()); store.set('mct-board-create', { code: newRoomCode(), game }); const c = store.get('mct-board-create').code; go('board', `${game}-${c}`); };
-  return (
-    <div className="pcard gamehub">
-      <p className="kick">Games</p>
-      <h2>{game === 'ludo' ? '🎲' : '🐍'} {title}</h2>
-      <p className="small">{game === 'ludo' ? '2 to 4 players. Roll a 6 to leave base, capture rivals, get all 4 tokens home first.' : '2 to 6 players. Climb the ladders, dodge the snakes. Land exactly on 100 to win.'}</p>
-      <label className="lbl" htmlFor="gn">Your name</label>
-      <input id="gn" className="in" value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="e.g. Praveen" />
-      <button className="b big go full" disabled={!name.trim()} onClick={create}>Create a new {title} room</button>
-      <form className="joinrow" onSubmit={(e) => { e.preventDefault(); if (code.length === 6 && name.trim()) { store.set('tm-name', name.trim()); go('board', `${game}-${code}`); } }}>
-        <input className="in code" placeholder="CODE" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} aria-label="Room code to join" />
-        <button className="b" disabled={code.length !== 6 || !name.trim()}>Join room</button>
-      </form>
-      <button className="link" onClick={onExit}>Back</button>
-    </div>
-  );
+// One reducer for any room: players join with just a code and the room's script says which game it is.
+export const anyReducer = (sc, log, now) => (sc.type === 'ludo' ? ludo(sc, log, now) : sc.type === 'snakes' ? snakes(sc, log, now) : compute(sc, log, now));
+export const ALL_PLAYER_TYPES = ['join', 'team', 'ans', ...GAME_TYPES];
+export { autoSkip, GAME_TYPES };
+export const boardScript = (game, code) => ({ type: game, gid: 'b' + Date.now().toString(36), v: 1, room: code, seed: [...crypto.getRandomValues(new Uint32Array(4))].map((x) => x.toString(36)).join(''), createdAt: Date.now() });
+function useTick(room, ms = 300) {
+  const [, setV] = useState(0);
+  useEffect(() => { const off = room.onChange(() => setV((x) => x + 1)); const t = setInterval(() => setV((x) => x + 1), ms); return () => { off(); clearInterval(t); }; }, [room, ms]);
 }
-export function BoardRoom({ game, code, onExit }) {
-  const { room, view: S, status, pid } = useBoard(game, code);
+// host: the organiser's screen (start, invite); otherwise a player's screen
+export function BoardView({ room, pid, host, status, link, onExit, onClose }) {
+  useTick(room);
+  const S = room.view(); const game = S && S.game;
   const [copied, setCopied] = useState(false);
+  const [name, setName] = useState(store.get('tm-name', '') || '');
   const boardRef = useRef(null);
-  const name = store.get('tm-name', '') || 'Player';
-  const created = useRef(false);
-  useEffect(() => {   // the creator publishes the game; everyone else waits for it
-    const c = store.get('mct-board-create', null);
-    if (c && c.code === code && c.game === game && !created.current) {
-      created.current = true; store.set('mct-board-create', null);
-      room.publishScript({ type: game, gid: 'b' + Date.now().toString(36), v: 1, room: code, seed: Math.random().toString(36).slice(2) + Date.now(), createdAt: Date.now() });
-    }
-  }, [room, code, game]);
-  const joined = S && S.players.some((p) => p.pid === pid);
-  useEffect(() => { if (S && S.phase === 'lobby' && !joined && name) room.act('join', { name }); }, [S && S.gid]); // eslint-disable-line react-hooks/exhaustive-deps
   const lastN = S && S.last ? S.last.at : 0;
   useEffect(() => {
     if (!S || !S.last) return;
@@ -187,18 +152,24 @@ export function BoardRoom({ game, code, onExit }) {
     else if (ev.kind === 'capture' || ev.kind === 'ladder' || ev.kind === 'six') emojiBurst(ev.kind === 'capture' ? ['😈', '💥', '👋'] : ev.kind === 'ladder' ? ['🪜', '🚀', '✨'] : ['🎲', '6️⃣', '🔥'], boardRef.current);
     else if (ev.kind === 'snake') emojiBurst(['🐍', '😱', '💨'], boardRef.current);
   }, [lastN]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!S) return <div className="pcard center"><p className="kick">{game === 'ludo' ? 'Ludo' : 'Snakes & Ladders'} · Room {code}</p><h2>Finding the game 🔍</h2><Conn st={status} /><p className="small">If you created this room, it opens in a moment. Otherwise check the code with your friends.</p><button className="link" onClick={onExit}>Back</button></div>;
-  const link = (/^https?:$/.test(location.protocol) ? location.origin + location.pathname : '') + `#${game}-${code}`;
+  if (!S) return null;
+  const code = S.room, title = game === 'ludo' ? '🎲 Ludo' : '🐍 Snakes & Ladders';
+  const joined = S.players.some((p) => p.pid === pid);
   const myTurn = S.current && S.current.pid === pid;
   const me = S.players.find((p) => p.pid === pid);
   const color = game === 'ludo' ? (me && LUDO_COLORS.find((c) => c.id === me.color) || {}).hex : me && me.color;
   const left = S.deadline ? Math.max(0, Math.ceil((S.deadline - room.now()) / 1000)) : null;
   const rolling = S.last && room.now() - S.last.at < 700;
   const winner = S.winner && S.players.find((p) => p.pid === S.winner);
+  const max = game === 'ludo' ? 4 : 6;
+  const join = () => { store.set('tm-name', name.trim()); room.act('join', { name: name.trim() }); };
   return (
     <div className="board-room">
-      <div className="hbar"><div className="hid"><b className="htitle">{game === 'ludo' ? '🎲 Ludo' : '🐍 Snakes & Ladders'}</b> <span className="pillcode">Room {code}</span> <Conn st={status} /></div>
-        <div className="hctl"><button className="b sm" onClick={async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* no clipboard */ } }}>{copied ? 'Link copied!' : 'Copy invite link'}</button><button className="b sm" onClick={onExit}>Leave</button></div></div>
+      <div className="hbar"><div className="hid"><b className="htitle">{title}</b> <span className="pillcode">Room {code}</span> <Conn st={status} />{host && <span className="hostpill">Organiser</span>}</div>
+        <div className="hctl">
+          {host && <button className="b sm" onClick={async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* no clipboard */ } }}>{copied ? 'Link copied!' : 'Copy invite link'}</button>}
+          {host && onClose ? <button className="b sm" onClick={onClose}>Close room</button> : <button className="b sm" onClick={onExit}>Leave</button>}
+        </div></div>
       <div className="gamegrid">
         <div className="boardwrap" ref={boardRef}>
           {game === 'ludo' ? <LudoBoard S={S} me={pid} onMove={(k) => room.act('move', { token: k })} /> : <SnakesBoard S={S} />}
@@ -206,11 +177,19 @@ export function BoardRoom({ game, code, onExit }) {
         <div className="side">
           {S.phase === 'lobby' && (
             <div className="panel">
-              <h3>Players ({S.players.length}/{game === 'ludo' ? 4 : 6})</h3>
-              <ul className="gplayers">{S.players.map((p, k) => <li key={p.pid}><span className="gdot" style={{ background: game === 'ludo' ? LUDO_COLORS.find((c) => c.id === ['red', 'green', 'yellow', 'blue'][k]).hex : p.color }} />{p.name}{p.pid === pid ? ' (you)' : ''}</li>)}</ul>
-              {!joined && <button className="b go full" onClick={() => room.act('join', { name })}>Join as {name}</button>}
-              <p className="small">Share the invite link or code <b className="code">{code}</b>. Anyone in the room can start once 2 players are in.</p>
-              <button className="b big go full" disabled={S.players.length < 2 || !joined} onClick={() => room.act('start')}>Start the game ▶</button>
+              <h3>Players ({S.players.length}/{max})</h3>
+              <ul className="gplayers">{S.players.map((p, k) => <li key={p.pid}><span className="gdot" style={{ background: game === 'ludo' ? LUDO_COLORS.find((c) => c.id === ['red', 'green', 'yellow', 'blue'][k]).hex : p.color }}>{game === 'ludo' ? '' : k + 1}</span>{p.name}{p.pid === pid ? ' (you)' : ''}</li>)}{!S.players.length && <li className="small">Nobody yet…</li>}</ul>
+              {!joined && S.players.length < max && (
+                <form className="joinrow" onSubmit={(e) => { e.preventDefault(); if (name.trim()) join(); }}>
+                  <input className="in" value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="Your name" aria-label="Your name" />
+                  <button className={'b' + (host ? '' : ' go')} disabled={!name.trim()}>{host ? 'Play too' : 'Join'}</button>
+                </form>
+              )}
+              {host ? (<>
+                <p className="small">Players open the game and type room code <b className="code">{code}</b>, or use the invite link.</p>
+                <button className="b big go full" disabled={S.players.length < 2} onClick={() => room.hostEvent('start')}>Start the game ▶</button>
+                {S.players.length < 2 && <p className="small">Needs at least 2 players.</p>}
+              </>) : <p className="small">{joined ? 'You\'re in! 🎉 Waiting for the organiser to start…' : 'Enter your name to join.'}</p>}
             </div>
           )}
           {S.phase !== 'lobby' && (
@@ -220,9 +199,9 @@ export function BoardRoom({ game, code, onExit }) {
               )}
               {!winner && <div className="dicerow"><Dice value={S.last ? S.last.roll : null} rolling={rolling ? S.last.at : 0} color={color} disabled={!myTurn || S.phase !== 'roll'} onRoll={() => room.act('roll')} />
                 <div><p className="small">{S.last ? `${first((S.players.find((p) => p.pid === S.last.pid) || {}).name || '')} rolled ${S.last.roll}` : 'No rolls yet'}</p>{left != null && <p className={'turnclock' + (left <= 8 ? ' hurry' : '')}>⏱️ {left}s left</p>}</div></div>}
-              <ul className="gplayers">{S.players.map((p) => <li key={p.pid} className={S.current && S.current.pid === p.pid ? 'now' : ''}><span className="gdot" style={{ background: game === 'ludo' ? LUDO_COLORS.find((c) => c.id === p.color).hex : p.color }}>{game === 'ludo' ? '' : S.players.indexOf(p) + 1}</span>{p.name}{p.pid === pid ? ' (you)' : ''}
+              <ul className="gplayers">{S.players.map((p, i) => <li key={p.pid} className={S.current && S.current.pid === p.pid ? 'now' : ''}><span className="gdot" style={{ background: game === 'ludo' ? LUDO_COLORS.find((c) => c.id === p.color).hex : p.color }}>{game === 'ludo' ? '' : i + 1}</span>{p.name}{p.pid === pid ? ' (you)' : ''}
                 <b>{game === 'ludo' ? `${(S.tokens[p.color] || []).filter((x) => x === FINISH).length}/4 🏠` : `#${S.pos[p.pid] || 0}`}</b></li>)}</ul>
-              <div className="emotes" role="group" aria-label="Send a reaction">{['😂', '😱', '🔥', '👏', '😈', '🙏'].map((e) => <button key={e} type="button" onClick={() => room.act('emote', { emoji: e })} aria-label={'Send ' + e}>{e}</button>)}</div>
+              {joined && <div className="emotes" role="group" aria-label="Send a reaction">{['😂', '😱', '🔥', '👏', '😈', '🙏'].map((e) => <button key={e} type="button" onClick={() => room.act('emote', { emoji: e })} aria-label={'Send ' + e}>{e}</button>)}</div>}
             </div>
           )}
           <ul className="feed gfeed">{S.events.map((e, i) => <li key={e.at + '-' + i} className={'k-' + (e.kind || '')}>{e.text}</li>)}</ul>

@@ -16,6 +16,5 @@ class_name = "Bank"
 tag = "v1"
 new_sqlite_classes = ["Room", "Bank"]
 
-[vars]
-# SHA-256 of the organiser password. To change it, replace this with the SHA-256 hash of the new password.
-ORGANISER_PW_HASH = "fd6f59cdb1b91d7323ce2c9c4197f707481df0ac7a187646f6905f6526ace87a"
+# The organiser password is a private secret (ORGANISER_PASSWORD), set by .github/workflows/deploy-backend.yml.
+# For local testing put it in server/.dev.vars as: ORGANISER_PASSWORD=yourpassword
