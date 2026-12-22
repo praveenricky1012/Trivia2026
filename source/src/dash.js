@@ -144,7 +144,7 @@ export class DashGame {
       const ch = this.tile(tx, ty);
       if (ch === 'C') { sfx('dash', 'coin'); this.grid[ty][tx] = '.'; this.coins++; this.burst(tx * T + 8, ty * T + 8, ['#ffc83d', '#fff'], 5); }
       else if (ch === 'S') { sfx('dash', 'power'); this.grid[ty][tx] = '.'; this.power = true; this.pop(tx * T, ty * T - 10, 'Samosa power! 🥟 Double jump'); this.burst(tx * T + 8, ty * T + 8, ['#ffb020', '#8ee05a', '#fff'], 16); }
-      else if (ch === 'K' && (!this.checkpoint || this.checkpoint.x !== tx * T)) { this.checkpoint = { x: tx * T + 3, y: ty * T + 2 }; sfx('dash', 'checkpoint'); this.pop(tx * T - 10, ty * T - 12, 'Checkpoint ✅'); }
+      else if (ch === 'K' && (!this.checkpoint || this.checkpoint.x !== tx * T + 3)) { this.checkpoint = { x: tx * T + 3, y: ty * T + 2 }; sfx('dash', 'checkpoint'); this.pop(tx * T - 10, ty * T - 12, 'Checkpoint ✅'); }
       else if (ch === 'x' && p.y + p.h > ty * T + 8) this.hurt();
     }
     // enemies
