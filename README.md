@@ -63,3 +63,8 @@ Shuffle Questions, Fetch New Questions Online, and Add Player / Team (works mid-
 password: `cd source && node organiser-key.mjs NEWPASSWORD && npm run build` (see SETUP-BACKEND.md for the server).
 
 Developed by Praveen😉
+
+## Version history
+
+- **2.0.0** (22 Dec 2026): Office Dash in full screen with bright 3D-style art and a bigger hero; player avatars (a preset face or a photo) on characters, tokens and leaderboards; original music and a sound pack for each game, with sound and music toggles; points for Ludo, Snakes & Ladders and Office Dash; checkpoint fix.
+- **1.x**: M&C Trivia quiz, Emoji Quiz, Ludo, Snakes & Ladders, Office Dash, organiser-only hosting, always-live rooms.
