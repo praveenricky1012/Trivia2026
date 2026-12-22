@@ -4,7 +4,7 @@ import { LocalBus, LocalNet, newRoomCode, openNet, serverInfo } from './net.js';
 import { LiveRoom, makeHostKeys } from './live.js';
 import { HostController } from './host.js';
 import { TEAM_IDS } from './core.js';
-import { THEMES, DEFAULT_PLAN, MAX_PER_ROUND, MIX_PRESETS, DEFAULT_MIX, mixLabel, getBank, history as playHistory, freshStats, buildGame, online, retired, PLAYED_KEY } from './questions.js';
+import { THEMES, DEFAULT_PLAN, MAX_PER_ROUND, TIME_CHOICES, secsFor, MIX_PRESETS, DEFAULT_MIX, mixLabel, getBank, history as playHistory, freshStats, buildGame, online, retired, PLAYED_KEY } from './questions.js';
 import { fetchNewQuestions } from './online.js';
 import { bankSync } from './serverbank.js';
 import {
@@ -321,6 +321,13 @@ function MixPicker({ value, onChange }) {
     </div>
   );
 }
+function TimePick({ t, value, onChange }) {   // time limit per question for one round
+  return (
+    <span className="timepick" role="group" aria-label={`Time limit for ${t.name}`}>
+      {TIME_CHOICES.map((n) => <button key={n} type="button" className={'tpk' + (value === n ? ' on' : '')} aria-pressed={value === n} onClick={() => onChange(n)}>{n}s</button>)}
+    </span>
+  );
+}
 function HostSetup({ onOpen, demo, presetMode }) {
   const saved = store.get('mct-setup', null);
   const key = demo ? PLAYED_KEY + '-demo' : PLAYED_KEY;
@@ -341,16 +348,17 @@ function HostSetup({ onOpen, demo, presetMode }) {
   const [teamMode, setTeamMode] = useState(saved?.teamMode || 'choose');
   const [plan, setPlan] = useState(() => { const p = { ...DEFAULT_PLAN }; if (saved?.plan) for (const t of THEMES) if (saved.plan[t.id] != null) p[t.id] = saved.plan[t.id]; return p; });
   const [emojiCount, setEmojiCount] = useState(saved?.emojiCount || 15);
+  const [secs, setSecs] = useState(() => Object.fromEntries(THEMES.map((t) => [t.id, secsFor(t, saved?.secs)])));
   const [revealSecs, setRevealSecs] = useState(saved?.revealSecs || 8);
   const usePlan = useMemo(() => (mode === 'emoji' ? { emoji: emojiCount } : plan), [mode, emojiCount, plan]);
   const total = THEMES.reduce((n, t) => n + (usePlan[t.id] || 0), 0);
-  const preview = useMemo(() => buildGame(bank, usePlan, played, diffs, mix), [bank, usePlan, played, diffs, mix]);
+  const preview = useMemo(() => buildGame(bank, usePlan, played, diffs, mix, secs), [bank, usePlan, played, diffs, mix, secs]);
   const ids = TEAM_IDS.slice(0, teams.length);
   const setTeamFor = (i, t) => setRoster((r) => r.map((x, k) => (k === i ? { ...x, team: t } : x)));
   const add = () => { const n = newName.trim(); if (!n || roster.find((r) => r.name.toLowerCase() === n.toLowerCase())) return; setRoster([...roster, { name: n, team: null }]); setNewName(''); };
   const open = () => {
     const tlist = teams.map((n, i) => ({ id: TEAM_IDS[i], name: n.trim() || 'Team ' + TEAM_IDS[i] }));
-    const cfg = { title: title.trim() || APP, teams: tlist, roster: roster.map((r) => ({ ...r, team: r.team && ids.includes(r.team) ? r.team : null })), maxPlayers: Math.max(2, Number(maxPlayers) || 2), teamMode, plan: usePlan, diffs, mix, mode, revealSecs };
+    const cfg = { title: title.trim() || APP, teams: tlist, roster: roster.map((r) => ({ ...r, team: r.team && ids.includes(r.team) ? r.team : null })), maxPlayers: Math.max(2, Number(maxPlayers) || 2), teamMode, plan: usePlan, diffs, mix, mode, revealSecs, secs };
     store.set('mct-setup', { ...cfg, plan, emojiCount }); onOpen(cfg);
   };
   // "Reset & load fresh questions": played questions are deleted for good (never served again), then brand-new ones are fetched
@@ -395,7 +403,7 @@ function HostSetup({ onOpen, demo, presetMode }) {
       </section>
       <section>
         {mode === 'emoji' ? (
-          <div className="th on"><span className="ti" aria-hidden="true">😜</span><div className="thx"><b>Emoji Quiz</b><small>{stats.by.emoji.fresh} unplayed emoji puzzles · 20s each</small></div>
+          <div className="th on"><span className="ti" aria-hidden="true">😜</span><div className="thx"><b>Emoji Quiz</b><small>{stats.by.emoji.fresh} unplayed emoji puzzles · {secs.emoji}s each</small><TimePick t={THEMES.find((x) => x.id === 'emoji')} value={secs.emoji} onChange={(n) => setSecs({ ...secs, emoji: n })} /></div>
             <select className="in sm" aria-label="Questions in Emoji Quiz" value={emojiCount} onChange={(e) => setEmojiCount(Number(e.target.value))}>{[5, 10, 15, 20, 25, 30].map((n) => <option key={n} value={n}>{n}</option>)}</select></div>
         ) : (<>
           <div className="lblrow"><span className="lbl">Rounds ({total} questions)</span><span className="small">Up to {MAX_PER_ROUND} per round</span></div>
@@ -404,7 +412,7 @@ function HostSetup({ onOpen, demo, presetMode }) {
             return (
               <div key={t.id} className={'th' + (plan[t.id] ? ' on' : '') + (sh ? ' short' : '')}>
                 <span className="ti" aria-hidden="true">{t.icon}</span>
-                <div className="thx"><b>{t.name}</b><small><span className="kind">{t.kind}</span> · {t.blurb} · {t.secs}s · {stats.by[t.id].fresh} unplayed{sh ? ` · only ${sh.got} available` : ''}</small></div>
+                <div className="thx"><b>{t.name}</b><small><span className="kind">{t.kind}</span> · {t.blurb} · {stats.by[t.id].fresh} unplayed{sh ? ` · only ${sh.got} available` : ''}</small>{plan[t.id] > 0 && <TimePick t={t} value={secs[t.id]} onChange={(n) => setSecs({ ...secs, [t.id]: n })} />}</div>
                 <select className="in sm" aria-label={`Questions in ${t.name}`} value={plan[t.id] || 0} onChange={(e) => setPlan({ ...plan, [t.id]: Number(e.target.value) })}>{Array.from({ length: MAX_PER_ROUND + 1 }, (_, n) => <option key={n} value={n}>{n}</option>)}</select>
               </div>
             );

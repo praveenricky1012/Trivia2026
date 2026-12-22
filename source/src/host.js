@@ -13,7 +13,7 @@ export function splitQs(qs) {   // game questions → public part + answer key
 }
 function planOf(qs) {
   const plan = [];
-  for (const t of THEMES) { const n = qs.filter((q) => q.round === t.id).length; if (n) plan.push({ id: t.id, name: t.name, short: t.short, icon: t.icon, count: n }); }
+  for (const t of THEMES) { const n = qs.filter((q) => q.round === t.id).length; if (n) plan.push({ id: t.id, name: t.name, short: t.short, icon: t.icon, count: n, secs: qs.find((q) => q.round === t.id).secs }); }
   return plan;
 }
 
@@ -24,7 +24,7 @@ export class HostController {
   view() { return this.room.view(); }
 
   makeQueue(carry, keepGid) {
-    const { qs } = buildGame(this.hooks.getBank(), this.cfg.plan, this.hooks.getPlayed(), this.cfg.diffs, this.cfg.mix);
+    const { qs } = buildGame(this.hooks.getBank(), this.cfg.plan, this.hooks.getPlayed(), this.cfg.diffs, this.cfg.mix, this.cfg.secs);
     const { pub, key } = splitQs(qs);
     const rounds = [];
     for (const t of THEMES) { const n = qs.filter((q) => q.round === t.id).length, want = Math.min(MAX_PER_ROUND, this.cfg.plan[t.id] || 0); if (n || want) rounds.push({ id: t.id, name: t.name, icon: t.icon, count: n, want }); }
@@ -47,7 +47,7 @@ export class HostController {
     const from = S.phase === 'intro' ? S.i + 1 : S.i + 1;
     const sc = this.script; if (from >= sc.qs.length) return false;
     const full = sc.qs.map((q) => ({ ...q, ans: sc.key[q.id] }));
-    const next = reshuffleRemaining(this.hooks.getBank(), full, from, this.hooks.getPlayed(), this.cfg.diffs, this.cfg.mix);
+    const next = reshuffleRemaining(this.hooks.getBank(), full, from, this.hooks.getPlayed(), this.cfg.diffs, this.cfg.mix, this.cfg.secs);
     const { pub, key } = splitQs(next.map((q, k) => (k < from ? full[k] : q)));
     await this.room.publishScript({ ...sc, v: sc.v + 1, qs: pub, key: { ...sc.key, ...key } });
     // questions swapped out were reserved at the start but never shown: give them back
