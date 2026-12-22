@@ -27,6 +27,7 @@ automatically. With the optional game server, the answers also stay hidden on th
 - Never repeated, within a game or in later games.
 - **Reset & load fresh questions** deletes played questions for good and fetches new ones online.
 - Question focus: India-focused, Global, 50/50 (default) or a custom mix, shown on screen as "Generating: …".
+- Time limit: choose 5, 10, 15 or 20 seconds per question for each round (and for Emoji Quiz) in the game setup.
 - Rounds: Weird Facts · Pop-Culture Decode · Emoji Quiz · Fact or Fiction · Office Survival · Brain Teasers ·
   Rapid Fire · Double-or-Nothing. Up to 20 questions per round.
 
@@ -66,5 +67,6 @@ Developed by Praveen😉
 
 ## Version history
 
+- **2.1.0** (22 Dec 2026): the organiser picks a time limit per question for each Trivia round and for Emoji Quiz: 5, 10, 15 or 20 seconds (remembered for next time).
 - **2.0.0** (22 Dec 2026): Office Dash in full screen with bright 3D-style art and a bigger hero; player avatars (a preset face or a photo) on characters, tokens and leaderboards; original music and a sound pack for each game, with sound and music toggles; points for Ludo, Snakes & Ladders and Office Dash; checkpoint fix.
 - **1.x**: M&C Trivia quiz, Emoji Quiz, Ludo, Snakes & Ladders, Office Dash, organiser-only hosting, always-live rooms.

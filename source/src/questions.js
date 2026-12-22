@@ -10,7 +10,7 @@ export const THEMES = [
   { id: 'factfiction', name: 'Fact or Fiction: Work & Tech MythBusters', short: 'Fact or Fiction', icon: '🔍', kind: 'Productive', blurb: 'Myth or truth? Learn something with every answer', secs: 15, mult: 1 },
   { id: 'office', name: 'Office Survival & Workplace Scenarios', short: 'Office Survival', icon: '💼', kind: 'Funny + Productive', blurb: 'Real work situations: pick the smartest move', secs: 20, mult: 1 },
   { id: 'brain', name: 'Brain Teasers, Logic & Lateral Thinking', short: 'Brain Teasers', icon: '🧩', kind: 'Productive', blurb: 'Logic puzzles and riddles. Read every word!', secs: 25, mult: 1 },
-  { id: 'rapid', name: 'Rapid Fire Lightning Round', short: 'Rapid Fire', icon: '⚡', kind: 'Quick thinking', blurb: '10 seconds a question. Trust your gut!', secs: 10, mult: 1 },
+  { id: 'rapid', name: 'Rapid Fire Lightning Round', short: 'Rapid Fire', icon: '⚡', kind: 'Quick thinking', blurb: 'Quick-fire questions. Trust your gut!', secs: 10, mult: 1 },
   { id: 'risk', name: 'Double-or-Nothing Risk Round', short: 'Double or Nothing', icon: '🎲', kind: 'Strategy', blurb: 'Bet it all: double points if right, lose 100 if wrong', secs: 25, mult: 1, pool: 'any', risk: true },
 ];
 export const MAX_PER_ROUND = 20;
@@ -106,16 +106,20 @@ function pickFor(t, n, pool, used, diffs, mix) {
   }
   return shuffle(pickd);
 }
-export function toGameQ(q, t) {
+// Time limit per question, chosen by the organiser for each round: 5, 10, 15 or 20 seconds.
+export const TIME_CHOICES = [5, 10, 15, 20];
+export const defaultSecs = (t) => (TIME_CHOICES.includes(t.secs) ? t.secs : 20);
+export const secsFor = (t, secs) => (secs && TIME_CHOICES.includes(Number(secs[t.id])) ? Number(secs[t.id]) : defaultSecs(t));
+export function toGameQ(q, t, secs) {
   const options = q.format === 'tf' ? q.options.slice() : shuffle(q.options);
-  return { id: q.id, round: t.id, kind: 'choice', secs: t.secs, mult: t.mult, risk: !!t.risk,
+  return { id: q.id, round: t.id, kind: 'choice', secs: secsFor(t, secs), mult: t.mult, risk: !!t.risk,
     pub: { prompt: q.question, big: q.emoji || '', letters: q.letters || '', options, category: q.category, tf: q.format === 'tf', difficulty: q.difficulty, online: !!q.online, region: q.region },
     ans: { index: options.indexOf(q.correctAnswer), show: q.correctAnswer, why: q.funFact || '', credit: q.credit || '' } };
 }
 
 // Build a game from unplayed questions only. Nothing is ever repeated: if the bank runs short, rounds come out shorter
 // (the result says which), and the organiser decides whether to fetch more questions or reset the history.
-export function buildGame(bank, plan, played, diffs, mix) {
+export function buildGame(bank, plan, played, diffs, mix, secs) {
   const fresh = bank.questions.filter((q) => !played.has(q.id));
   const used = new Set(), qs = [], short = [];
   for (const t of THEMES) {
@@ -123,14 +127,14 @@ export function buildGame(bank, plan, played, diffs, mix) {
     const chosen = pickFor(t, n, fresh, used, diffs, mix);
     chosen.forEach((q) => used.add(q.id));
     if (chosen.length < n) short.push({ id: t.id, name: t.name, want: n, got: chosen.length });
-    for (const q of chosen) qs.push(toGameQ(q, t));
+    for (const q of chosen) qs.push(toGameQ(q, t, secs));
   }
   return { qs, short };
 }
 
 // Mid-game shuffle: redraw every question not shown yet, round by round, from that round's queued questions plus any
 // other unplayed ones. Round order, round sizes, scores and the current question are untouched.
-export function reshuffleRemaining(bank, qs, fromIndex, played, diffs, mix) {
+export function reshuffleRemaining(bank, qs, fromIndex, played, diffs, mix, secs) {
   const shown = new Set(qs.slice(0, fromIndex).map((q) => q.id));
   const queued = qs.slice(fromIndex);
   const byId = new Map(bank.questions.map((q) => [q.id, q]));
@@ -143,7 +147,7 @@ export function reshuffleRemaining(bank, qs, fromIndex, played, diffs, mix) {
     const chosen = pickFor(t, slots, pool, used, diffs, mix);
     const fill = chosen.length < slots ? chosen.concat(mine.filter((q) => !chosen.includes(q) && !used.has(q.id))).slice(0, slots) : chosen;
     fill.forEach((q) => used.add(q.id));
-    for (const q of fill) out.push(toGameQ(q, t));
+    for (const q of fill) out.push(toGameQ(q, t, secs));
   }
   return out;
 }

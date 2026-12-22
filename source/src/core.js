@@ -198,7 +198,7 @@ export function compute(script, logIn, now) {
     if (seg.k === 'intro') {
       const k = S.plan.findIndex((x) => x.id === q.round);
       S.phase = 'intro'; S.i = seg.i - 1;
-      S.intro = { id: t.id, name: t.name, icon: t.icon, kind: t.kind, blurb: t.blurb, secs: t.secs, mult: t.mult, risk: !!t.risk, n: k + 1, of: S.plan.length, count: r.count, label: script.label };
+      S.intro = { id: t.id, name: t.name, icon: t.icon, kind: t.kind, blurb: t.blurb, secs: q.secs, mult: t.mult, risk: !!t.risk, n: k + 1, of: S.plan.length, count: r.count, label: script.label };
     } else {
       S.phase = seg.k === 'q' ? 'question' : 'reveal'; S.i = seg.i;
       S.q = { qid: q.id, i: seg.i, n: seg.i + 1, total: script.qs.length, round: q.round, roundName: t.name, roundShort: t.short, icon: t.icon, mult: q.mult, risk: !!q.risk, kind: q.kind, secs: q.secs,
