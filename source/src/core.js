@@ -3,6 +3,7 @@
 // runs the same code, so they all agree on the current question, the timer and the scores, with no single
 // browser needed to keep the game moving. The organiser's tab can sleep or close: the schedule keeps running.
 import { themeOf, streakMult, RISK_LOSS } from './questions.js';
+import { cleanAvatar } from './boards.js';
 
 export const INTRO_MS = 3800;
 export const LATE_GRACE = 1500;        // an answer may arrive up to this late (network), stamped before the deadline
@@ -81,11 +82,11 @@ export function compute(script, logIn, now) {
         delete S.rejects[e.pid];
         const holder = Object.entries(S.players).find(([id, pl]) => id !== e.pid && pl.name.toLowerCase() === entry.name.toLowerCase());
         if (holder) {   // a placeholder the organiser added, or the same person on a new device: take over the spot
-          S.players[e.pid] = { ...holder[1], placeholder: false }; delete S.players[holder[0]];
+          S.players[e.pid] = { ...holder[1], placeholder: false, avatar: cleanAvatar(e.avatar) || holder[1].avatar }; delete S.players[holder[0]];
           for (const qa of Object.values(answers)) if (qa[holder[0]]) { qa[e.pid] = qa[holder[0]]; delete qa[holder[0]]; }
           feed(e.at, holder[1].placeholder ? `${entry.name} joined ${tName(S.players[e.pid].team)} 👋` : `${entry.name} is back 🔄`); return;
         }
-        if (p) { if (S.phase === 'lobby') p.name = entry.name; return; }
+        if (p) { if (S.phase === 'lobby') p.name = entry.name; if (cleanAvatar(e.avatar)) p.avatar = cleanAvatar(e.avatar); return; }
         const count = Object.values(S.players).filter((x) => !x.placeholder).length;
         if (count >= S.maxPlayers) { S.rejects[e.pid] = `The game is full (${S.maxPlayers} players).`; return; }
         let t = entry.team && teamIds().includes(entry.team) ? entry.team : null;
@@ -94,7 +95,7 @@ export function compute(script, logIn, now) {
           else if (S.teamMode === 'choose') t = members(e.team).length < cap() ? e.team : smallest(e.team);
         }
         const late = S.phase !== 'lobby' && S.phase !== 'final';
-        S.players[e.pid] = { name: entry.name, team: t, score: 0, streak: 0, best: 0, correct: 0, joinedAt: e.at, late };
+        S.players[e.pid] = { name: entry.name, team: t, score: 0, streak: 0, best: 0, correct: 0, joinedAt: e.at, late, avatar: cleanAvatar(e.avatar) };
         feed(e.at, `${entry.name} joined${t ? ' ' + tName(t) : ''}${late ? ' mid-game' : ''} 👋`); return;
       }
       case 'team': {
