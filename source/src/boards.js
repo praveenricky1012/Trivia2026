@@ -1,4 +1,11 @@
 // Rules for the board games (pure functions, shared by every device and the optional backend).
+// An avatar is either a preset ('e:😎') or a small JPEG photo (data URL); anything else is dropped.
+export function cleanAvatar(a) {
+  if (typeof a !== 'string') return null;
+  if (a.startsWith('e:') && a.length <= 16) return a;
+  if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(a) && a.length <= 9000) return a;
+  return null;
+}
 const first = (n) => (String(n).length <= 14 ? String(n) : String(n).split(/\s+/)[0]);   // short names stay whole
 const pickOne = (arr, seed) => arr[Math.abs([...String(seed)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) % arr.length];
 export const TURN_MS = 30000;
@@ -35,14 +42,14 @@ export function ludoMoves(st, color, roll) {
   }).filter((k) => k != null);
 }
 export function ludo(script, logIn, now) {
-  const S = { game: 'ludo', gid: script.gid, room: script.room, players: [], seats: {}, phase: 'lobby', turn: 0, roll: null, rolls: 0, sixes: 0, tokens: {}, events: [], winner: null, deadline: null, now, last: null, createdAt: script.createdAt };
+  const S = { game: 'ludo', points: {}, gid: script.gid, room: script.room, players: [], seats: {}, phase: 'lobby', turn: 0, roll: null, rolls: 0, sixes: 0, tokens: {}, events: [], winner: null, deadline: null, now, last: null, createdAt: script.createdAt };
   const log = sorted(logIn, script.gid);
   const say = (at, text, kind) => { S.events.unshift({ at, text, kind }); if (S.events.length > 10) S.events.pop(); };
   const cur = () => S.players[S.turn % S.players.length];
   const nextTurn = (at, extra) => { if (!extra) S.turn = (S.turn + 1) % S.players.length; S.roll = null; S.phase = 'roll'; S.deadline = at + TURN_MS; if (!extra) S.sixes = 0; };
   for (const e of log) {
     if (e.at > now) break;
-    if (e.t === 'join' && S.phase === 'lobby' && !S.players.find((p) => p.pid === e.pid) && S.players.length < 4) { S.players.push({ pid: e.pid, name: String(e.name || 'Player').slice(0, 24) }); say(e.at, `${e.name} joined 👋`); continue; }
+    if (e.t === 'join' && S.phase === 'lobby' && !S.players.find((p) => p.pid === e.pid) && S.players.length < 4) { S.players.push({ pid: e.pid, name: String(e.name || 'Player').slice(0, 24), avatar: cleanAvatar(e.avatar) }); S.points[e.pid] = 0; say(e.at, `${e.name} joined 👋`); continue; }
     if (e.t === 'leave' && S.phase === 'lobby') { S.players = S.players.filter((p) => p.pid !== e.pid); continue; }
     if (e.t === 'emote') { const p = S.players.find((x) => x.pid === e.pid); if (p) say(e.at, `${first(p.name)}: ${String(e.emoji).slice(0, 4)}`, 'emote'); continue; }
     if (e.t === 'start' && S.phase === 'lobby' && S.players.length >= 2 && e.byHost) {
@@ -63,17 +70,18 @@ export function ludo(script, logIn, now) {
       if (e.t === 'move' && S.phase === 'move') {
         const k = Number(e.token); const moves = ludoMoves(S, p.color, S.roll); if (!moves.includes(k)) continue;
         const from = S.tokens[p.color][k]; const to = from === -1 ? 0 : from + S.roll; S.tokens[p.color][k] = to;
+        S.points[p.pid] += from === -1 ? 10 : S.roll;   // points: 10 for leaving base, 1 per square
         S.last = { pid: p.pid, color: p.color, token: k, from, to, at: e.at, roll: S.roll };
         let extra = S.roll === 6;
         if (to <= 50) {
           const cell = abs(p.color, to);
           if (!SAFE.has(cell)) {
-            for (const c of Object.keys(S.tokens)) if (c !== p.color) S.tokens[c].forEach((q, j) => { if (q >= 0 && q <= 50 && abs(c, q) === cell) { S.tokens[c][j] = -1; extra = true; const v = S.players.find((x) => x.color === c); say(e.at, `${first(p.name)} captured ${first(v.name)}! ${pickOne(LINES.capture, e.id)}`, 'capture'); S.last.capture = c; } });
+            for (const c of Object.keys(S.tokens)) if (c !== p.color) S.tokens[c].forEach((q, j) => { if (q >= 0 && q <= 50 && abs(c, q) === cell) { S.tokens[c][j] = -1; extra = true; S.points[p.pid] += 50; const v = S.players.find((x) => x.color === c); say(e.at, `${first(p.name)} captured ${first(v.name)}! ${pickOne(LINES.capture, e.id)}`, 'capture'); S.last.capture = c; } });
           }
         }
-        if (to === FINISH) { extra = true; say(e.at, `${first(p.name)}: ${pickOne(LINES.home, e.id)}`, 'home'); }
+        if (to === FINISH) { extra = true; S.points[p.pid] += 100; say(e.at, `${first(p.name)}: ${pickOne(LINES.home, e.id)}`, 'home'); }
         else if (S.roll === 6) say(e.at, `${first(p.name)}: ${pickOne(LINES.six, e.id)}`, 'six');
-        if (S.tokens[p.color].every((q) => q === FINISH)) { S.phase = 'over'; S.winner = p.pid; S.deadline = null; say(e.at, `${p.name} wins! ${pickOne(LINES.win, e.id)}`, 'win'); continue; }
+        if (S.tokens[p.color].every((q) => q === FINISH)) { S.points[p.pid] += 250; S.phase = 'over'; S.winner = p.pid; S.deadline = null; say(e.at, `${p.name} wins! ${pickOne(LINES.win, e.id)}`, 'win'); continue; }
         nextTurn(e.at, extra);
       }
     }
@@ -87,13 +95,13 @@ export const SNAKES = { 16: 6, 47: 26, 49: 11, 56: 53, 62: 19, 64: 60, 87: 24, 9
 export const LADDERS = { 1: 38, 4: 14, 9: 31, 21: 42, 28: 84, 36: 44, 51: 67, 71: 91, 80: 100 };
 const SNAKE_COLORS = ['#ff5c6c', '#3ab0ff', '#34d399', '#ffc83d', '#b69cff', '#ff8a5b'];
 export function snakes(script, logIn, now) {
-  const S = { game: 'snakes', gid: script.gid, room: script.room, players: [], phase: 'lobby', turn: 0, rolls: 0, pos: {}, events: [], winner: null, deadline: null, now, last: null, createdAt: script.createdAt };
+  const S = { game: 'snakes', points: {}, gid: script.gid, room: script.room, players: [], phase: 'lobby', turn: 0, rolls: 0, pos: {}, events: [], winner: null, deadline: null, now, last: null, createdAt: script.createdAt };
   const log = sorted(logIn, script.gid);
   const say = (at, text, kind) => { S.events.unshift({ at, text, kind }); if (S.events.length > 10) S.events.pop(); };
   const cur = () => S.players[S.turn % S.players.length];
   for (const e of log) {
     if (e.at > now) break;
-    if (e.t === 'join' && S.phase === 'lobby' && !S.players.find((p) => p.pid === e.pid) && S.players.length < 6) { S.players.push({ pid: e.pid, name: String(e.name || 'Player').slice(0, 24), color: SNAKE_COLORS[S.players.length] }); say(e.at, `${e.name} joined 👋`); continue; }
+    if (e.t === 'join' && S.phase === 'lobby' && !S.players.find((p) => p.pid === e.pid) && S.players.length < 6) { S.players.push({ pid: e.pid, name: String(e.name || 'Player').slice(0, 24), color: SNAKE_COLORS[S.players.length], avatar: cleanAvatar(e.avatar) }); S.points[e.pid] = 0; say(e.at, `${e.name} joined 👋`); continue; }
     if (e.t === 'leave' && S.phase === 'lobby') { S.players = S.players.filter((p) => p.pid !== e.pid); S.players.forEach((p, k) => { p.color = SNAKE_COLORS[k]; }); continue; }
     if (e.t === 'emote') { const p = S.players.find((x) => x.pid === e.pid); if (p) say(e.at, `${first(p.name)}: ${String(e.emoji).slice(0, 4)}`, 'emote'); continue; }
     if (e.t === 'start' && S.phase === 'lobby' && S.players.length >= 2 && e.byHost) { S.players.forEach((p) => { S.pos[p.pid] = 0; }); S.phase = 'roll'; S.deadline = e.at + TURN_MS; say(e.at, 'Game on! First to 100 wins 🏁'); continue; }
@@ -106,7 +114,9 @@ export function snakes(script, logIn, now) {
     else if (SNAKES[to]) { via = { kind: 'snake', at: to }; say(e.at, `${first(p.name)} hit a snake at ${to}! ${pickOne(LINES.snake, e.id)}`, 'snake'); to = SNAKES[to]; }
     else if (LADDERS[to]) { via = { kind: 'ladder', at: to }; say(e.at, `${first(p.name)} found a ladder at ${to}! ${pickOne(LINES.ladder, e.id)}`, 'ladder'); to = LADDERS[to]; }
     S.pos[p.pid] = to; S.last = { pid: p.pid, roll: r, from, to, via, at: e.at, n: S.rolls };
-    if (to === 100) { S.phase = 'over'; S.winner = p.pid; S.deadline = null; say(e.at, `${p.name} reached 100! ${pickOne(LINES.win, e.id)}`, 'win'); continue; }
+    // points: 1 per square moved, ladders pay their climb, snakes cost half their drop (never below 0)
+    S.points[p.pid] = Math.max(0, S.points[p.pid] + (to > from ? to - from : -Math.ceil((from - to) / 2)));
+    if (to === 100) { S.points[p.pid] += 250; S.phase = 'over'; S.winner = p.pid; S.deadline = null; say(e.at, `${p.name} reached 100! ${pickOne(LINES.win, e.id)}`, 'win'); continue; }
     if (r !== 6) S.turn = (S.turn + 1) % S.players.length; else say(e.at, `${first(p.name)}: ${pickOne(LINES.six, e.id)}`, 'six');
     S.deadline = e.at + TURN_MS;
   }
@@ -134,6 +144,8 @@ const DASH_LINES = {
   level: ['cleared', 'smashed', 'sprinted through', 'nailed'],
   done: ['crossed the WEEKEND flag! 🏁', 'is off for the weekend! 🎉', 'clocked out like a legend 😎'],
 };
+// Office Dash points per level: 500 for finishing + speed bonus (up to 1000) + 10 per chai + 25 per bug fixed
+export const dashPoints = (ms, coins, stomps) => 500 + Math.max(0, Math.round(1000 - ms / 100)) + coins * 10 + stomps * 25;
 export function dash(script, logIn, now) {
   const S = { game: 'dash', gid: script.gid, room: script.room, players: [], phase: 'lobby', levels: script.levels || [0, 1, 2], limitMs: (script.limitMin || 6) * 60000,
     startAt: null, endAt: null, results: {}, events: [], rank: [], now, createdAt: script.createdAt, deadline: null };
@@ -141,7 +153,7 @@ export function dash(script, logIn, now) {
   const say = (at, text, kind) => { S.events.unshift({ at, text, kind }); if (S.events.length > 12) S.events.pop(); };
   for (const e of log) {
     if (e.at > now) break;
-    if (e.t === 'join' && !S.startAt && !S.players.find((p) => p.pid === e.pid) && S.players.length < 16) { S.players.push({ pid: e.pid, name: String(e.name || 'Player').slice(0, 24), color: DASH_COLORS[S.players.length] }); S.results[e.pid] = { done: [], total: 0, coins: 0, finishedAt: null }; say(e.at, `${e.name} joined 👋`); continue; }
+    if (e.t === 'join' && !S.startAt && !S.players.find((p) => p.pid === e.pid) && S.players.length < 16) { S.players.push({ pid: e.pid, name: String(e.name || 'Player').slice(0, 24), color: DASH_COLORS[S.players.length], avatar: cleanAvatar(e.avatar) }); S.results[e.pid] = { done: [], total: 0, coins: 0, points: 0, finishedAt: null }; say(e.at, `${e.name} joined 👋`); continue; }
     if (e.t === 'leave' && !S.startAt) { S.players = S.players.filter((p) => p.pid !== e.pid); S.players.forEach((p, k) => { p.color = DASH_COLORS[k]; }); continue; }
     if (e.t === 'emote') { const p = S.players.find((x) => x.pid === e.pid); if (p) say(e.at, `${first(p.name)}: ${String(e.emoji).slice(0, 4)}`, 'emote'); continue; }
     if (e.t === 'start' && e.byHost && !S.startAt && S.players.length >= 1) { S.startAt = e.at + DASH_COUNTDOWN; S.endAt = S.startAt + S.limitMs; say(e.at, 'Ready… set… DASH! 🏃💨'); continue; }
@@ -150,7 +162,9 @@ export function dash(script, logIn, now) {
       const r = S.results[e.pid], p = S.players.find((x) => x.pid === e.pid); if (!r || !p) continue;
       if (Number(e.level) !== r.done.length || r.done.length >= S.levels.length) continue;
       const ms = Math.max(3000, Math.min(S.limitMs, Math.round(Number(e.ms) || 0)));
-      r.done.push({ level: S.levels[r.done.length], ms, coins: Math.max(0, Math.min(999, Number(e.coins) || 0)) }); r.total += ms; r.coins += r.done[r.done.length - 1].coins;
+      const coins = Math.max(0, Math.min(999, Number(e.coins) || 0)), stomps = Math.max(0, Math.min(99, Number(e.stomps) || 0));
+      const pts = dashPoints(ms, coins, stomps);
+      r.done.push({ level: S.levels[r.done.length], ms, coins, stomps, pts }); r.total += ms; r.coins += coins; r.points += pts;
       const lv = DASH_LEVELS[S.levels[r.done.length - 1]] || DASH_LEVELS[0];
       if (r.done.length === S.levels.length) { r.finishedAt = e.at; say(e.at, `${first(p.name)} ${pickOne(DASH_LINES.done, e.id)}`, 'win'); }
       else say(e.at, `${first(p.name)} ${pickOne(DASH_LINES.level, e.id)} ${lv.name} in ${(ms / 1000).toFixed(1)}s ${lv.icon}`, 'level');
@@ -162,7 +176,7 @@ export function dash(script, logIn, now) {
   else if (now >= S.endAt || allDone) S.phase = 'over';
   else S.phase = 'racing';
   S.deadline = S.phase === 'racing' ? S.endAt : null;
-  S.rank = S.players.slice().sort((a, b) => { const ra = S.results[a.pid], rb = S.results[b.pid]; return rb.done.length - ra.done.length || ra.total - rb.total || rb.coins - ra.coins; });
+  S.rank = S.players.slice().sort((a, b) => { const ra = S.results[a.pid], rb = S.results[b.pid]; return rb.done.length - ra.done.length || rb.points - ra.points || ra.total - rb.total; });
   S.winner = S.phase === 'over' && S.rank.length && S.results[S.rank[0].pid].done.length ? S.rank[0].pid : null;
   return S;
 }

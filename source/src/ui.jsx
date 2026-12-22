@@ -3,6 +3,8 @@ import React, { useState, useEffect } from 'react';
 import { DIFFS, RISK_LOSS, getBank, online } from './questions.js';
 import { FETCH_ROUNDS, fetchNewQuestions } from './online.js';
 import { TEAM_IDS } from './core.js';
+import { AvatarFace } from './avatar.jsx';
+import { audio } from './sfx.js';
 
 export const APP = 'M&C Trivia';
 export const DEFAULT_ROSTER = ['Anjum Banu', 'Bharat Kumar', 'Bharath Selvarajan', 'Indira Chivukula', 'Kondapalakala Praveen', 'Mahesh Venkatayya Jala',
@@ -41,7 +43,8 @@ export function confetti(from, count = 160) {
 }
 
 /* ---------- small pieces ---------- */
-export function Av({ name, team, online: on = true, size = 36, done }) {
+export function Av({ name, team, online: on = true, size = 36, done, avatar }) {
+  if (avatar) return <span className={`av hasimg t${team || 'x'}${on ? '' : ' off'}${done ? ' done' : ''}`} style={{ width: size, height: size }} title={name}><AvatarFace avatar={avatar} name={name} size={size - 4} /></span>;
   return <span className={`av t${team || 'x'}${on ? '' : ' off'}${done ? ' done' : ''}`} style={{ width: size, height: size, fontSize: size * 0.36 }} title={name}>{initials(name)}</span>;
 }
 export function Scoreboard({ s, big }) {
@@ -117,7 +120,7 @@ export function Leaderboard({ s, limit = 5, me }) {
   if (!rows.length) return null;
   return (
     <div className="lb"><h3>Live leaderboard</h3><ol>{rows.map(([id, p], k) => (
-      <li key={id} className={id === me ? 'me' : ''}><span className="rk">{k + 1}</span><Av name={p.name} team={p.team} online={p.online || p.placeholder} size={26} /><span className="nm2">{first(p.name)}{p.late && <em className="newtag">new</em>}</span>
+      <li key={id} className={id === me ? 'me' : ''}><span className="rk">{k + 1}</span><Av avatar={p.avatar} name={p.name} team={p.team} online={p.online || p.placeholder} size={26} /><span className="nm2">{first(p.name)}{p.late && <em className="newtag">new</em>}</span>
         {(p.streak || 0) >= 2 && <span className="fire" title={`${p.streak} correct in a row`}>🔥{p.streak}</span>}<b>{p.score}</b></li>
     ))}</ol></div>
   );
@@ -187,7 +190,7 @@ export function Podium({ s }) {
       <h2 className={win ? 't' + win.id : ''}>{win ? `${win.name} win!` : 'It\'s a tie!'}</h2>
       <Scoreboard s={s} big />
       <h3>Top players</h3>
-      <ol className="mvp">{ranked.slice(0, 3).map(([id, p], k) => <li key={id}><span className="medal">{['🥇', '🥈', '🥉'][k]}</span><Av name={p.name} team={p.team} size={32} /><b>{p.name}</b><span>{p.score} pts</span></li>)}</ol>
+      <ol className="mvp">{ranked.slice(0, 3).map(([id, p], k) => <li key={id}><span className="medal">{['🥇', '🥈', '🥉'][k]}</span><Av avatar={p.avatar} name={p.name} team={p.team} size={32} /><b>{p.name}</b><span>{p.score} pts</span></li>)}</ol>
       {streaker && (streaker[1].best || 0) >= 2 && <p className="award">🔥 Longest streak: <b>{streaker[1].name}</b>, {streaker[1].best} in a row</p>}
       {(s.plan || []).length > 0 && (
         <div className="rstats">{s.plan.map((r) => { const st = (s.roundStats || {})[r.id] || { correct: 0, answers: 0 }; const pct = st.answers ? Math.round((st.correct / st.answers) * 100) : 0;
@@ -318,4 +321,29 @@ export function emojiBurst(emojis, from) {
     el.style.animationDelay = Math.random() * 120 + 'ms';
     document.body.appendChild(el); setTimeout(() => el.remove(), 1700);
   }
+}
+
+/* ---------- sound + full screen controls ---------- */
+export function SoundToggle({ music }) {
+  const [st, setSt] = useState(audio.settings);
+  useEffect(() => audio.onChange((x) => setSt({ ...x })), []);
+  return (
+    <span className="sndbtns">
+      <button type="button" className="ib snd" aria-pressed={st.sfx} aria-label={st.sfx ? 'Mute sound effects' : 'Turn sound effects on'} title="Sound effects" onClick={() => audio.set({ sfx: !st.sfx })}>{st.sfx ? '🔊' : '🔇'}</button>
+      {music && <button type="button" className="ib snd" aria-pressed={st.music} aria-label={st.music ? 'Mute music' : 'Turn music on'} title="Music" onClick={() => audio.set({ music: !st.music })}>{st.music ? '🎵' : <s>🎵</s>}</button>}
+    </span>
+  );
+}
+export function FullscreenButton({ target, label = 'Full screen' }) {
+  const [fs, setFs] = useState(false);
+  useEffect(() => { const on = () => setFs(!!document.fullscreenElement); document.addEventListener('fullscreenchange', on); return () => document.removeEventListener('fullscreenchange', on); }, []);
+  const can = typeof document !== 'undefined' && document.fullscreenEnabled;
+  const toggle = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else { const el = target && target.current; if (el) { await el.requestFullscreen({ navigationUI: 'hide' }); try { await screen.orientation.lock('landscape'); } catch { /* phones that allow it */ } } }
+    } catch { /* not allowed */ }
+  };
+  if (!can) return null;
+  return <button type="button" className="b sm fsbtn" onClick={toggle} aria-pressed={fs}>{fs ? '🗗 Exit full screen' : '⛶ ' + label}</button>;
 }

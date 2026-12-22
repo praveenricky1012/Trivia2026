@@ -34,7 +34,21 @@ automatically. With the optional game server, the answers also stay hidden on th
 
 An original 2D platformer race (3 levels: Monday Morning, Deadline Rush, Rooftop Chai Break). Everyone races the
 same levels at once on their own device, sees the others as ghosts, and the live board ranks levels finished, then
-total time. Phones get on-screen buttons; laptops use the arrow keys / A D and Space.
+points. Phones get on-screen buttons; laptops use the arrow keys / A D and Space. The game fills its box, has a
+⛶ Full screen button, and draws sharply on HiDPI screens. Each racer's character wears their avatar with a name tag.
+
+## Avatars, sound and points
+
+- **Avatars:** when joining any game, players pick a preset face or upload a photo. The photo is cropped and shrunk on
+  their own device to 64×64 (about 2 KB) before it is shared with the room. It shows on their Office Dash character,
+  Ludo and Snakes tokens, and every leaderboard. Each device remembers the choice.
+- **Sound:** every sound and the Office Dash music are synthesized in the browser with the Web Audio API (original
+  chiptune, no audio files to break). Each game has its own pack: quiz ticks, correct/wrong buzzers and fanfares;
+  dice rolls, steps, captures, ladders and snakes; jumps, chai chimes, power-ups, level-up and finish fanfares.
+  🔊 turns effects on or off and 🎵 turns the music on or off; both are remembered on each device.
+- **Points:** Ludo: 10 for leaving base, 1 per square, 50 per capture, 100 per token home, 250 for the win.
+  Snakes & Ladders: 1 per square, ladders pay their climb, snakes cost half the drop (never below 0), 250 for the win.
+  Office Dash: 500 per level, speed bonus up to 1000, 10 per chai and 25 per bug fixed.
 
 ## Who can host
 

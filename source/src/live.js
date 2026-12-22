@@ -181,7 +181,7 @@ export class LiveRoom {
 
   // ---- player actions
   act(t, data = {}) { const m = { id: rid(), t, pid: this.pid, at: this.now(), gid: this.script && this.script.gid, ...data }; this.net.pub('a', m); this.onPlayerMsg(m, true); return m.id; }
-  join(name, team) { this.send('a', { t: 'join', pid: this.pid, name, team, at: this.now(), gid: this.script && this.script.gid }); }
+  join(name, team, avatar) { this.send('a', { t: 'join', pid: this.pid, name, team, avatar, at: this.now(), gid: this.script && this.script.gid }); }
   chooseTeam(team) { this.send('a', { t: 'team', pid: this.pid, team, at: this.now(), gid: this.script && this.script.gid }); }
   answer(qid, a, risk) {
     const m = { id: rid(), t: 'ans', pid: this.pid, qid, a, risk: !!risk, at: this.now(), gid: this.script && this.script.gid };

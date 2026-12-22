@@ -10,8 +10,10 @@ import { bankSync } from './serverbank.js';
 import {
   APP, DEFAULT_ROSTER, FUN_NAMES, ALL_DIFFS, store, myPid, first, teamOf, copyText, fx, confetti,
   Av, Scoreboard, Countdown, NextIn, Conn, Answered, RoundProgress, Leaderboard, RoundIntro, QMeta, QBody, Fact, Feed, Podium, DiffPicker,
-  FetchPanel, HostTools, QueueBox, WITTY, pickOne, Generating, AwayNote, emojiBurst, winnerOf,
+  FetchPanel, HostTools, QueueBox, WITTY, pickOne, Generating, AwayNote, emojiBurst, winnerOf, SoundToggle, FullscreenButton,
 } from './ui.jsx';
+import { AvatarPicker, savedAvatar } from './avatar.jsx';
+import { sfx } from './sfx.js';
 import { BoardView, anyReducer, ALL_PLAYER_TYPES, GAME_TYPES, DASH_TYPES, autoSkip, boardScript } from './games.jsx';
 import { DashView } from './dashview.jsx';
 import { DASH_LEVELS } from './boards.js';
@@ -39,20 +41,24 @@ function useRoomView(room, ms = 250) {
 function HostScreen({ ctl, room, s, link, status, demo, onClose, fresh, onBank }) {
   const [copied, setCopied] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
-  const cardRef = useRef(null);
+  const cardRef = useRef(null), hostRef = useRef(null);
   const q = s.q, r = s.reveal, clock = () => room.now();
+  useEffect(() => { if (q) sfx('trivia', 'question'); }, [q && q.i]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (r) sfx('trivia', r.correct.length ? 'correct' : 'wrong'); }, [!!r, q && q.i]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (s.phase === 'intro') sfx('trivia', 'round'); }, [s.phase === 'intro' && s.intro && s.intro.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const players = Object.entries(s.players);
   const waiting = players.filter(([, p]) => !p.team);
   const notJoined = s.roster.filter((rr) => !players.find(([, p]) => p.name.toLowerCase() === rr.name.toLowerCase()));
   const ready = players.filter(([, p]) => p.team && p.online).length >= 2 && s.queue && s.queue.total > 0;
   const copy = async () => { if (await copyText(link)) { setCopied(true); setTimeout(() => setCopied(false), 2000); } };
   useEffect(() => { if (r && r.correct.length && !demo) confetti(cardRef.current, 90); }, [r && q && q.i]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (s.phase === 'final') { ctl.reconcile(); const w = winnerOf(s); if (w) { confetti(null, 220); emojiBurst(['🏆', '🥳', '🎉', '👑'], null); } } }, [s.phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (s.phase === 'final') { ctl.reconcile(); sfx('trivia', 'win'); const w = winnerOf(s); if (w) { confetti(null, 220); emojiBurst(['🏆', '🥳', '🎉', '👑'], null); } } }, [s.phase]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="host">
+    <div className="host" ref={hostRef}>
       <div className="hbar">
         <div className="hid"><b className="htitle">{s.title}</b> <span className="pillcode">Room {s.room}</span> {demo ? <span className="conn">● Demo with bots</span> : <Conn st={status} />}{fresh && <span className="freshchip" data-testid="freshchip" title="Unplayed questions left in the bank">🧠 {fresh}</span>}</div>
         <div className="hctl">
+          <FullscreenButton target={hostRef} />
           {s.phase !== 'lobby' && s.phase !== 'final' && (confirmEnd ? <><button className="b sm red" onClick={() => { setConfirmEnd(false); ctl.end(); }}>End now</button><button className="b sm" onClick={() => setConfirmEnd(false)}>Keep playing</button></> : <button className="b sm" onClick={() => setConfirmEnd(true)}>End game</button>)}
         </div>
       </div>
@@ -78,7 +84,7 @@ function HostScreen({ ctl, room, s, link, status, demo, onClose, fresh, onBank }
                     <div key={t.id} className={'team t' + t.id}>
                       <h3><span>{t.name}</span> <span className="cnt">{mem.length}</span></h3>
                       {mem.length ? <ul>{mem.map(([id, p]) => (
-                        <li key={id}><Av name={p.name} team={t.id} online={p.online || p.placeholder} size={30} /><span className="pn">{p.name}{p.placeholder ? <em> (added, not joined yet)</em> : !p.online && <em> (offline)</em>}</span>
+                        <li key={id}><Av avatar={p.avatar} name={p.name} team={t.id} online={p.online || p.placeholder} size={30} /><span className="pn">{p.name}{p.placeholder ? <em> (added, not joined yet)</em> : !p.online && <em> (offline)</em>}</span>
                           <select className="mv" aria-label={`Move ${p.name} to another team`} value={t.id} onChange={(e) => ctl.move(id, e.target.value)}>{s.teams.map((tt) => <option key={tt.id} value={tt.id}>{tt.name}</option>)}</select>
                           <button className="ib" title="Remove from game" aria-label={`Remove ${p.name}`} onClick={() => ctl.kick(id)}>✕</button></li>
                       ))}</ul> : <p className="empty">Waiting for players…</p>}
@@ -88,7 +94,7 @@ function HostScreen({ ctl, room, s, link, status, demo, onClose, fresh, onBank }
               </div>
               {waiting.length > 0 && (
                 <div className="waiting"><h3>Waiting for a team</h3><ul>{waiting.map(([id, p]) => (
-                  <li key={id}><Av name={p.name} size={30} /><span className="pn">{p.name}</span>{s.teams.map((t) => <button key={t.id} className={'b sm tb' + t.id} onClick={() => ctl.move(id, t.id)}>{t.name}</button>)}</li>
+                  <li key={id}><Av avatar={p.avatar} name={p.name} size={30} /><span className="pn">{p.name}</span>{s.teams.map((t) => <button key={t.id} className={'b sm tb' + t.id} onClick={() => ctl.move(id, t.id)}>{t.name}</button>)}</li>
                 ))}</ul></div>
               )}
             </div>
@@ -162,6 +168,7 @@ function HostScreen({ ctl, room, s, link, status, demo, onClose, fresh, onBank }
 function PlayerScreen({ room, pid, status, demo, suggest }) {
   const s = useRoomView(room);
   const [name, setName] = useState(store.get('tm-name', '') || suggest || '');
+  const [avatar, setAvatar] = useState(savedAvatar);
   const [filter, setFilter] = useState('');
   const [team, setTeam] = useState(null);
   const [picked, setPicked] = useState(null); const [sentFor, setSentFor] = useState(-1);
@@ -173,13 +180,16 @@ function PlayerScreen({ room, pid, status, demo, suggest }) {
   const me = s && s.players && s.players[pid];
   const qi = s && s.q ? s.q.i : -1;
   const r = s && s.reveal;
-  useEffect(() => { setPicked(null); setRisk(false); }, [qi]);
+  useEffect(() => { setPicked(null); setRisk(false); if (qi >= 0) sfx('trivia', 'question'); }, [qi]);
+  const secsLeft = s && s.phase === 'question' && s.segEnd ? Math.ceil((s.segEnd - room.now()) / 1000) : null;
+  useEffect(() => { if (secsLeft != null && secsLeft <= 5 && secsLeft > 0) sfx('trivia', 'tick'); }, [secsLeft]);
+  useEffect(() => { if (s && s.phase === 'intro') sfx('trivia', 'round'); }, [s && s.phase === 'intro' && s.intro && s.intro.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!r || !me || !me.team) return undefined;
-    if (r.correct.includes(pid)) { confetti(cardRef.current, 150); emojiBurst(['🎉', '🔥', '⭐', '🙌'], cardRef.current); return undefined; }
-    setShake(true); const t = setTimeout(() => setShake(false), 650); return () => clearTimeout(t);
+    if (r.correct.includes(pid)) { sfx('trivia', 'correct'); confetti(cardRef.current, 150); emojiBurst(['🎉', '🔥', '⭐', '🙌'], cardRef.current); return undefined; }
+    sfx('trivia', 'wrong'); setShake(true); const t = setTimeout(() => setShake(false), 650); return () => clearTimeout(t);
   }, [r && qi]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (s && s.phase === 'final' && me && me.team) { const w = winnerOf(s); if (w && w.id === me.team) { confetti(null, 220); emojiBurst(['🏆', '🥳', '👑', '🎉'], null); } } }, [s && s.phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (s && s.phase === 'final' && me && me.team) { const w = winnerOf(s); if (w && w.id === me.team) { sfx('trivia', 'win'); confetti(null, 220); emojiBurst(['🏆', '🥳', '👑', '🎉'], null); } else sfx('trivia', 'lose'); } }, [s && s.phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!s) return <div className="pcard center"><p className="kick">Connecting…</p><h2>Finding the game 🔍</h2>{!demo && <Conn st={status} />}{waitLong && <p className="small">Still waiting. Check the room code, and make sure the organiser has opened the room.</p>}</div>;
   if (s.closed || s.phase === 'closed') return <div className="pcard center"><h2>The organiser closed this game 👋</h2><p className="small">Thanks for playing!</p></div>;
@@ -194,7 +204,7 @@ function PlayerScreen({ room, pid, status, demo, suggest }) {
     const entry = roster && roster.find((x) => x.name === name);
     const needTeam = s.teamMode === 'choose' && !(entry && entry.team) && !reserved;
     const counts = Object.fromEntries((s.teams || []).map((t) => [t.id, Object.values(s.players).filter((p) => p.team === t.id).length]));
-    const join = () => { store.set('tm-name', name); room.join(name, team); };
+    const join = () => { store.set('tm-name', name); sfx('ui', 'pop'); room.join(name, team, avatar); };
     const live = s.phase !== 'lobby' && s.phase !== 'final';
     return (
       <div className="pcard">
@@ -215,6 +225,7 @@ function PlayerScreen({ room, pid, status, demo, suggest }) {
         </>)}
         {name && reserved && <p className="small">The organiser added you to <b>{teamOf(s, reserved.team).name}</b>{reserved.score ? ` with ${reserved.score} points` : ''}.</p>}
         {name && !reserved && entry && entry.team && <p className="small">The organiser put you in <b>{teamOf(s, entry.team).name}</b>.</p>}
+        {name && <AvatarPicker value={avatar} onChange={setAvatar} name={name} />}
         <button className="b big go full" disabled={!name || (needTeam && !team)} onClick={join}>Join the game</button>
         {s.rejects && s.rejects[pid] && <p className="err">{s.rejects[pid]}</p>}
       </div>
@@ -237,7 +248,7 @@ function PlayerScreen({ room, pid, status, demo, suggest }) {
         <p className="small">{myTeam ? `Team: ${myTeam.name}.` : 'The organiser will put you in a team.'} Waiting for the organiser to start… ⏳</p>
         {s.teamMode === 'choose' && me.team && others.length > 0 && <div className="row"><span className="small">Switch team:</span>{others.map((t) => <button key={t.id} className={'b sm tb' + t.id} onClick={() => room.chooseTeam(t.id)}>{t.name}</button>)}</div>}
         <div className="pteams">{(s.teams || []).map((t) => (
-          <div key={t.id} className={'pteam t' + t.id}><h3>{t.name}</h3><div className="avs">{Object.entries(s.players).filter(([, p]) => p.team === t.id).map(([id, p]) => <span key={id} className="chip"><Av name={p.name} team={t.id} online={p.online} size={24} />{first(p.name)}</span>)}</div></div>
+          <div key={t.id} className={'pteam t' + t.id}><h3>{t.name}</h3><div className="avs">{Object.entries(s.players).filter(([, p]) => p.team === t.id).map(([id, p]) => <span key={id} className="chip"><Av avatar={p.avatar} name={p.name} team={t.id} online={p.online} size={24} />{first(p.name)}</span>)}</div></div>
         ))}</div>
         <Feed s={s} />
       </div>
@@ -251,7 +262,7 @@ function PlayerScreen({ room, pid, status, demo, suggest }) {
 
   const q = s.q; if (!q) return <div className="pcard center">{header}<h2>Get ready… ⏳</h2></div>;
   const iAnswered = !!s.answered[pid] || sentFor === q.i;
-  const submit = (val) => { if (iAnswered || !me.team) return; setSentFor(q.i); room.answer(q.qid, val, q.risk && risk); };
+  const submit = (val) => { if (iAnswered || !me.team) return; setSentFor(q.i); sfx('trivia', 'lock'); room.answer(q.qid, val, q.risk && risk); };
   const gotIt = r && r.correct.includes(pid), d = r && r.detail && r.detail[pid];
   const myPts = r && r.pts ? r.pts[pid] : null;
   return (
@@ -661,7 +672,7 @@ function App() {
     <>
       <header className="top">
         <button className="brand" onClick={home} aria-label={`${APP} home`}><span className="logo" aria-hidden="true">M&amp;C</span><span>M&amp;C <b>Trivia</b></span></button>
-        <span className="where">{route.v === 'host' ? 'Organiser' : route.v === 'join' ? 'Room ' + route.room : ''}</span>
+        <span className="where"><SoundToggle />{route.v === 'host' ? 'Organiser' : route.v === 'join' ? 'Room ' + route.room : ''}</span>
       </header>
       <main className={route.v === 'host' || route.v === 'join' ? 'wide' : ''}>
         {route.v === 'home' && <Landing go={go} />}
