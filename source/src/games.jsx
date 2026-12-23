@@ -3,11 +3,12 @@
 // and an idle player's turn is skipped automatically after a timeout.
 import React, { useState, useEffect, useRef } from 'react';
 import { compute } from './core.js';
-import { store, first, confetti, emojiBurst, pickOne, Conn, FullscreenButton } from './ui.jsx';
+import { store, first, confetti, emojiBurst, pickOne, Conn, FullscreenButton, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark } from './ui.jsx';
+import { CommsDock, useComms } from './commsui.jsx';
 import { AvatarPicker, AvatarFace, savedAvatar } from './avatar.jsx';
 import { sfx } from './sfx.js';
 import { cleanAvatar } from './boards.js';
-import { GAME_TYPES, LINES, LUDO_COLORS, SAFE, FINISH, abs, ludoMoves, ludo, SNAKES, LADDERS, snakes, autoSkip, dash, DASH_TYPES } from './boards.js';
+import { GAME_TYPES, LINES, LUDO_COLORS, SAFE, FINISH, abs, ludoMoves, ludo, SNAKES, LADDERS, snakes, autoSkip, dash, DASH_TYPES, devil, DEVIL_TYPES } from './boards.js';
 
 /* ================= shared UI ================= */
 function Dice({ value, rolling, onRoll, disabled, color }) {
@@ -137,9 +138,9 @@ function SnakesBoard({ S }) {
 
 /* ================= rooms ================= */
 // One reducer for any room: players join with just a code and the room's script says which game it is.
-export const anyReducer = (sc, log, now) => (sc.type === 'ludo' ? ludo(sc, log, now) : sc.type === 'snakes' ? snakes(sc, log, now) : sc.type === 'dash' ? dash(sc, log, now) : compute(sc, log, now));
-export const ALL_PLAYER_TYPES = ['join', 'team', 'ans', 'fin', ...GAME_TYPES];
-export { autoSkip, GAME_TYPES, DASH_TYPES };
+export const anyReducer = (sc, log, now) => (sc.type === 'ludo' ? ludo(sc, log, now) : sc.type === 'snakes' ? snakes(sc, log, now) : sc.type === 'dash' ? dash(sc, log, now) : sc.type === 'devil' ? devil(sc, log, now) : compute(sc, log, now));
+export const ALL_PLAYER_TYPES = ['join', 'team', 'ans', 'fin', 'ready', ...GAME_TYPES];
+export { autoSkip, GAME_TYPES, DASH_TYPES, DEVIL_TYPES };
 export const boardScript = (game, code, extra = {}) => ({ ...extra, type: game, gid: 'b' + Date.now().toString(36), v: 1, room: code, seed: [...crypto.getRandomValues(new Uint32Array(4))].map((x) => x.toString(36)).join(''), createdAt: Date.now() });
 function useTick(room, ms = 300) {
   const [, setV] = useState(0);
@@ -149,7 +150,7 @@ function useTick(room, ms = 300) {
 export function BoardView({ room, pid, host, status, link, onExit, onClose }) {
   useTick(room);
   const S = room.view(); const game = S && S.game;
-  const [copied, setCopied] = useState(false);
+  const comms = useComms(room.net, pid);
   const [name, setName] = useState(store.get('tm-name', '') || '');
   const [avatar, setAvatar] = useState(savedAvatar);
   const boardRef = useRef(null), roomRef = useRef(null);
@@ -171,6 +172,7 @@ export function BoardView({ room, pid, host, status, link, onExit, onClose }) {
     else if (ev.kind === 'snake') emojiBurst(['🐍', '😱', '💨'], boardRef.current);
   }, [lastN]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!S) return null;
+  if (!host && (S.kicked || []).includes(pid)) return <Removed onExit={onExit} />;
   const code = S.room, title = game === 'ludo' ? '🎲 Ludo' : '🐍 Snakes & Ladders';
   const joined = S.players.some((p) => p.pid === pid);
   const myTurn = S.current && S.current.pid === pid;
@@ -186,7 +188,7 @@ export function BoardView({ room, pid, host, status, link, onExit, onClose }) {
       <div className="hbar"><div className="hid"><b className="htitle">{title}</b> <span className="pillcode">Room {code}</span> <Conn st={status} />{host && <span className="hostpill">Organiser</span>}</div>
         <div className="hctl">
           <FullscreenButton target={roomRef} />
-          {host && <button className="b sm" onClick={async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* no clipboard */ } }}>{copied ? 'Link copied!' : 'Copy invite link'}</button>}
+          {host && <ManagePlayers players={S.players.map((p) => ({ pid: p.pid, name: p.name, avatar: p.avatar, online: room.online(p.pid) }))} kicked={S.kicked} kickedNames={S.kickedNames} onKick={(id) => room.hostEvent('kick', { target: id })} onAllow={(id) => room.hostEvent('unkick', { target: id })} />}
           {host && onClose ? <button className="b sm" onClick={onClose}>Close room</button> : <button className="b sm" onClick={onExit}>Leave</button>}
         </div></div>
       <div className="gamegrid">
@@ -197,7 +199,8 @@ export function BoardView({ room, pid, host, status, link, onExit, onClose }) {
           {S.phase === 'lobby' && (
             <div className="panel">
               <h3>Players ({S.players.length}/{max})</h3>
-              <ul className="gplayers">{S.players.map((p, k) => <li key={p.pid}><AvatarFace avatar={p.avatar} name={p.name} size={30} ring={game === 'ludo' ? LUDO_COLORS.find((c) => c.id === ['red', 'green', 'yellow', 'blue'][k]).hex : p.color} /><span className="pnm">{p.name}{p.pid === pid ? ' (you)' : ''}</span></li>)}{!S.players.length && <li className="small">Nobody yet…</li>}</ul>
+              <ul className="gplayers">{S.players.map((p, k) => <li key={p.pid}><AvatarFace avatar={p.avatar} name={p.name} size={30} ring={game === 'ludo' ? LUDO_COLORS.find((c) => c.id === ['red', 'green', 'yellow', 'blue'][k]).hex : p.color} /><span className="pnm">{p.name}{p.pid === pid ? ' (you)' : ''}</span><ReadyMark on={!!(S.ready || {})[p.pid]} />{host && <KickButton name={p.name} onKick={() => room.hostEvent('kick', { target: p.pid })} />}</li>)}{!S.players.length && <li className="small">Nobody yet…</li>}</ul>
+              {joined && <ReadyToggle on={!!(S.ready || {})[pid]} onChange={(v) => room.act('ready', { on: v })} />}
               {!joined && S.players.length < max && (<>
                 <form className="joinrow" onSubmit={(e) => { e.preventDefault(); if (name.trim()) join(); }}>
                   <input className="in" value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="Your name" aria-label="Your name" />
@@ -206,7 +209,7 @@ export function BoardView({ room, pid, host, status, link, onExit, onClose }) {
                 {name.trim() && <AvatarPicker value={avatar} onChange={setAvatar} name={name} />}
               </>)}
               {host ? (<>
-                <p className="small">Players open the game and type room code <b className="code">{code}</b>, or use the invite link.</p>
+                <InviteBox link={link} code={code} />
                 <button className="b big go full" disabled={S.players.length < 2} onClick={() => room.hostEvent('start')}>Start the game ▶</button>
                 {S.players.length < 2 && <p className="small">Needs at least 2 players.</p>}
               </>) : <p className="small">{joined ? 'You\'re in! 🎉 Waiting for the organiser to start…' : 'Enter your name to join.'}</p>}
@@ -215,7 +218,7 @@ export function BoardView({ room, pid, host, status, link, onExit, onClose }) {
           {S.phase !== 'lobby' && (
             <div className="panel turnpanel">
               {winner ? <h3 className="winline">🏆 {winner.name} wins! {pickOne(LINES.win, S.gid)}</h3> : (
-                <h3>{myTurn ? <>Your turn! {S.phase === 'move' ? 'Tap a glowing token' : 'Roll the dice'} 👇</> : <>{first(S.current.name)}'s turn…</>}</h3>
+                <h3>{myTurn ? <>Your turn! {S.phase === 'move' ? 'Tap a glowing token' : 'Roll the dice'} 👇</> : <>{S.current ? `${first(S.current.name)}'s turn…` : 'Game over'}</>}</h3>
               )}
               {!winner && <div className="dicerow"><Dice value={S.last ? S.last.roll : null} rolling={rolling ? S.last.at : 0} color={color} disabled={!myTurn || S.phase !== 'roll'} onRoll={() => room.act('roll')} />
                 <div><p className="small">{S.last ? `${first((S.players.find((p) => p.pid === S.last.pid) || {}).name || '')} rolled ${S.last.roll}` : 'No rolls yet'}</p>{left != null && <p className={'turnclock' + (left <= 8 ? ' hurry' : '')}>⏱️ {left}s left</p>}</div></div>}
@@ -227,6 +230,10 @@ export function BoardView({ room, pid, host, status, link, onExit, onClose }) {
           <ul className="feed gfeed">{S.events.map((e, i) => <li key={e.at + '-' + i} className={'k-' + (e.kind || '')}>{e.text}</li>)}</ul>
         </div>
       </div>
+      {comms && (host || joined) && <CommsDock comms={comms} me={host && !joined ? { name: 'Organiser', host: true } : { name: me.name, avatar: me.avatar, host }} people={S.players} kicked={S.kicked || []} />}
     </div>
   );
+}
+export function Removed({ onExit }) {
+  return <div className="pcard center removed"><p className="big">🚪</p><h2>You were removed by the host</h2><p className="small">You can't rejoin this room unless the organiser lets you back in.</p>{onExit && <button className="b" onClick={onExit}>Back to start</button>}</div>;
 }

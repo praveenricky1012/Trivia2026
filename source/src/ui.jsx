@@ -1,10 +1,11 @@
 // Shared screen pieces for M&C Trivia.
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { DIFFS, RISK_LOSS, getBank, online } from './questions.js';
 import { FETCH_ROUNDS, fetchNewQuestions } from './online.js';
 import { TEAM_IDS } from './core.js';
 import { AvatarFace } from './avatar.jsx';
-import { audio } from './sfx.js';
+import { audio, sfx } from './sfx.js';
+import qrcode from 'qrcode-generator';
 
 export const APP = 'M&C Trivia';
 export const DEFAULT_ROSTER = ['Anjum Banu', 'Bharat Kumar', 'Bharath Selvarajan', 'Indira Chivukula', 'Kondapalakala Praveen', 'Mahesh Venkatayya Jala',
@@ -347,3 +348,62 @@ export function FullscreenButton({ target, label = 'Full screen' }) {
   if (!can) return null;
   return <button type="button" className="b sm fsbtn" onClick={toggle} aria-pressed={fs}>{fs ? '🗗 Exit full screen' : '⛶ ' + label}</button>;
 }
+
+/* ---------- organiser moderation, invites and ready checks (shared by every game) ---------- */
+// Remove-player button with a one-click confirmation dialog
+export function KickButton({ name, onKick, label }) {
+  const [ask, setAsk] = useState(false);
+  return (<>
+    <button type="button" className={label ? 'b sm red' : 'ib kickbtn'} title={`Remove ${name}`} aria-label={`Remove ${name}`} onClick={() => setAsk(true)}>{label || '✕'}</button>
+    {ask && (
+      <div className="modalback" role="presentation" onClick={() => setAsk(false)}>
+        <div className="modal" role="dialog" aria-modal="true" aria-label={`Remove ${name}?`} onClick={(e) => e.stopPropagation()}>
+          <h3>Remove {name}?</h3>
+          <p className="small">They leave the game and the voice chat right away, and can't rejoin this room unless you allow them back. Everyone else keeps playing.</p>
+          <div className="row"><button type="button" className="b" onClick={() => setAsk(false)} autoFocus>Cancel</button><button type="button" className="b red" onClick={() => { setAsk(false); onKick(); }}>Remove</button></div>
+        </div>
+      </div>
+    )}
+  </>);
+}
+// "Players" panel for the organiser during any game: remove anyone, or let a removed player back in
+export function ManagePlayers({ players, kicked = [], kickedNames = {}, onKick, onAllow }) {
+  const [open, setOpen] = useState(false);
+  const removed = kicked.filter((id) => kickedNames[id]);
+  return (<>
+    <button type="button" className="b sm" onClick={() => setOpen(true)} aria-haspopup="dialog">👥 Players ({players.length})</button>
+    {open && (
+      <div className="modalback" role="presentation" onClick={() => setOpen(false)}>
+        <div className="modal wide" role="dialog" aria-modal="true" aria-label="Players in this room" onClick={(e) => e.stopPropagation()}>
+          <header className="mhead"><h3>Players in this room</h3><button type="button" className="ib" onClick={() => setOpen(false)} aria-label="Close">✕</button></header>
+          {players.length ? <ul className="mlist">{players.map((p) => (
+            <li key={p.pid}><Av avatar={p.avatar} name={p.name} online={p.online !== false} size={32} /><span className="pn">{p.name}{p.extra ? <small> · {p.extra}</small> : null}</span><KickButton name={p.name} onKick={() => onKick(p.pid)} label="Remove" /></li>
+          ))}</ul> : <p className="small">Nobody has joined yet.</p>}
+          {removed.length > 0 && (<><h4>Removed</h4><ul className="mlist">{removed.map((id) => <li key={id}><span className="pn">{String(kickedNames[id]).replace(/(^|\s)\S/g, (c) => c.toUpperCase())}</span><button type="button" className="b sm" onClick={() => onAllow(id)}>Allow back</button></li>)}</ul></>)}
+        </div>
+      </div>
+    )}
+  </>);
+}
+// invite: copy link + QR code to scan with a phone camera
+export function InviteBox({ link, code }) {
+  const [copied, setCopied] = useState(false);
+  const svg = useMemo(() => { try { const q = qrcode(0, 'M'); q.addData(link); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch { return ''; } }, [link]);
+  const copy = async () => { if (await copyText(link)) { setCopied(true); setTimeout(() => setCopied(false), 2000); } };
+  const share = async () => { try { await navigator.share({ title: 'Join my game', text: `Room ${code}`, url: link }); } catch { copy(); } };
+  return (
+    <div className="invite">
+      {svg && <div className="qr" role="img" aria-label={`QR code to join room ${code}`} dangerouslySetInnerHTML={{ __html: svg }} />}
+      <div className="invx">
+        <p className="kick">Invite players</p>
+        <p className="code big">{code}</p>
+        <div className="row"><button type="button" className="b" onClick={copy}>{copied ? 'Copied!' : 'Copy link'}</button>{typeof navigator !== 'undefined' && navigator.share && <button type="button" className="b" onClick={share}>Share…</button>}</div>
+        <p className="small">Scan the code with a phone camera, or open the link and enter the room code.</p>
+      </div>
+    </div>
+  );
+}
+export function ReadyToggle({ on, onChange }) {
+  return <button type="button" className={'b readybtn' + (on ? ' on' : '')} aria-pressed={on} onClick={() => { sfx('ui', on ? 'click' : 'pop'); onChange(!on); }}>{on ? '✅ I\u2019m ready' : 'Tap when you\u2019re ready'}</button>;
+}
+export const ReadyMark = ({ on }) => (on ? <span className="readymark" title="Ready">✅</span> : <span className="readymark wait" title="Not ready yet">⏳</span>);

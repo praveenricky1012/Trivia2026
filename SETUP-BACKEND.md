@@ -52,3 +52,34 @@ to the page address.
 1. Site: in `source/`, run `node organiser-key.mjs NEWPASSWORD`, then `npm run build`, and commit. This re-locks the
    organiser key with the new password (rooms are certified with that key, so only the organiser can create them).
 2. Game server (if you use one): update the `ORGANISER_PASSWORD` secret and run the deploy workflow again.
+
+## Voice chat: optional TURN server
+
+Voice chat needs no server of its own. Devices find each other through the room (the free relays or the game
+server above) and then talk directly, using Google's and Cloudflare's free public STUN servers. Most home, mobile
+and office networks work like this.
+
+If people on one network show in voice but can't hear each other (often strict corporate Wi-Fi), add a TURN relay
+in `config.js`. Use any provider (Cloudflare Calls TURN, Twilio, Metered) or your own coturn server:
+
+```js
+window.MCT_CONFIG = {
+  server: null,
+  turn: [{ urls: ['turn:turn.example.com:3478', 'turns:turn.example.com:5349'], username: 'USER', credential: 'PASS' }],
+};
+```
+
+`config.js` is public, so anyone who opens the site can read these details. Use a TURN account with a usage cap or
+short-lived credentials, never a password you use anywhere else.
+
+## Deployment and testing checklist
+
+1. Push to `main`; GitHub Pages serves `index.html`, `quiz_bank.js` and `config.js` within a minute or two.
+2. Open the site on a laptop, log in as organiser, host a room, and scan the QR code with two phones.
+3. On each phone press 🎙️ Join voice and allow the microphone: everyone should appear in the voice bar with a ping,
+   and the speaker should glow. Try mute, push-to-talk and deafen.
+4. Send a chat message and a reaction; check they appear on the other screens.
+5. Tap I'm ready on the phones; the organiser sees the ✓ marks.
+6. Start the game, then remove one player from 👥 Players: they see the removed screen, drop out of voice, and the
+   game carries on. Reload their phone to confirm they can't rejoin; press Allow back to let them in again.
+7. If someone can't hear others on office Wi-Fi, add a TURN server (above) and test again.

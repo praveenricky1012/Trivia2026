@@ -9,7 +9,33 @@ export function cleanAvatar(a) {
 const first = (n) => (String(n).length <= 14 ? String(n) : String(n).split(/\s+/)[0]);   // short names stay whole
 const pickOne = (arr, seed) => arr[Math.abs([...String(seed)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) % arr.length];
 export const TURN_MS = 30000;
-export const GAME_TYPES = ['join', 'leave', 'roll', 'move', 'skip', 'emote'];   // 'start' is organiser-only (signed)
+// Organiser moderation, shared by every game: 'kick' removes a player (they can't rejoin) and 'unkick' lets them back in.
+const kickedOf = (S) => (S.kicked ||= []);
+const norm = (n) => String(n || '').trim().toLowerCase();
+// a removed player can't come back, on a new device or under the same name, until the organiser allows it
+export const isBlocked = (S, e) => kickedOf(S).includes(e.pid) || Object.values(S.kickedNames || {}).includes(norm(e.name));
+function moderate(S, e, onKick) {
+  if (!e.byHost || (e.t !== 'kick' && e.t !== 'unkick') || typeof e.target !== 'string') return false;
+  const k = kickedOf(S);
+  S.kickedNames ||= {};
+  if (e.t === 'unkick') { S.kicked = k.filter((x) => x !== e.target); delete S.kickedNames[e.target]; return true; }
+  if (!k.includes(e.target)) k.push(e.target);
+  const i = S.players.findIndex((p) => p.pid === e.target);
+  if (i >= 0) S.kickedNames[e.target] = norm(S.players[i].name);
+  if (i >= 0) { const p = S.players[i]; S.players.splice(i, 1); onKick(p, i); S.events.unshift({ at: e.at, text: `${p.name} was removed by the organiser`, kind: 'kick' }); }
+  return true;
+}
+// turn games: keep the turn on the right player after someone leaves; a lone survivor wins
+function afterTurnKick(S, i, at, resetTurn) {
+  if (S.phase === 'lobby' || S.phase === 'over') return;
+  if (!S.players.length) { S.phase = 'over'; S.deadline = null; return; }
+  if (S.players.length === 1) { const w = S.players[0]; S.phase = 'over'; S.winner = w.pid; S.deadline = null; S.points[w.pid] = (S.points[w.pid] || 0) + 250; S.events.unshift({ at, text: `${w.name} wins: last player standing! 🏆`, kind: 'win' }); return; }
+  const turnIdx = S.turn % (S.players.length + 1);
+  if (i < turnIdx) S.turn = turnIdx - 1;
+  else if (i === turnIdx) { S.turn = turnIdx % S.players.length; resetTurn(); S.deadline = at + TURN_MS; }
+  else S.turn = turnIdx;
+}
+export const GAME_TYPES = ['join', 'leave', 'roll', 'move', 'skip', 'emote', 'ready'];   // 'start' is organiser-only (signed)
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h; }
 const die = (seed, n) => 1 + (hash(seed + ':' + n) % 6);
 const sorted = (log, gid) => log.filter((e) => e.gid === gid).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
@@ -42,15 +68,18 @@ export function ludoMoves(st, color, roll) {
   }).filter((k) => k != null);
 }
 export function ludo(script, logIn, now) {
-  const S = { game: 'ludo', points: {}, gid: script.gid, room: script.room, players: [], seats: {}, phase: 'lobby', turn: 0, roll: null, rolls: 0, sixes: 0, tokens: {}, events: [], winner: null, deadline: null, now, last: null, createdAt: script.createdAt };
+  const S = { game: 'ludo', points: {}, kicked: [], ready: {}, gid: script.gid, room: script.room, players: [], seats: {}, phase: 'lobby', turn: 0, roll: null, rolls: 0, sixes: 0, tokens: {}, events: [], winner: null, deadline: null, now, last: null, createdAt: script.createdAt };
   const log = sorted(logIn, script.gid);
   const say = (at, text, kind) => { S.events.unshift({ at, text, kind }); if (S.events.length > 10) S.events.pop(); };
   const cur = () => S.players[S.turn % S.players.length];
   const nextTurn = (at, extra) => { if (!extra) S.turn = (S.turn + 1) % S.players.length; S.roll = null; S.phase = 'roll'; S.deadline = at + TURN_MS; if (!extra) S.sixes = 0; };
   for (const e of log) {
     if (e.at > now) break;
+    if (moderate(S, e, (p, i) => { if (p.color) { delete S.tokens[p.color]; delete S.seats[p.color]; } afterTurnKick(S, i, e.at, () => { S.roll = null; S.phase = 'roll'; S.sixes = 0; }); })) continue;
+    if (e.t === 'join' && isBlocked(S, e)) continue;
     if (e.t === 'join' && S.phase === 'lobby' && !S.players.find((p) => p.pid === e.pid) && S.players.length < 4) { S.players.push({ pid: e.pid, name: String(e.name || 'Player').slice(0, 24), avatar: cleanAvatar(e.avatar) }); S.points[e.pid] = 0; say(e.at, `${e.name} joined 👋`); continue; }
     if (e.t === 'leave' && S.phase === 'lobby') { S.players = S.players.filter((p) => p.pid !== e.pid); continue; }
+    if (e.t === 'ready' && S.phase === 'lobby') { if (S.players.find((p) => p.pid === e.pid)) (S.ready ||= {})[e.pid] = !!e.on; continue; }
     if (e.t === 'emote') { const p = S.players.find((x) => x.pid === e.pid); if (p) say(e.at, `${first(p.name)}: ${String(e.emoji).slice(0, 4)}`, 'emote'); continue; }
     if (e.t === 'start' && S.phase === 'lobby' && S.players.length >= 2 && e.byHost) {
       const seats = seatOrder(S.players.length); S.players.forEach((p, k) => { p.color = seats[k]; S.seats[seats[k]] = p.pid; S.tokens[seats[k]] = [-1, -1, -1, -1]; });
@@ -95,14 +124,17 @@ export const SNAKES = { 16: 6, 47: 26, 49: 11, 56: 53, 62: 19, 64: 60, 87: 24, 9
 export const LADDERS = { 1: 38, 4: 14, 9: 31, 21: 42, 28: 84, 36: 44, 51: 67, 71: 91, 80: 100 };
 const SNAKE_COLORS = ['#ff5c6c', '#3ab0ff', '#34d399', '#ffc83d', '#b69cff', '#ff8a5b'];
 export function snakes(script, logIn, now) {
-  const S = { game: 'snakes', points: {}, gid: script.gid, room: script.room, players: [], phase: 'lobby', turn: 0, rolls: 0, pos: {}, events: [], winner: null, deadline: null, now, last: null, createdAt: script.createdAt };
+  const S = { game: 'snakes', points: {}, kicked: [], ready: {}, gid: script.gid, room: script.room, players: [], phase: 'lobby', turn: 0, rolls: 0, pos: {}, events: [], winner: null, deadline: null, now, last: null, createdAt: script.createdAt };
   const log = sorted(logIn, script.gid);
   const say = (at, text, kind) => { S.events.unshift({ at, text, kind }); if (S.events.length > 10) S.events.pop(); };
   const cur = () => S.players[S.turn % S.players.length];
   for (const e of log) {
     if (e.at > now) break;
+    if (moderate(S, e, (p, i) => { delete S.pos[p.pid]; afterTurnKick(S, i, e.at, () => {}); })) continue;
+    if (e.t === 'join' && isBlocked(S, e)) continue;
     if (e.t === 'join' && S.phase === 'lobby' && !S.players.find((p) => p.pid === e.pid) && S.players.length < 6) { S.players.push({ pid: e.pid, name: String(e.name || 'Player').slice(0, 24), color: SNAKE_COLORS[S.players.length], avatar: cleanAvatar(e.avatar) }); S.points[e.pid] = 0; say(e.at, `${e.name} joined 👋`); continue; }
     if (e.t === 'leave' && S.phase === 'lobby') { S.players = S.players.filter((p) => p.pid !== e.pid); S.players.forEach((p, k) => { p.color = SNAKE_COLORS[k]; }); continue; }
+    if (e.t === 'ready' && S.phase === 'lobby') { if (S.players.find((p) => p.pid === e.pid)) (S.ready ||= {})[e.pid] = !!e.on; continue; }
     if (e.t === 'emote') { const p = S.players.find((x) => x.pid === e.pid); if (p) say(e.at, `${first(p.name)}: ${String(e.emoji).slice(0, 4)}`, 'emote'); continue; }
     if (e.t === 'start' && S.phase === 'lobby' && S.players.length >= 2 && e.byHost) { S.players.forEach((p) => { S.pos[p.pid] = 0; }); S.phase = 'roll'; S.deadline = e.at + TURN_MS; say(e.at, 'Game on! First to 100 wins 🏁'); continue; }
     if (S.phase !== 'roll') continue;
@@ -132,7 +164,7 @@ export const autoSkip = (S, room) => (S.deadline && (S.phase === 'roll' || S.pha
 /* ================= Office Dash: live platformer race ================= */
 // Each player runs the levels on their own device; this only keeps the race: who joined, when it started,
 // who finished which level in what time. Ranking: most levels finished, then lowest total time.
-export const DASH_TYPES = ['join', 'leave', 'fin', 'emote'];
+export const DASH_TYPES = ['join', 'leave', 'fin', 'emote', 'ready'];
 export const DASH_LEVELS = [
   { id: 0, name: 'Monday Morning', icon: '☕' },
   { id: 1, name: 'Deadline Rush', icon: '⏰' },
@@ -146,37 +178,61 @@ const DASH_LINES = {
 };
 // Office Dash points per level: 500 for finishing + speed bonus (up to 1000) + 10 per chai + 25 per bug fixed
 export const dashPoints = (ms, coins, stomps) => 500 + Math.max(0, Math.round(1000 - ms / 100)) + coins * 10 + stomps * 25;
-export function dash(script, logIn, now) {
-  const S = { game: 'dash', gid: script.gid, room: script.room, players: [], phase: 'lobby', levels: script.levels || [0, 1, 2], limitMs: (script.limitMin || 6) * 60000,
-    startAt: null, endAt: null, results: {}, events: [], rank: [], now, createdAt: script.createdAt, deadline: null };
-  const log = sorted(logIn, script.gid);
-  const say = (at, text, kind) => { S.events.unshift({ at, text, kind }); if (S.events.length > 12) S.events.pop(); };
-  for (const e of log) {
-    if (e.at > now) break;
-    if (e.t === 'join' && !S.startAt && !S.players.find((p) => p.pid === e.pid) && S.players.length < 16) { S.players.push({ pid: e.pid, name: String(e.name || 'Player').slice(0, 24), color: DASH_COLORS[S.players.length], avatar: cleanAvatar(e.avatar) }); S.results[e.pid] = { done: [], total: 0, coins: 0, points: 0, finishedAt: null }; say(e.at, `${e.name} joined 👋`); continue; }
-    if (e.t === 'leave' && !S.startAt) { S.players = S.players.filter((p) => p.pid !== e.pid); S.players.forEach((p, k) => { p.color = DASH_COLORS[k]; }); continue; }
-    if (e.t === 'emote') { const p = S.players.find((x) => x.pid === e.pid); if (p) say(e.at, `${first(p.name)}: ${String(e.emoji).slice(0, 4)}`, 'emote'); continue; }
-    if (e.t === 'start' && e.byHost && !S.startAt && S.players.length >= 1) { S.startAt = e.at + DASH_COUNTDOWN; S.endAt = S.startAt + S.limitMs; say(e.at, 'Ready… set… DASH! 🏃💨'); continue; }
-    if (e.t === 'end' && e.byHost && S.startAt && (!S.endAt || e.at < S.endAt)) { S.endAt = e.at; say(e.at, 'The organiser ended the race 🏁'); continue; }
-    if (e.t === 'fin' && S.startAt && e.at >= S.startAt && e.at <= S.endAt + 2000) {
-      const r = S.results[e.pid], p = S.players.find((x) => x.pid === e.pid); if (!r || !p) continue;
-      if (Number(e.level) !== r.done.length || r.done.length >= S.levels.length) continue;
-      const ms = Math.max(3000, Math.min(S.limitMs, Math.round(Number(e.ms) || 0)));
-      const coins = Math.max(0, Math.min(999, Number(e.coins) || 0)), stomps = Math.max(0, Math.min(99, Number(e.stomps) || 0));
-      const pts = dashPoints(ms, coins, stomps);
-      r.done.push({ level: S.levels[r.done.length], ms, coins, stomps, pts }); r.total += ms; r.coins += coins; r.points += pts;
-      const lv = DASH_LEVELS[S.levels[r.done.length - 1]] || DASH_LEVELS[0];
-      if (r.done.length === S.levels.length) { r.finishedAt = e.at; say(e.at, `${first(p.name)} ${pickOne(DASH_LINES.done, e.id)}`, 'win'); }
-      else say(e.at, `${first(p.name)} ${pickOne(DASH_LINES.level, e.id)} ${lv.name} in ${(ms / 1000).toFixed(1)}s ${lv.icon}`, 'level');
+// A live race over levels, shared by Office Dash and Devil's Door: each player runs the levels on their own device;
+// this keeps who joined, when it started, and who finished which level, how fast and with how many deaths.
+function makeRace({ game, defs, defaultLevels, points, lines, startLine, rank }) {
+  return function race(script, logIn, now) {
+    const S = { game, gid: script.gid, room: script.room, players: [], phase: 'lobby', levels: script.levels || defaultLevels, limitMs: (script.limitMin || 6) * 60000,
+      startAt: null, endAt: null, results: {}, events: [], rank: [], now, createdAt: script.createdAt, deadline: null, kicked: [], ready: {} };
+    const log = sorted(logIn, script.gid);
+    const say = (at, text, kind) => { S.events.unshift({ at, text, kind }); if (S.events.length > 12) S.events.pop(); };
+    for (const e of log) {
+      if (e.at > now) break;
+      if (moderate(S, e, (p) => { delete S.results[p.pid]; delete S.ready[p.pid]; })) continue;
+      if (e.t === 'join' && isBlocked(S, e)) continue;
+      if (e.t === 'join' && !S.startAt && !S.players.find((p) => p.pid === e.pid) && S.players.length < 16) { S.players.push({ pid: e.pid, name: String(e.name || 'Player').slice(0, 24), color: DASH_COLORS[S.players.length], avatar: cleanAvatar(e.avatar) }); S.results[e.pid] = { done: [], total: 0, coins: 0, points: 0, deaths: 0, finishedAt: null }; say(e.at, `${e.name} joined 👋`); continue; }
+      if (e.t === 'leave' && !S.startAt) { S.players = S.players.filter((p) => p.pid !== e.pid); S.players.forEach((p, k) => { p.color = DASH_COLORS[k]; }); continue; }
+      if (e.t === 'ready' && !S.startAt) { if (S.players.find((p) => p.pid === e.pid)) S.ready[e.pid] = !!e.on; continue; }
+      if (e.t === 'emote') { const p = S.players.find((x) => x.pid === e.pid); if (p) say(e.at, `${first(p.name)}: ${String(e.emoji).slice(0, 4)}`, 'emote'); continue; }
+      if (e.t === 'start' && e.byHost && !S.startAt && S.players.length >= 1) { S.startAt = e.at + DASH_COUNTDOWN; S.endAt = S.startAt + S.limitMs; say(e.at, startLine); continue; }
+      if (e.t === 'end' && e.byHost && S.startAt && (!S.endAt || e.at < S.endAt)) { S.endAt = e.at; say(e.at, 'The organiser ended the race 🏁'); continue; }
+      if (e.t === 'fin' && S.startAt && e.at >= S.startAt && e.at <= S.endAt + 2000) {
+        const r = S.results[e.pid], p = S.players.find((x) => x.pid === e.pid); if (!r || !p) continue;
+        if (Number(e.level) !== r.done.length || r.done.length >= S.levels.length) continue;
+        const ms = Math.max(2000, Math.min(S.limitMs, Math.round(Number(e.ms) || 0)));
+        const coins = Math.max(0, Math.min(999, Number(e.coins) || 0)), stomps = Math.max(0, Math.min(99, Number(e.stomps) || 0)), deaths = Math.max(0, Math.min(999, Number(e.deaths) || 0));
+        const pts = points(ms, coins, stomps, deaths);
+        r.done.push({ level: S.levels[r.done.length], ms, coins, stomps, deaths, pts }); r.total += ms; r.coins += coins; r.points += pts; r.deaths += deaths;
+        const lv = defs[S.levels[r.done.length - 1]] || defs[0];
+        if (r.done.length === S.levels.length) { r.finishedAt = e.at; say(e.at, `${first(p.name)} ${pickOne(lines.done, e.id)}`, 'win'); }
+        else say(e.at, `${first(p.name)} ${pickOne(lines.level, e.id)} ${lv.name} in ${(ms / 1000).toFixed(1)}s${deaths ? ` (${deaths} 💀)` : ''} ${lv.icon}`, 'level');
+      }
     }
-  }
-  const allDone = S.players.length > 0 && S.players.every((p) => S.results[p.pid].done.length === S.levels.length);
-  if (!S.startAt) S.phase = 'lobby';
-  else if (now < S.startAt) S.phase = 'countdown';
-  else if (now >= S.endAt || allDone) S.phase = 'over';
-  else S.phase = 'racing';
-  S.deadline = S.phase === 'racing' ? S.endAt : null;
-  S.rank = S.players.slice().sort((a, b) => { const ra = S.results[a.pid], rb = S.results[b.pid]; return rb.done.length - ra.done.length || rb.points - ra.points || ra.total - rb.total; });
-  S.winner = S.phase === 'over' && S.rank.length && S.results[S.rank[0].pid].done.length ? S.rank[0].pid : null;
-  return S;
+    const allDone = S.players.length > 0 && S.players.every((p) => S.results[p.pid].done.length === S.levels.length);
+    if (!S.startAt) S.phase = 'lobby';
+    else if (now < S.startAt) S.phase = 'countdown';
+    else if (now >= S.endAt || allDone || !S.players.length) S.phase = 'over';
+    else S.phase = 'racing';
+    S.deadline = S.phase === 'racing' ? S.endAt : null;
+    S.rank = S.players.slice().sort((a, b) => rank(S.results[a.pid], S.results[b.pid]));
+    S.winner = S.phase === 'over' && S.rank.length && S.results[S.rank[0].pid].done.length ? S.rank[0].pid : null;
+    return S;
+  };
 }
+export const dash = makeRace({ game: 'dash', defs: DASH_LEVELS, defaultLevels: [0, 1, 2], points: (ms, coins, stomps) => dashPoints(ms, coins, stomps), lines: DASH_LINES, startLine: 'Ready… set… DASH! 🏃💨',
+  rank: (ra, rb) => rb.done.length - ra.done.length || rb.points - ra.points || ra.total - rb.total });
+
+/* ================= Devil's Door: troll platformer race (15 levels) ================= */
+export const DEVIL_TYPES = ['join', 'leave', 'fin', 'emote', 'ready'];
+export const DEVIL_LEVELS = [
+  { id: 0, name: 'Floor Is Lying', icon: '🕳️' }, { id: 1, name: 'Surprise Spikes', icon: '📌' }, { id: 2, name: 'Wall Ambush', icon: '🧱' },
+  { id: 3, name: 'Greedy Coin', icon: '🪙' }, { id: 4, name: 'Backwards Day', icon: '🔄' }, { id: 5, name: 'Trust Issues', icon: '👻' },
+  { id: 6, name: 'Shy Door', icon: '🚪' }, { id: 7, name: 'Boing Boing Ouch', icon: '🦘' }, { id: 8, name: 'Upside Down', icon: '🙃' },
+  { id: 9, name: 'Vanishing Act', icon: '🫥' }, { id: 10, name: 'Saw You Coming', icon: '🪚' }, { id: 11, name: 'Slippery Slope', icon: '🧊' },
+  { id: 12, name: 'Rule Change', icon: '📜' }, { id: 13, name: 'Portal Panic', icon: '🌀' }, { id: 14, name: 'The Real Door', icon: '😈' },
+];
+// points per level: 300 for clearing + speed bonus (up to 300) - 15 per death, never below 100
+export const devilPoints = (ms, deaths) => Math.max(100, 300 + Math.max(0, Math.round(300 - ms / 100)) - deaths * 15);
+const DEVIL_LINES = { level: ['escaped', 'outsmarted', 'survived', 'trolled back'], done: ['found the REAL door! 😈🚪', 'beat all 15 traps! 🏆', 'out-deviled the devil! 🔥'] };
+export const devil = makeRace({ game: 'devil', defs: DEVIL_LEVELS, defaultLevels: DEVIL_LEVELS.map((l) => l.id), points: (ms, c, s, deaths) => devilPoints(ms, deaths), lines: DEVIL_LINES, startLine: 'The doors are open… good luck 😈',
+  rank: (ra, rb) => rb.done.length - ra.done.length || rb.points - ra.points || ra.deaths - rb.deaths || ra.total - rb.total });

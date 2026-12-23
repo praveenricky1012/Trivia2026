@@ -32,7 +32,7 @@ async function verifyStr(pubJwk, str, sig) {
   const ck = sig + str.length; if (verifyCache.has(ck)) return verifyCache.get(ck);
   try { const k = await subtle().importKey('jwk', pubJwk, ALG, false, ['verify']); const ok = await subtle().verify(SIG, k, unb64(sig), new TextEncoder().encode(str)); verifyCache.set(ck, ok); return ok; } catch { return false; }
 }
-const HOST_EVENTS = new Set(['start', 'end', 'adv', 'add', 'addTeam', 'move', 'kick', 'shuffleTeams', 'shuffleQs']);
+const HOST_EVENTS = new Set(['start', 'end', 'adv', 'add', 'addTeam', 'move', 'kick', 'unkick', 'shuffleTeams', 'shuffleQs']);
 
 export class LiveRoom {
   // role: 'host' | 'player'; keys: { priv, pub } for the host
@@ -41,7 +41,7 @@ export class LiveRoom {
   // requireCert: only accept rooms whose script carries a valid organiser certificate (off for the local demo)
   constructor({ net, room, pid, role, keys, mode, reducer, playerTypes, autoAct, cert, requireCert = true }) {
     this.cert = cert || null; this.requireCert = requireCert;
-    this.reducer = reducer || compute; this.playerTypes = new Set(playerTypes || ['join', 'team', 'ans']); this.autoAct = autoAct || null;
+    this.reducer = reducer || compute; this.playerTypes = new Set(playerTypes || ['join', 'team', 'ans', 'ready']); this.autoAct = autoAct || null;
     this.net = net; this.room = room; this.pid = pid; this.role = role; this.keys = keys || null; this.mode = mode || 'relay';
     this.script = null; this.scriptRaw = null; this.scriptV = -1; this.events = new Map(); this.wraps = new Map();
     this.presence = new Map(); this.hostSeen = 0; this.samples = []; this.offset = 0; this.listeners = new Set();

@@ -11,11 +11,14 @@ import {
   APP, DEFAULT_ROSTER, FUN_NAMES, ALL_DIFFS, store, myPid, first, teamOf, copyText, fx, confetti,
   Av, Scoreboard, Countdown, NextIn, Conn, Answered, RoundProgress, Leaderboard, RoundIntro, QMeta, QBody, Fact, Feed, Podium, DiffPicker,
   FetchPanel, HostTools, QueueBox, WITTY, pickOne, Generating, AwayNote, emojiBurst, winnerOf, SoundToggle, FullscreenButton,
+  KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark,
 } from './ui.jsx';
 import { AvatarPicker, savedAvatar } from './avatar.jsx';
+import { CommsDock, useComms } from './commsui.jsx';
 import { sfx } from './sfx.js';
-import { BoardView, anyReducer, ALL_PLAYER_TYPES, GAME_TYPES, DASH_TYPES, autoSkip, boardScript } from './games.jsx';
-import { DashView } from './dashview.jsx';
+import { BoardView, anyReducer, ALL_PLAYER_TYPES, GAME_TYPES, DASH_TYPES, DEVIL_TYPES, autoSkip, boardScript } from './games.jsx';
+import { DashView, DevilView } from './dashview.jsx';
+import { DEVIL_LEVELS } from './boards.js';
 import { DASH_LEVELS } from './boards.js';
 import { unlock, makeCert } from './auth.js';
 
@@ -39,6 +42,7 @@ function useRoomView(room, ms = 250) {
 
 /* ---------- organiser screen ---------- */
 function HostScreen({ ctl, room, s, link, status, demo, onClose, fresh, onBank }) {
+  const comms = useComms(room.net, room.pid);
   const [copied, setCopied] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const cardRef = useRef(null), hostRef = useRef(null);
@@ -58,6 +62,7 @@ function HostScreen({ ctl, room, s, link, status, demo, onClose, fresh, onBank }
       <div className="hbar">
         <div className="hid"><b className="htitle">{s.title}</b> <span className="pillcode">Room {s.room}</span> {demo ? <span className="conn">● Demo with bots</span> : <Conn st={status} />}{fresh && <span className="freshchip" data-testid="freshchip" title="Unplayed questions left in the bank">🧠 {fresh}</span>}</div>
         <div className="hctl">
+          {s.phase !== 'final' && <ManagePlayers players={players.map(([id, p]) => ({ pid: id, name: p.name, avatar: p.avatar, online: p.online || p.placeholder, extra: p.team ? teamOf(s, p.team).name : 'no team' }))} kicked={s.kicked} kickedNames={s.kickedNames} onKick={(id) => ctl.kick(id)} onAllow={(id) => ctl.unkick(id)} />}
           <FullscreenButton target={hostRef} />
           {s.phase !== 'lobby' && s.phase !== 'final' && (confirmEnd ? <><button className="b sm red" onClick={() => { setConfirmEnd(false); ctl.end(); }}>End now</button><button className="b sm" onClick={() => setConfirmEnd(false)}>Keep playing</button></> : <button className="b sm" onClick={() => setConfirmEnd(true)}>End game</button>)}
         </div>
@@ -70,6 +75,7 @@ function HostScreen({ ctl, room, s, link, status, demo, onClose, fresh, onBank }
         <div className="lobby">
           {!demo && (
             <div className="joinbox">
+              <InviteBox link={link} code={s.room} />
               <p className="kick">Players join here</p>
               <div className="joinrow"><input readOnly value={link} onFocus={(e) => e.target.select()} aria-label="Join link" /><button className="b" onClick={copy}>{copied ? 'Copied!' : 'Copy link'}</button></div>
               <p className="small">Or open the game link and enter room code <b className="code">{s.room}</b></p>
@@ -84,9 +90,9 @@ function HostScreen({ ctl, room, s, link, status, demo, onClose, fresh, onBank }
                     <div key={t.id} className={'team t' + t.id}>
                       <h3><span>{t.name}</span> <span className="cnt">{mem.length}</span></h3>
                       {mem.length ? <ul>{mem.map(([id, p]) => (
-                        <li key={id}><Av avatar={p.avatar} name={p.name} team={t.id} online={p.online || p.placeholder} size={30} /><span className="pn">{p.name}{p.placeholder ? <em> (added, not joined yet)</em> : !p.online && <em> (offline)</em>}</span>
+                        <li key={id}><Av avatar={p.avatar} name={p.name} team={t.id} online={p.online || p.placeholder} size={30} /><span className="pn">{p.name}{p.placeholder ? <em> (added, not joined yet)</em> : !p.online && <em> (offline)</em>}</span>{!p.placeholder && <ReadyMark on={!!(s.ready || {})[id]} />}
                           <select className="mv" aria-label={`Move ${p.name} to another team`} value={t.id} onChange={(e) => ctl.move(id, e.target.value)}>{s.teams.map((tt) => <option key={tt.id} value={tt.id}>{tt.name}</option>)}</select>
-                          <button className="ib" title="Remove from game" aria-label={`Remove ${p.name}`} onClick={() => ctl.kick(id)}>✕</button></li>
+                          <KickButton name={p.name} onKick={() => ctl.kick(id)} /></li>
                       ))}</ul> : <p className="empty">Waiting for players…</p>}
                     </div>
                   );
@@ -101,7 +107,7 @@ function HostScreen({ ctl, room, s, link, status, demo, onClose, fresh, onBank }
             <QueueBox s={s} />
           </div>
           <div className="lobbyfoot">
-            <p className="small">{players.length} of {s.maxPlayers} joined{notJoined.length ? ` · not here yet: ${notJoined.slice(0, 6).map((n) => first(n.name)).join(', ')}${notJoined.length > 6 ? ` +${notJoined.length - 6}` : ''}` : ''}</p>
+            <p className="small">{players.length} of {s.maxPlayers} joined · {Object.values(s.ready || {}).filter(Boolean).length} ready{notJoined.length ? ` · not here yet: ${notJoined.slice(0, 6).map((n) => first(n.name)).join(', ')}${notJoined.length > 6 ? ` +${notJoined.length - 6}` : ''}` : ''}</p>
             <div className="row">
               <button className="b" onClick={() => ctl.shuffleTeams()} disabled={players.length < 2}>Shuffle teams</button>
               <button className="b big go" onClick={() => ctl.start()} disabled={!ready}>Start the game ▶</button>
@@ -160,12 +166,23 @@ function HostScreen({ ctl, room, s, link, status, demo, onClose, fresh, onBank }
           </div>
         </div>
       )}
+      {comms && <CommsDock comms={comms} me={{ name: 'Organiser', host: true }} people={players.map(([id, p]) => ({ pid: id, name: p.name, avatar: p.avatar }))} kicked={s.kicked || []} />}
     </div>
   );
 }
 
 /* ---------- player screen ---------- */
-function PlayerScreen({ room, pid, status, demo, suggest }) {
+function PlayerScreen(props) {   // the game screen, plus the talk bar once you've joined
+  const { room, pid } = props;
+  const s = useRoomView(room), comms = useComms(room.net, pid);
+  const me = s && s.players && s.players[pid];
+  const people = s ? Object.entries(s.players || {}).map(([id, p]) => ({ pid: id, name: p.name, avatar: p.avatar })) : [];
+  return (<>
+    <PlayerGame {...props} />
+    {comms && me && !props.demo && <CommsDock comms={comms} me={{ name: me.name, avatar: me.avatar }} people={people} kicked={s.kicked || []} />}
+  </>);
+}
+function PlayerGame({ room, pid, status, demo, suggest }) {
   const s = useRoomView(room);
   const [name, setName] = useState(store.get('tm-name', '') || suggest || '');
   const [avatar, setAvatar] = useState(savedAvatar);
@@ -193,7 +210,7 @@ function PlayerScreen({ room, pid, status, demo, suggest }) {
 
   if (!s) return <div className="pcard center"><p className="kick">Connecting…</p><h2>Finding the game 🔍</h2>{!demo && <Conn st={status} />}{waitLong && <p className="small">Still waiting. Check the room code, and make sure the organiser has opened the room.</p>}</div>;
   if (s.closed || s.phase === 'closed') return <div className="pcard center"><h2>The organiser closed this game 👋</h2><p className="small">Thanks for playing!</p></div>;
-  if ((s.kicked || []).includes(pid)) return <div className="pcard center"><h2>You were removed from this game</h2><p className="small">Ask the organiser if that was a mistake.</p></div>;
+  if ((s.kicked || []).includes(pid)) return <div className="pcard center removed"><p className="big">🚪</p><h2>You were removed by the host</h2><p className="small">You can't rejoin this room unless the organiser lets you back in.</p></div>;
   const clock = () => room.now();
 
   if (!me) {
@@ -246,6 +263,7 @@ function PlayerScreen({ room, pid, status, demo, suggest }) {
         <h2>You're in! 🎉</h2>
         <Generating s={s} />
         <p className="small">{myTeam ? `Team: ${myTeam.name}.` : 'The organiser will put you in a team.'} Waiting for the organiser to start… ⏳</p>
+        <ReadyToggle on={!!(s.ready || {})[pid]} onChange={(v) => room.act('ready', { on: v })} />
         {s.teamMode === 'choose' && me.team && others.length > 0 && <div className="row"><span className="small">Switch team:</span>{others.map((t) => <button key={t.id} className={'b sm tb' + t.id} onClick={() => room.chooseTeam(t.id)}>{t.name}</button>)}</div>}
         <div className="pteams">{(s.teams || []).map((t) => (
           <div key={t.id} className={'pteam t' + t.id}><h3>{t.name}</h3><div className="avs">{Object.entries(s.players).filter(([, p]) => p.team === t.id).map(([id, p]) => <span key={id} className="chip"><Av avatar={p.avatar} name={p.name} team={t.id} online={p.online} size={24} />{first(p.name)}</span>)}</div></div>
@@ -478,6 +496,7 @@ const HOSTABLE = [
   { id: 'ludo', icon: '🎲', name: 'Ludo', blurb: '2 to 4 players online' },
   { id: 'snakes', icon: '🐍', name: 'Snakes & Ladders', blurb: '2 to 6 players online' },
   { id: 'dash', icon: '🏃', name: 'Office Dash', blurb: 'Live platformer race, up to 16 players, 3 levels' },
+  { id: 'devil', icon: '😈', name: 'Devil\u2019s Door', blurb: 'Troll platformer race: 15 levels of traps, up to 16 players' },
 ];
 function DashSetup({ onCreate, onBack }) {
   const [levels, setLevels] = useState([0, 1, 2]); const [limit, setLimit] = useState(6);
@@ -489,6 +508,19 @@ function DashSetup({ onCreate, onBack }) {
       <section><span className="lbl">Levels</span><div className="modes">{DASH_LEVELS.map((l) => <button key={l.id} type="button" className={'modecard' + (levels.includes(l.id) ? ' on' : '')} aria-pressed={levels.includes(l.id)} onClick={() => toggle(l.id)}><span className="mi">{l.icon}</span><b>Level {l.id + 1}: {l.name}</b><small>{['Easy warm-up', 'Gaps and deadline tape', 'Rooftops, hardest'][l.id]}</small></button>)}</div></section>
       <section><label className="lbl" htmlFor="dl">Time limit</label><select id="dl" className="in" style={{ maxWidth: 220 }} value={limit} onChange={(e) => setLimit(Number(e.target.value))}>{[3, 5, 6, 8, 10].map((n) => <option key={n} value={n}>{n} minutes</option>)}</select></section>
       <button className="b big go full" onClick={() => onCreate({ levels, limitMin: limit })}>Create the race room ▶</button>
+    </div>
+  );
+}
+function DevilSetup({ onCreate, onBack }) {
+  const [count, setCount] = useState(15); const [limit, setLimit] = useState(10);
+  return (
+    <div className="setup"><p><button className="link" onClick={onBack}>← Back to dashboard</button></p>
+      <h2>😈 Devil\u2019s Door race</h2>
+      <p className="small">Every level looks easy and hides one nasty trick. Everyone races the same levels at once and sees the others as ghosts. Most levels cleared wins, then most points (fewer deaths and faster times score more).</p>
+      <section><span className="lbl">How many levels?</span><div className="modes">{[5, 10, 15].map((n) => <button key={n} type="button" className={'modecard' + (count === n ? ' on' : '')} aria-pressed={count === n} onClick={() => setCount(n)}><span className="mi">{n === 5 ? '🙂' : n === 10 ? '😬' : '😈'}</span><b>Levels 1 to {n}</b><small>{n === 5 ? 'Quick warm-up' : n === 10 ? 'Getting nasty' : 'The full gauntlet'}</small></button>)}</div>
+        <ol className="levellist">{DEVIL_LEVELS.slice(0, count).map((l) => <li key={l.id}>{l.icon} {l.name}</li>)}</ol></section>
+      <section><label className="lbl" htmlFor="vl">Time limit</label><select id="vl" className="in" style={{ maxWidth: 220 }} value={limit} onChange={(e) => setLimit(Number(e.target.value))}>{[5, 8, 10, 15, 20].map((n) => <option key={n} value={n}>{n} minutes</option>)}</select></section>
+      <button className="b big go full" onClick={() => onCreate({ levels: DEVIL_LEVELS.slice(0, count).map((l) => l.id), limitMin: limit })}>Create the race room ▶</button>
     </div>
   );
 }
@@ -528,8 +560,8 @@ function RealHost({ onExit }) {
     const keys = resume ? resume.keys : await makeHostKeys();
     const cert = resume ? resume.cert : await makeCert(code, keys && keys.pub);   // proves the organiser created this room
     const net = openNet(code, { host: true, token: bankSync.token() }).start(setStatus);
-    const board = kind === 'ludo' || kind === 'snakes' || kind === 'dash';
-    const room = new LiveRoom({ net, room: code, pid: 'host-' + code, role: 'host', keys, cert, ...(board ? { reducer: anyReducer, playerTypes: kind === 'dash' ? DASH_TYPES : GAME_TYPES, autoAct: autoSkip } : {}) }).start();
+    const board = kind === 'ludo' || kind === 'snakes' || kind === 'dash' || kind === 'devil';
+    const room = new LiveRoom({ net, room: code, pid: 'host-' + code, role: 'host', keys, cert, ...(board ? { reducer: anyReducer, playerTypes: kind === 'dash' ? DASH_TYPES : kind === 'devil' ? DEVIL_TYPES : GAME_TYPES, autoAct: autoSkip } : {}) }).start();
     if (/[?&]debug=1/.test(location.search)) window.__mct = { room };
     return { code, keys, cert, net, room, board };
   };
@@ -561,6 +593,7 @@ function RealHost({ onExit }) {
     </form>
   );
   if (live && live.kind === 'board' && live.game === 'dash') return <DashView room={live.room} pid={live.room.pid} host status={status} link={siteBase() + '#join-' + live.code} onClose={close} />;
+  if (live && live.kind === 'board' && live.game === 'devil') return <DevilView room={live.room} pid={live.room.pid} host status={status} link={siteBase() + '#join-' + live.code} onClose={close} />;
   if (live && live.kind === 'board') return <BoardView room={live.room} pid={live.room.pid} host status={status} link={siteBase() + '#join-' + live.code} onClose={close} />;
   if (live) {
     if (!s) return <div className="pcard center"><h2>Opening the room…</h2></div>;
@@ -568,10 +601,11 @@ function RealHost({ onExit }) {
   }
   if (pick === 'demo') return <Demo onExit={() => setPick(null)} />;
   if (pick === 'dash') return <DashSetup onBack={() => setPick(null)} onCreate={(extra) => { setPick(null); launchBoard('dash', null, extra); }} />;
+  if (pick === 'devil') return <DevilSetup onBack={() => setPick(null)} onCreate={(extra) => { setPick(null); launchBoard('devil', null, extra); }} />;
   if (pick === 'trivia' || pick === 'emoji') return (<><p><button className="link" onClick={() => setPick(null)}>← Back to dashboard</button></p><HostSetup onOpen={(cfg) => launch(cfg, null)} presetMode={pick} key={pick} /></>);
   return <Dashboard resumable={resumable}
     onPick={(k) => { if (k === 'ludo' || k === 'snakes') launchBoard(k, null); else setPick(k); }}
-    onResume={() => (resumable.kind === 'ludo' || resumable.kind === 'snakes' || resumable.kind === 'dash' ? launchBoard(resumable.kind, resumable) : launch(resumable.cfg, resumable))}
+    onResume={() => (resumable.kind === 'ludo' || resumable.kind === 'snakes' || resumable.kind === 'dash' || resumable.kind === 'devil' ? launchBoard(resumable.kind, resumable) : launch(resumable.cfg, resumable))}
     onDropResume={() => { store.set('mct-session', null); setSess(null); }} />;
 }
 
@@ -638,7 +672,7 @@ function Landing({ go }) {
         <label className="lbl" htmlFor="rc">Room code</label>
         <input id="rc" className="in code" placeholder="CODE" maxLength={6} value={code} autoComplete="off" onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} disabled={__PREVIEW__} />
         <button className="b big go full" disabled={code.length !== 6 || __PREVIEW__}>Join ▶</button>
-        <ul className="roundchips" aria-label="Games you can join"><li>🧠 Trivia</li><li>😜 Emoji Quiz</li><li>🎲 Ludo</li><li>🐍 Snakes &amp; Ladders</li><li>🏃 Office Dash</li></ul>
+        <ul className="roundchips" aria-label="Games you can join"><li>🧠 Trivia</li><li>😜 Emoji Quiz</li><li>🎲 Ludo</li><li>🐍 Snakes &amp; Ladders</li><li>🏃 Office Dash</li><li>😈 Devil\u2019s Door</li></ul>
       </form>
       {__PREVIEW__ && <p className="note">This is a preview. Joining live rooms works on the GitHub Pages site.</p>}
       {srv && <p className="note">⚡ Connected to the always-on game server.</p>}
@@ -662,6 +696,7 @@ function JoinAny({ room: code, onExit }) {
   const sc = live.room.script;
   if (!sc && live.room.rejected) return <div className="pcard center"><h2>This room isn't an official M&amp;C Trivia room 🚫</h2><p className="small">Only the organiser can create rooms. Check the code with your organiser.</p><button className="link" onClick={onExit}>Back</button></div>;
   if (sc && sc.type === 'dash') return <DashView room={live.room} pid={pid} status={status} onExit={onExit} />;
+  if (sc && sc.type === 'devil') return <DevilView room={live.room} pid={pid} status={status} onExit={onExit} />;
   if (sc && (sc.type === 'ludo' || sc.type === 'snakes')) return <BoardView room={live.room} pid={pid} status={status} onExit={onExit} />;
   return <><PlayerScreen room={live.room} pid={pid} status={status} /><p className="center"><button className="link" onClick={onExit}>Leave</button></p></>;
 }

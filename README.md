@@ -1,7 +1,8 @@
 # M&C Trivia
 
 Live team games for the office: a quiz the organiser runs while everyone plays from their own phone, plus an
-Emoji Quiz, Ludo, Snakes & Ladders and Office Dash (a live platformer race).
+Emoji Quiz, Ludo, Snakes & Ladders, Office Dash (a live platformer race) and Devil's Door (a troll platformer race).
+Every room has live voice chat, text chat and emoji reactions.
 
 **Play:** https://praveenricky1012.github.io/Trivia2026/
 
@@ -38,6 +39,38 @@ same levels at once on their own device, sees the others as ghosts, and the live
 points. Phones get on-screen buttons; laptops use the arrow keys / A D and Space. The game fills its box, has a
 ⛶ Full screen button, and draws sharply on HiDPI screens. Each racer's character wears their avatar with a name tag.
 
+## Devil's Door
+
+An original troll platformer: 15 short levels where nothing is what it seems. Floors give way, spikes pop up,
+walls charge, the coin is a trap, the controls flip, the door runs away. The organiser picks 5, 10 or 15 levels and
+a time limit; everyone races at once with ghosts of the others on screen. The live board ranks levels cleared, then
+points, then fewest deaths. Points per level: 300, a speed bonus up to 300, minus 15 per death (never below 100).
+Every level is checked by an automatic solver so all 15 can be beaten.
+
+## Talk and chat
+
+- **Voice:** press 🎙️ Join voice in any lobby or game. Voice goes straight between devices (WebRTC) with echo
+  cancellation, noise suppression and auto volume; the game data never waits on it. Controls: mute, push-to-talk (hold
+  the button or the V key), deafen, and leave. Whoever is speaking glows, and each person shows their ping. Best for up
+  to 8 people in voice at once.
+- **No microphone or permission blocked?** You still join to listen, and the game works as normal.
+- **Strict office Wi-Fi?** Voice uses free public STUN servers. If people can see each other in voice but can't hear,
+  add a TURN server in `config.js` (instructions inside the file).
+- **Chat and reactions:** 💬 opens room chat (unread count on the button); 😀 sends a reaction that floats across
+  everyone's screen.
+
+## Lobbies and removing players
+
+- Each room shows a **QR code** and invite link with Copy and Share, so phones can scan to join.
+- Players tap **I'm ready**; the organiser sees a ✓ next to each ready player.
+- The organiser can remove anyone at any time: ✕ in the lobby, or **👥 Players** during a game, with a confirm step.
+  The removed player sees "You were removed by the host", is cut from voice and chat, and can't rejoin by reloading or
+  by using the same name, unless the organiser presses **Allow back**.
+- The game carries on: in the quiz, a question ends as soon as everyone left has answered; in Ludo and Snakes the turn
+  moves to the next player, and the last player standing wins; races keep running.
+- If the organiser's tab closes, the room keeps going on its own (another device takes over refereeing). Organiser
+  controls stay with the organiser login, so they can't be taken over by a player.
+
 ## Avatars, sound and points
 
 - **Avatars:** when joining any game, players pick a preset face or upload a photo. The photo is cropped and shrunk on
@@ -54,7 +87,7 @@ points. Phones get on-screen buttons; laptops use the arrow keys / A D and Space
 ## Who can host
 
 Only the organiser. The home page is for players: they type a room code to join any Trivia, Emoji Quiz, Ludo,
-Snakes & Ladders or Office Dash room. Rooms are created from the organiser dashboard after login. Each room carries a certificate
+Snakes & Ladders, Office Dash or Devil's Door room. Rooms are created from the organiser dashboard after login. Each room carries a certificate
 signed with the organiser's key (which only the password unlocks), and players' devices refuse rooms without one.
 With the game server, the server also refuses rooms from anyone not logged in as the organiser.
 
@@ -67,6 +100,7 @@ Developed by Praveen😉
 
 ## Version history
 
+- **3.0.0** (23 Dec 2026): voice chat, text chat and floating reactions in every game; the organiser can remove players (confirm, removed screen, no rejoin, Allow back) with live recalculation; QR invites and ready checks; new game Devil's Door (15 troll levels, multiplayer race, deaths board); glass look and mobile layout touches.
 - **2.1.0** (22 Dec 2026): the organiser picks a time limit per question for each Trivia round and for Emoji Quiz: 5, 10, 15 or 20 seconds (remembered for next time).
 - **2.0.0** (22 Dec 2026): Office Dash in full screen with bright 3D-style art and a bigger hero; player avatars (a preset face or a photo) on characters, tokens and leaderboards; original music and a sound pack for each game, with sound and music toggles; points for Ludo, Snakes & Ladders and Office Dash; checkpoint fix.
 - **1.x**: M&C Trivia quiz, Emoji Quiz, Ludo, Snakes & Ladders, Office Dash, organiser-only hosting, always-live rooms.

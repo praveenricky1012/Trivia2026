@@ -87,6 +87,19 @@ const PACKS = {
     count: () => tone(660, 0.15, { type: 'square', vol: 0.12 }),
     go: () => tone(1320, 0.35, { type: 'square', vol: 0.13 }),
   },
+  devil: {   // Devil's Door: crisp retro synth
+    jump: () => tone(300, 0.11, { type: 'square', vol: 0.08, to: 700, slide: 0.09 }),
+    spring: () => tone(180, 0.35, { type: 'triangle', vol: 0.2, to: 900, slide: 0.18, vib: 18 }),
+    trap: () => { tone(110, 0.22, { type: 'sawtooth', vol: 0.1, to: 70 }); noise(0.1, { f: 900, vol: 0.08 }); },
+    coin: () => { tone(mtof(88), 0.07, { type: 'square', vol: 0.08 }); tone(mtof(82), 0.3, { type: 'square', vol: 0.08, delay: 0.07, to: mtof(70) }); },
+    portal: () => tone(240, 0.3, { type: 'sine', vol: 0.18, to: 1400, slide: 0.28, vib: 9 }),
+    flip: () => tone(900, 0.25, { type: 'triangle', vol: 0.14, to: 200, slide: 0.24 }),
+    splat: () => { noise(0.22, { filter: 'lowpass', f: 1800, fTo: 200, vol: 0.28 }); tone(220, 0.25, { type: 'square', vol: 0.1, to: 60 }); },
+    clear: () => { arp([64, 67, 71, 76], 0.07, { type: 'square', vol: 0.1 }); tone(mtof(83), 0.6, { type: 'triangle', vol: 0.09, delay: 0.3 }); },
+    count: () => tone(520, 0.15, { type: 'square', vol: 0.12 }),
+    go: () => { tone(1040, 0.2, { type: 'square', vol: 0.12 }); tone(780, 0.35, { type: 'square', vol: 0.08, delay: 0.1 }); },
+    finish: () => { arp([57, 60, 64, 69, 72, 76, 81], 0.08, { type: 'square', vol: 0.11 }); tone(mtof(69), 1.2, { type: 'triangle', vol: 0.09, delay: 0.6 }); },
+  },
 };
 export function sfx(pack, name) {
   if (!audio.settings.sfx) return;
