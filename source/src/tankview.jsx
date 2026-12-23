@@ -116,6 +116,7 @@ export function TankView({ room, pid, host, status, link, onExit, onClose, onPos
     const f = () => fit(canvasRef.current, gm); f(); addEventListener('resize', f); document.addEventListener('fullscreenchange', f);
     return () => { removeEventListener('resize', f); document.removeEventListener('fullscreenchange', f); gm.destroy(); game.current = null; };
   }, [showArena, meKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (inBattle && wrapRef.current && wrapRef.current.scrollIntoView) wrapRef.current.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, [inBattle]);   // bring the arena on screen when the match starts
   const count = S && S.phase === 'countdown' ? Math.max(1, Math.ceil((S.startAt - room.now()) / 1000)) : null;
   useEffect(() => { if (count != null) sfx('tank', 'count'); }, [count]);
   const battling = S && S.phase === 'battle';

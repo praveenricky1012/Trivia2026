@@ -462,14 +462,15 @@ export class TankGame {
     feed.forEach((e, i) => { const y = 32 + i * 12, w = c.measureText(e.text).width + 10; c.fillStyle = 'rgba(10,15,36,.6)'; c.fillRect(W - w - 4, y - 9, w, 11); c.fillStyle = e.kind === 'streak' ? '#ffd766' : '#fff'; c.fillText(e.text, W - 9, y); });
     // my status: health, ammo, special
     if (m) {
-      c.fillStyle = 'rgba(10,15,36,.62)'; c.beginPath(); c.roundRect(6, H - 30, 150, 24, 6); c.fill();
-      c.fillStyle = '#333a55'; c.fillRect(12, H - 24, 70, 6); c.fillStyle = m.hp > 50 ? '#34d399' : m.hp > 25 ? '#ffc83d' : '#ff4d4d'; c.fillRect(12, H - 24, (70 * Math.max(0, m.hp)) / MAXHP, 6);
-      c.fillStyle = '#fff'; c.font = 'bold 7px Inter, sans-serif'; c.textAlign = 'left'; c.fillText(`${Math.max(0, Math.round(m.hp))} HP`, 12, H - 10);
-      if (m.reloadUntil > now) { const k = 1 - (m.reloadUntil - now) / RELOAD_MS; c.strokeStyle = '#ffc83d'; c.lineWidth = 2; c.beginPath(); c.arc(100, H - 18, 7, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); c.stroke(); c.fillStyle = '#ffc83d'; c.fillText('Reloading', 90, H - 3); }
-      else for (let i = 0; i < MAG; i++) { c.fillStyle = i < m.ammo ? '#ffd766' : 'rgba(255,255,255,.18)'; c.beginPath(); c.roundRect(90 + i * 7, H - 25, 4, 12, 2); c.fill(); }
-      if (m.special) { c.font = '12px serif'; c.textAlign = 'center'; c.fillText(SPECIALS[m.special.kind].icon, 140, H - 13); c.font = 'bold 7px Inter, sans-serif'; c.fillStyle = '#fff'; c.fillText(`×${m.special.uses}`, 148, H - 8); }
+      const hy = this.input.assist ? 52 : H;   // with touch controls on, above the sticks
+      c.fillStyle = 'rgba(10,15,36,.62)'; c.beginPath(); c.roundRect(6, hy - 30, 150, 24, 6); c.fill();
+      c.fillStyle = '#333a55'; c.fillRect(12, hy - 24, 70, 6); c.fillStyle = m.hp > 50 ? '#34d399' : m.hp > 25 ? '#ffc83d' : '#ff4d4d'; c.fillRect(12, hy - 24, (70 * Math.max(0, m.hp)) / MAXHP, 6);
+      c.fillStyle = '#fff'; c.font = 'bold 7px Inter, sans-serif'; c.textAlign = 'left'; c.fillText(`${Math.max(0, Math.round(m.hp))} HP`, 12, hy - 10);
+      if (m.reloadUntil > now) { const k = 1 - (m.reloadUntil - now) / RELOAD_MS; c.strokeStyle = '#ffc83d'; c.lineWidth = 2; c.beginPath(); c.arc(100, hy - 18, 7, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); c.stroke(); c.fillStyle = '#ffc83d'; c.fillText('Reloading', 90, hy - 3); }
+      else for (let i = 0; i < MAG; i++) { c.fillStyle = i < m.ammo ? '#ffd766' : 'rgba(255,255,255,.18)'; c.beginPath(); c.roundRect(90 + i * 7, hy - 25, 4, 12, 2); c.fill(); }
+      if (m.special) { c.font = '12px serif'; c.textAlign = 'center'; c.fillText(SPECIALS[m.special.kind].icon, 140, hy - 13); c.font = 'bold 7px Inter, sans-serif'; c.fillStyle = '#fff'; c.fillText(`×${m.special.uses}`, 148, hy - 8); }
       const fx = []; if (m.shieldUntil > now) fx.push('🛡️'); if (m.speedUntil > now) fx.push('⚡'); if (m.tripleUntil > now) fx.push('🔱');
-      if (fx.length) { c.font = '10px serif'; c.textAlign = 'left'; c.fillText(fx.join(' '), 162, H - 13); }
+      if (fx.length) { c.font = '10px serif'; c.textAlign = 'left'; c.fillText(fx.join(' '), 162, hy - 13); }
       if (!m.alive && S.phase === 'battle') {
         const by = m.killedBy && S.players.find((p) => p.pid === m.killedBy), secs = Math.max(1, Math.ceil((m.respawnAt - now) / 1000));
         c.fillStyle = 'rgba(10,4,6,.7)'; c.beginPath(); c.roundRect(W / 2 - 110, H / 2 - 26, 220, 46, 10); c.fill();
