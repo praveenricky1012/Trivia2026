@@ -15,7 +15,7 @@ const ago = (at) => { const m = Math.round((Date.now() - at) / 60000); return m 
 const ICON = { trivia: '🧠', emoji: '😜', ludo: '🎲', snakes: '🐍', dash: '🏃', devil: '😈', tank: '💥', turbo: '🏎️' };
 
 // players: the live list on the home page
-export function BoardFeed({ board, onJoin }) {
+export function BoardFeed({ board, onJoin, onWatch }) {
   const posts = board ? board.visible() : [];
   const [, tick] = useState(0);
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 30000); return () => clearInterval(t); }, []);
@@ -24,12 +24,14 @@ export function BoardFeed({ board, onJoin }) {
     <section className="card annboard" aria-label="Announcements from the organiser" aria-live="polite">
       <h3>📣 Live from the organiser</h3>
       {!board.ready && <p className="small">Checking for announcements…</p>}
-      {board.ready && !posts.length && <p className="small">No announcements right now. When the organiser opens a room, it shows up here, ready to join.</p>}
+      {board.ready && !posts.length && <p className="small">No announcements right now. When the organiser opens a room, it shows up here, ready to join or watch.</p>}
+      {posts.some((p) => p.code) && <p className="small">Can't play right now, or the game is full? Tap 👁️ Watch to see it live.</p>}
       <ul className="posts">{posts.map((p) => (
         <li key={p.id} className="post">
           <span className="pi" aria-hidden="true">{ICON[p.game] || '📣'}</span>
           <div className="pb">{p.text && <p>{p.text}</p>}<small>{ago(p.at)}</small></div>
-          {p.code && <button type="button" className="b go codebtn" onClick={() => { sfx('ui', 'pop'); onJoin(p.code); }} aria-label={`Join room ${p.code}`}>Join <b>{p.code}</b> ▶</button>}
+          {p.code && <span className="postbtns"><button type="button" className="b go codebtn" onClick={() => { sfx('ui', 'pop'); onJoin(p.code); }} aria-label={`Join room ${p.code}`}>Join <b>{p.code}</b> ▶</button>
+            {onWatch && <button type="button" className="b sm watchcode" onClick={() => { sfx('ui', 'click'); onWatch(p.code); }} aria-label={`Watch room ${p.code} live`}>👁️ Watch</button>}</span>}
         </li>))}</ul>
     </section>
   );

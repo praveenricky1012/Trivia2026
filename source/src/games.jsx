@@ -9,7 +9,7 @@ import { LiveGames } from './boardui.jsx';
 import { AvatarPicker, AvatarFace, savedAvatar } from './avatar.jsx';
 import { sfx } from './sfx.js';
 import { cleanAvatar } from './boards.js';
-import { GAME_TYPES, LINES, LUDO_COLORS, LUDO_HEX, LUDO_MAX, SAFE, FINISH, abs, absCell, isSafe, ludoMoves, ludo, SNAKES, LADDERS, snakes, autoSkip, dash, DASH_TYPES, devil, DEVIL_TYPES } from './boards.js';
+import { GAME_TYPES, LINES, LUDO_COLORS, LUDO_HEX, LUDO_MAX, SAFE, FINISH, abs, absCell, isSafe, ludoMoves, ludo, SNAKES, LADDERS, snakes, autoSkip, dash, DASH_TYPES, devil, DEVIL_TYPES, tank, TANK_TYPES } from './boards.js';
 
 /* ================= shared UI ================= */
 function Dice({ value, rolling, onRoll, disabled, color }) {
@@ -210,9 +210,9 @@ function SnakesBoard({ S }) {
 
 /* ================= rooms ================= */
 // One reducer for any room: players join with just a code and the room's script says which game it is.
-export const anyReducer = (sc, log, now) => (sc.type === 'ludo' ? ludo(sc, log, now) : sc.type === 'snakes' ? snakes(sc, log, now) : sc.type === 'dash' ? dash(sc, log, now) : sc.type === 'devil' ? devil(sc, log, now) : compute(sc, log, now));
-export const ALL_PLAYER_TYPES = ['join', 'team', 'ans', 'fin', 'ready', ...GAME_TYPES];
-export { autoSkip, GAME_TYPES, DASH_TYPES, DEVIL_TYPES };
+export const anyReducer = (sc, log, now) => (sc.type === 'ludo' ? ludo(sc, log, now) : sc.type === 'snakes' ? snakes(sc, log, now) : sc.type === 'dash' ? dash(sc, log, now) : sc.type === 'devil' ? devil(sc, log, now) : sc.type === 'tank' ? tank(sc, log, now) : compute(sc, log, now));
+export const ALL_PLAYER_TYPES = [...new Set(['join', 'team', 'ans', 'fin', 'ready', 'pair', 'pairOk', 'pairNo', ...GAME_TYPES, ...TANK_TYPES])];
+export { autoSkip, GAME_TYPES, DASH_TYPES, DEVIL_TYPES, TANK_TYPES };
 export const boardScript = (game, code, extra = {}) => ({ ...extra, type: game, gid: 'b' + Date.now().toString(36), v: 1, room: code, seed: [...crypto.getRandomValues(new Uint32Array(4))].map((x) => x.toString(36)).join(''), createdAt: Date.now() });
 function useTick(room, ms = 300) {
   const [, setV] = useState(0);
@@ -226,7 +226,11 @@ export function BoardView({ room, pid, host, status, link, onExit, onClose, onPo
   const comms = useComms(room.net, pid);
   const [name, setName] = useState(store.get('tm-name', '') || '');
   const [avatar, setAvatar] = useState(savedAvatar);
-  const boardRef = useRef(null), roomRef = useRef(null);
+  const boardRef = useRef(null), roomRef = useRef(null), keyAct = useRef(null);
+  useEffect(() => {   // keyboard: Space / Enter / R rolls, 1-4 moves a Ludo token (tapping works as before)
+    const on = (e) => { if (/INPUT|TEXTAREA|SELECT|BUTTON/.test((e.target && e.target.tagName) || '') || e.ctrlKey || e.metaKey || e.altKey || !keyAct.current) return; const k = e.key.toLowerCase(); if (keyAct.current(k)) e.preventDefault(); };
+    addEventListener('keydown', on); return () => removeEventListener('keydown', on);
+  }, []);
   const lastN = S && S.last ? S.last.at : 0;
   useEffect(() => {
     if (!S || !S.last) return;
@@ -259,6 +263,14 @@ export function BoardView({ room, pid, host, status, link, onExit, onClose, onPo
   const asked = (S.waiting || {})[pid], spectating = !!(S.spect || {})[pid];
   const watcher = !joined && !host && (watching || spectating || S.phase !== 'lobby');
   const join = () => { store.set('tm-name', name.trim()); sfx('ui', 'pop'); room.act('join', { name: name.trim(), avatar }); };
+  const canMove = game === 'ludo' && myTurn && S.phase === 'move' ? ludoMoves(S, me.color, S.roll) : [];
+  keyAct.current = (k) => {
+    if (!myTurn) return false;
+    if ((k === ' ' || k === 'enter' || k === 'r') && S.phase === 'roll') { room.act('roll'); return true; }
+    if ('1234'.includes(k) && canMove.includes(Number(k) - 1)) { room.act('move', { token: Number(k) - 1 }); return true; }
+    if ((k === ' ' || k === 'enter') && canMove.length === 1) { room.act('move', { token: canMove[0] }); return true; }
+    return false;
+  };
   return (
     <div className="board-room" ref={roomRef}>
       <div className="hbar"><div className="hid"><b className="htitle">{title}</b> <span className="pillcode">Room {code}</span> <Conn st={status} />{host && <span className="hostpill">Organiser</span>}</div>
@@ -302,7 +314,7 @@ export function BoardView({ room, pid, host, status, link, onExit, onClose, onPo
                 <h3>{myTurn ? <>Your turn! {S.phase === 'move' ? 'Tap a glowing token' : 'Roll the dice'} 👇</> : <>{S.current ? `${first(S.current.name)}'s turn…` : 'Game over'}</>}</h3>
               )}
               {!winner && <div className="dicerow"><Dice value={S.last ? S.last.roll : null} rolling={rolling ? S.last.at : 0} color={color} disabled={!myTurn || S.phase !== 'roll'} onRoll={() => room.act('roll')} />
-                <div><p className="small">{S.last ? `${first((S.players.find((p) => p.pid === S.last.pid) || {}).name || '')} rolled ${S.last.roll}` : 'No rolls yet'}</p>{left != null && <p className={'turnclock' + (left <= 8 ? ' hurry' : '')}>⏱️ {left}s left</p>}</div></div>}
+                <div><p className="small">{S.last ? `${first((S.players.find((p) => p.pid === S.last.pid) || {}).name || '')} rolled ${S.last.roll}` : 'No rolls yet'}</p>{myTurn && <p className="small keyhint">⌨️ <kbd>Space</kbd> rolls{game === 'ludo' ? <>, <kbd>1</kbd>–<kbd>4</kbd> moves a token</> : ''} · 📱 tap</p>}{left != null && <p className={'turnclock' + (left <= 8 ? ' hurry' : '')}>⏱️ {left}s left</p>}</div></div>}
               <ul className="gplayers">{S.players.slice().sort((a, b) => (S.points[b.pid] || 0) - (S.points[a.pid] || 0)).map((p, k) => <li key={p.pid} className={S.current && S.current.pid === p.pid ? 'now' : ''}><AvatarFace avatar={p.avatar} name={p.name} size={30} ring={hexOf(p, k)} /><span className="pnm">{p.name}{p.pid === pid ? ' (you)' : ''}<small>{game === 'ludo' ? `${(S.tokens[p.color] || []).filter((x) => x === (S.finish || FINISH)).length}/4 home` : `square ${S.pos[p.pid] || 0}`}</small></span>
                 <b className="pts">{S.points[p.pid] || 0} pts</b></li>)}</ul>
               {joined && <div className="emotes" role="group" aria-label="Send a reaction">{['😂', '😱', '🔥', '👏', '😈', '🙏'].map((e) => <button key={e} type="button" onClick={() => room.act('emote', { emoji: e })} aria-label={'Send ' + e}>{e}</button>)}</div>}
