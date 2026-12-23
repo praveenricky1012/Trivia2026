@@ -14,6 +14,7 @@ import {
   KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, forcedOf,
 } from './ui.jsx';
 import { useBoard, BoardFeed, BoardEditor, LiveGames } from './boardui.jsx';
+import { InstallApp, registerApp } from './installapp.jsx';
 import { cleanCode, validCode, funCode, CODE_RE } from './board.js';
 import { AvatarPicker, savedAvatar } from './avatar.jsx';
 import { CommsDock, useComms } from './commsui.jsx';
@@ -812,6 +813,7 @@ function Landing({ go }) {
         <ul className="roundchips" aria-label="Games you can join"><li>🧠 Trivia</li><li>😜 Emoji Quiz</li><li>🎲 Ludo</li><li>🐍 Snakes &amp; Ladders</li><li>🏃 Office Dash</li><li>😈 Devil’s Door</li><li>💥 Tank Fire</li><li>🏎️ Turbo Drift</li></ul>
       </form>
       <BoardFeed board={board} onJoin={(c) => go('join', c)} onWatch={(c) => go('watch', c)} />
+      <InstallApp />
       {__PREVIEW__ && <p className="note">This is a preview. Joining live rooms works on the GitHub Pages site.</p>}
       {srv && <p className="note">⚡ Connected to the always-on game server.</p>}
       <p className="orglink"><button className="link" onClick={() => go('host')}>Organiser login</button></p>
@@ -873,4 +875,5 @@ function App() {
   );
 }
 createRoot(document.getElementById('root')).render(<App />);
+registerApp();
 if (/[?&]debug=1/.test(location.search)) import('./dash.js').then((m) => { window.__DashGame = m.DashGame; });

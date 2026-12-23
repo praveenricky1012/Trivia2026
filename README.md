@@ -55,6 +55,18 @@ you, don't stop) · 👤 **Shadow Chaser** (your shadow replays your path a mome
 The organiser picks levels 1–5, 1–10, the classic 1–15, Devil's Return, or all 21. The level checker proves every level
 can be beaten, and that none of the new ones can be won by just holding Right.
 
+## Play in the app or the browser
+
+M&C Trivia installs on phones and computers as an app (its own icon, full screen, no browser bar) straight from the
+site, with no app store: on the home page tap **📲 Get the app**.
+- **Android:** Chrome → menu ⋮ → **Install app** (or the Install button on the home page).
+- **iPhone / iPad:** Safari → Share ⬆️ → **Add to Home Screen**.
+- **Computer:** the install icon at the right of the address bar in Chrome or Edge.
+
+The app *is* the site, so app players and browser players join the same rooms with the same codes and links, and
+everything (moves, scores, chat, voice) stays in sync. The app keeps its own files on the phone so it opens instantly,
+even on a weak connection, and updates itself whenever the site is updated.
+
 ## Talk and chat
 
 - **Voice:** press 🎙️ Join voice in any lobby or game. Voice goes straight between devices (WebRTC) with echo
@@ -193,6 +205,7 @@ Developed by Praveen😉
 
 ## Version history
 
+- **3.5.0** (23 Dec 2026): installable app for Android, iPhone and computers (app icon, full screen, offline start, auto-updates); app and browser players share the same rooms.
 - **3.4.0** (23 Dec 2026): Devil's Door: Devil's Return, 6 new levels (magnets, laser rhythm, gravity switches, real and fake checkpoints, collapsing bridge, shadow chaser); level sets in setup.
 - **3.3.0** (23 Dec 2026): new game Turbo Drift Arena (6 tracks, 3 car classes, drift mini-turbos, nitro, ramps, oil, boost pads, roadblocks, missiles, traps, shields, ram dash, team scoring, live lap and sector board, spectating); phone layout fixes for Tank Fire.
 - **3.2.0** (23 Dec 2026): new game Tank Fire (team arena, 8 arenas, up to 4 teams of 2, power-ups, storm, spectate, organiser controls); keyboard controls for the quiz, Ludo and Snakes & Ladders; Watch buttons on the home page.
