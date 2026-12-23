@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { TurboGame, TURBO_VIEW, CLASSES, ITEM_ICON, fmtLap } from './turbo.js';
 import { TRACKS } from './turbomaps.js';
 import { TANK_PER_TEAM } from './boards.js';
-import { store, first, confetti, emojiBurst, Conn, SoundToggle, FullscreenButton, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, poolList, forcedOf } from './ui.jsx';
+import { store, first, confetti, emojiBurst, Conn, SoundToggle, FullscreenButton, isFull, fullCanvasH, setFull, upgradeFull, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, poolList, forcedOf } from './ui.jsx';
 import { CommsDock, useComms } from './commsui.jsx';
 import { AvatarPicker, AvatarFace, savedAvatar } from './avatar.jsx';
 import { LiveGames } from './boardui.jsx';
@@ -18,9 +18,10 @@ function useTick(room, ms = 250) {
 }
 function fit(canvas, gm) {
   const wrap = canvas && canvas.closest('.turbowrap'); if (!wrap) return;
-  const fs = document.fullscreenElement === wrap, w = wrap.clientWidth;
-  const h = fs ? innerHeight - 8 : Math.max(240, Math.min(w * 0.6, innerHeight * 0.74));
-  const vw = Math.min(TURBO_VIEW.maxW, Math.round((w / h) * TURBO_VIEW.h)), dpr = Math.min(2.5, window.devicePixelRatio || 1);
+  const fs = isFull(wrap), w = canvas.parentElement.clientWidth || wrap.clientWidth;
+  const h = fs ? fullCanvasH(wrap, canvas) : Math.max(240, Math.min(w * 0.6, innerHeight * 0.74));
+  // tall phone screens: keep at least 400 game pixels across so the track and the dashboard aren't blown up
+  const vw = Math.min(TURBO_VIEW.maxW, Math.max(400, Math.round((w / h) * TURBO_VIEW.h))), dpr = Math.min(2.5, window.devicePixelRatio || 1);
   canvas.style.width = w + 'px'; canvas.style.height = Math.round(h) + 'px'; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
   if (gm) gm.resize(vw, canvas.width / vw);
 }
@@ -113,6 +114,7 @@ export function TurboView({ room, pid, host, status, link, onExit, onClose, onPo
   const me = S && S.players.find((p) => p.pid === pid);
   const inRace = S && (S.phase === 'countdown' || S.phase === 'racing');
   const meKey = me ? me.team + me.cls : 'watch';
+  const isMe = !!me;
   useEffect(() => {
     if (!inRace || !canvasRef.current) return undefined;
     const gm = new TurboGame(canvasRef.current, { room, pid, me: me ? { name: me.name, avatar: me.avatar, team: me.team, cls: me.cls } : null, track: S.track, view: () => room.view(), watch: () => watchRef.current, auto: pad });
@@ -122,7 +124,9 @@ export function TurboView({ room, pid, host, status, link, onExit, onClose, onPo
   }, [inRace, meKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (game.current) game.current.o.auto = pad; }, [pad]);
   useEffect(() => { if (game.current && me) game.current.followOthers = game.current.me && game.current.me.finished ? follow : false; });
-  useEffect(() => { if (inRace && wrapRef.current && wrapRef.current.scrollIntoView) wrapRef.current.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, [inRace]);   // bring the arena on screen when the match starts
+  // on a phone the arena fills the screen as the match starts (true full screen follows the first touch where allowed);
+  // on a computer it scrolls into view
+  useEffect(() => { const el = wrapRef.current; if (!inRace || !el) return; if (pad && me) setFull(el, true, { real: false }); else if (el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, [inRace, isMe]); // eslint-disable-line react-hooks/exhaustive-deps
   const count = S && S.phase === 'countdown' ? Math.max(1, Math.ceil((S.startAt - room.now()) / 1000)) : null;
   useEffect(() => { if (count != null) sfx('turbo', 'count'); }, [count]);
   const racing = S && S.phase === 'racing';
@@ -205,10 +209,10 @@ export function TurboView({ room, pid, host, status, link, onExit, onClose, onPo
       )}
       {inRace && (
         <div className="gamegrid playing tankgrid">
-          <div className="boardwrap tankwrap turbowrap" ref={wrapRef}>
+          <div className="boardwrap tankwrap turbowrap" ref={wrapRef} onPointerDownCapture={() => { if (pad) upgradeFull(); }}>
             <div className="tankstage"><canvas ref={canvasRef} className="tankcanvas turbocanvas" aria-label="Turbo Drift race" tabIndex={0} onContextMenu={(e) => e.preventDefault()} />
               {count != null && <div className="countdown" key={count}>{count}</div>}
-              <div className="dashfs"><SoundToggle music /><FullscreenButton target={wrapRef} label="Full screen" /></div>
+              <div className="dashfs"><SoundToggle music /><FullscreenButton target={wrapRef} label="Full screen" landscape /></div>
               {me && pad && !S.res[pid].finishedAt && <TouchPad game={game} />}</div>
             {me && !pad && !S.res[pid].finishedAt && <ActionBar game={game} />}
             {me && <p className="small center padhint">{pad ? <button type="button" className="link" onClick={() => setPad(false)}>Use the keyboard</button> : <>W/↑ gas · A D steer · Space drift · Shift nitro · F fire · E ram · <button type="button" className="link" onClick={() => setPad(true)}>Show touch controls</button></>} · <button type="button" className="link" onClick={() => setHelp(true)}>❓ How to play</button></p>}

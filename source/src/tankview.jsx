@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { TankGame, TANK_VIEW, ITEM_ICON } from './tank.js';
 import { ARENAS } from './tankmaps.js';
 import { TANK_PER_TEAM } from './boards.js';
-import { store, first, confetti, emojiBurst, Conn, SoundToggle, FullscreenButton, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, poolList, forcedOf } from './ui.jsx';
+import { store, first, confetti, emojiBurst, Conn, SoundToggle, FullscreenButton, isFull, fullCanvasH, setFull, upgradeFull, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, poolList, forcedOf } from './ui.jsx';
 import { CommsDock, useComms } from './commsui.jsx';
 import { AvatarPicker, AvatarFace, savedAvatar } from './avatar.jsx';
 import { LiveGames } from './boardui.jsx';
@@ -18,9 +18,10 @@ function useTick(room, ms = 250) {
 }
 function fit(canvas, gm) {
   const wrap = canvas && canvas.closest('.tankwrap'); if (!wrap) return;
-  const fs = document.fullscreenElement === wrap, w = wrap.clientWidth;
-  const h = fs ? innerHeight - 8 : Math.max(240, Math.min(w * 0.62, innerHeight * 0.74));
-  const vw = Math.min(TANK_VIEW.maxW, Math.round((w / h) * TANK_VIEW.h)), dpr = Math.min(2.5, window.devicePixelRatio || 1);
+  const fs = isFull(wrap), w = canvas.parentElement.clientWidth || wrap.clientWidth;
+  const h = fs ? fullCanvasH(wrap, canvas) : Math.max(240, Math.min(w * 0.62, innerHeight * 0.74));
+  // tall phone screens: keep at least 400 game pixels across so the track and the dashboard aren't blown up
+  const vw = Math.min(TANK_VIEW.maxW, Math.max(400, Math.round((w / h) * TANK_VIEW.h))), dpr = Math.min(2.5, window.devicePixelRatio || 1);
   canvas.style.width = w + 'px'; canvas.style.height = Math.round(h) + 'px'; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
   if (gm) gm.resize(vw, canvas.width / vw);
 }
@@ -105,6 +106,7 @@ export function TankView({ room, pid, host, status, link, onExit, onClose, onPos
   const [lobbyWatch, setLobbyWatch] = useState(!!watchStart), [watchPid, setWatchPid] = useState(null), [pairTo, setPairTo] = useState(''), [pad, setPad] = useState(touchy), [help, setHelp] = useState(false);
   const canvasRef = useRef(null), game = useRef(null), wrapRef = useRef(null), watchRef = useRef(null); watchRef.current = watchPid;
   const me = S && S.players.find((p) => p.pid === pid);
+  const isMe = !!me;
   const inBattle = S && (S.phase === 'countdown' || S.phase === 'battle');
   const showArena = inBattle;
   // one engine per match on this screen (players drive; everyone else spectates)
@@ -116,7 +118,9 @@ export function TankView({ room, pid, host, status, link, onExit, onClose, onPos
     const f = () => fit(canvasRef.current, gm); f(); addEventListener('resize', f); document.addEventListener('fullscreenchange', f);
     return () => { removeEventListener('resize', f); document.removeEventListener('fullscreenchange', f); gm.destroy(); game.current = null; };
   }, [showArena, meKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (inBattle && wrapRef.current && wrapRef.current.scrollIntoView) wrapRef.current.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, [inBattle]);   // bring the arena on screen when the match starts
+  // on a phone the arena fills the screen as the match starts (true full screen follows the first touch where allowed);
+  // on a computer it scrolls into view
+  useEffect(() => { const el = wrapRef.current; if (!inBattle || !el) return; if (pad && me) setFull(el, true, { real: false }); else if (el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, [inBattle, isMe]); // eslint-disable-line react-hooks/exhaustive-deps
   const count = S && S.phase === 'countdown' ? Math.max(1, Math.ceil((S.startAt - room.now()) / 1000)) : null;
   useEffect(() => { if (count != null) sfx('tank', 'count'); }, [count]);
   const battling = S && S.phase === 'battle';
@@ -186,10 +190,10 @@ export function TankView({ room, pid, host, status, link, onExit, onClose, onPos
       )}
       {inBattle && (
         <div className="gamegrid playing tankgrid">
-          <div className="boardwrap tankwrap" ref={wrapRef}>
+          <div className="boardwrap tankwrap" ref={wrapRef} onPointerDownCapture={() => { if (pad) upgradeFull(); }}>
             <div className="tankstage"><canvas ref={canvasRef} className="tankcanvas" aria-label="Tank Fire arena" tabIndex={0} onContextMenu={(e) => e.preventDefault()} />
               {count != null && <div className="countdown" key={count}>{count}</div>}
-              <div className="dashfs"><SoundToggle music /><FullscreenButton target={wrapRef} label="Full screen" /></div>
+              <div className="dashfs"><SoundToggle music /><FullscreenButton target={wrapRef} label="Full screen" landscape /></div>
               {me && pad && <TouchPad game={game} />}</div>
             {me && !pad && <ActionBar game={game} />}
             {me && <p className="small center padhint">{pad ? <button type="button" className="link" onClick={() => setPad(false)}>Use keyboard + mouse</button> : <>WASD move · mouse aim · Space fire · E special · R reload · <button type="button" className="link" onClick={() => setPad(true)}>Show touch controls</button></>} · <button type="button" className="link" onClick={() => setHelp(true)}>❓ How to play</button></p>}

@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="M&amp;C Trivia">
 <meta name="theme-color" content="#0a0f24">
+<!--CSP-->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%23ffc83d%22/%3E%3Ctext x=%2250%22 y=%2264%22 font-size=%2238%22 font-weight=%22800%22 text-anchor=%22middle%22 font-family=%22Arial%22 fill=%22%231b1400%22%3EM%26amp;C%3C/text%3E%3C/svg%3E">
 <title>M&amp;C Trivia</title>
 <!--FONTS-->
@@ -49,11 +50,11 @@ button,input,select{font:inherit;color:inherit}
 .ib.snd[aria-pressed=false]{opacity:.6}
 .dashfs{position:absolute;bottom:10px;right:10px;display:flex;gap:6px;align-items:center}
 .dashfs .b.sm,.dashfs .ib{background:rgba(10,15,36,.6);backdrop-filter:blur(6px)}
-.dashwrap:fullscreen{background:radial-gradient(1200px 600px at 50% 0,#1b2a6b,#0a0f24);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:8px}
-.dashwrap:fullscreen .pad{width:100%;max-width:1100px}.dashwrap:fullscreen .dashstage{display:flex;justify-content:center}
-.board-room:fullscreen,.host:fullscreen{overflow:auto;background:var(--bg);padding:16px}
-.board-room:fullscreen .lboard,.board-room:fullscreen svg{max-height:82vh}
-.host:fullscreen{font-size:118%}
+.dashwrap:is(:fullscreen,.fullview){background:radial-gradient(1200px 600px at 50% 0,#1b2a6b,#0a0f24);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:8px}
+.dashwrap:is(:fullscreen,.fullview) .pad{width:100%;max-width:1100px}.dashwrap:is(:fullscreen,.fullview) .dashstage{display:flex;justify-content:center}
+.board-room:is(:fullscreen,.fullview),.host:is(:fullscreen,.fullview){overflow:auto;background:var(--bg);padding:16px}
+.board-room:is(:fullscreen,.fullview) .lboard,.board-room:is(:fullscreen,.fullview) svg{max-height:82vh}
+.host:is(:fullscreen,.fullview){font-size:118%}
 .timepick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.timepick::before{content:'⏱ Time per question';font-size:13px;font-weight:600;color:var(--mute);margin-right:4px}
 .tpk{min-height:34px;min-width:52px;padding:0 10px;border-radius:10px;border:1px solid var(--line2);background:var(--bg2);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer}
 .tpk.on{background:var(--gold);border-color:var(--gold);color:var(--goldink)}
@@ -100,6 +101,59 @@ button,input,select{font:inherit;color:inherit}
 /* glass touches */
 .panel,.pcard,.qcard{backdrop-filter:blur(8px)}
 @media (max-width:640px){.dock{left:8px;right:8px;bottom:8px;justify-content:center}.chatpanel{right:8px;left:8px;width:auto;bottom:120px}.dashwrap .pad{margin-bottom:70px}}
+</style>
+<style>
+/* Full view: a game fills the window (works on iPhone and in the installed app; real full screen is added where allowed) */
+html.fullview-on,html.fullview-on body{overflow:hidden;overscroll-behavior:none;height:100%}
+.fullview{position:fixed!important;inset:0!important;z-index:55;margin:0!important;max-width:none!important;border-radius:0!important;overflow:auto;-webkit-overflow-scrolling:touch}
+.dashwrap.fullview{padding:calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left))}
+.board-room.fullview,.host.fullview{padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+/* Tank Fire + Turbo Drift in the full view */
+.tankwrap.fullview{display:flex;flex-direction:column;overflow:hidden;border:0;background:#0a0f24;box-shadow:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.tankwrap.fullview .tankstage{flex:1 1 auto;min-height:0;border-radius:0;box-shadow:none;display:flex;flex-direction:column}
+.tankwrap.fullview .tankcanvas{flex:0 0 auto}
+.tankwrap.fullview .padhint{display:none}
+.tankwrap.fullview .watchpick,.tankwrap.fullview .actionbar{flex:0 0 auto;padding:6px 8px;margin:0}
+.tankwrap.fullview .dashfs,.tankstage:has(.tankpad) .dashfs{top:calc(6px + env(safe-area-inset-top));bottom:auto;left:50%;right:auto;transform:translateX(-50%)}
+.tankstage:has(.tankpad) .dashfs{top:6px}
+.tankwrap.fullview .dashfs .b.sm{padding:6px 10px;font-size:.8rem}
+.tb,.steer,.stick{-webkit-touch-callout:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+/* the talk bar becomes a slim column at the side, clear of the track's dashboard and the controls */
+html.fullview-on body:has(.tankwrap.fullview) .dock{top:calc(112px + env(safe-area-inset-top));bottom:auto;left:calc(4px + env(safe-area-inset-left));right:auto;flex-direction:column;flex-wrap:nowrap;padding:4px;gap:4px;max-width:none;justify-content:flex-start}
+html.fullview-on body:has(.tankwrap.fullview) .dock .dk{min-width:38px;min-height:38px;padding:0 6px;font-size:16px}
+html.fullview-on body:has(.tankwrap.fullview) .dock .dk span,html.fullview-on body:has(.tankwrap.fullview) .dock .vchips{display:none}
+html.fullview-on body:has(.tankwrap.fullview) .chatpanel{bottom:auto;top:calc(8px + env(safe-area-inset-top));height:min(300px,45vh)}
+/* upright phone: the controls sit under the track instead of on top of it */
+@media (orientation:portrait){
+  .tankwrap.fullview .tankpad{position:static;pointer-events:auto;flex:0 0 auto;align-items:center;gap:10px;padding:12px 12px 16px;background:linear-gradient(180deg,#121a3d,#0a0f24);border-top:1px solid rgba(255,255,255,.1)}
+  .tankwrap.fullview .dashfs{position:static;transform:none;justify-content:center;padding:6px 0;background:#0d1330;order:2}
+  .tankwrap.fullview .tankpad{order:3}
+  .tankwrap.fullview .turbopad .steer{flex:1 1 auto;width:auto;min-width:130px;max-width:220px;height:66px}
+  .tankwrap.fullview .turbobtns{margin:0;gap:8px}
+  .tankwrap.fullview .turbobtns .tb{width:52px;height:52px}
+  .tankwrap.fullview .turbobtns .tb.brake,.tankwrap.fullview .turbobtns .tb.drift{width:auto;height:54px}
+  .tankwrap.fullview .tankpad .stick{width:104px;height:104px}
+  .tankwrap.fullview .tankbtns{margin:0}
+  html.fullview-on body:has(.tankwrap.fullview) .dock{top:calc(110px + env(safe-area-inset-top))}
+}
+/* sideways phone: everything on the track, steering bottom-left, buttons bottom-right */
+@media (orientation:landscape) and (max-height:520px){
+  .tankwrap.fullview .tankpad{padding:8px calc(12px + env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+  html.fullview-on body:has(.tankwrap.fullview) .dock{top:calc(118px + env(safe-area-inset-top))}
+  html.fullview-on body:has(.tankwrap.fullview) .dock .dk{min-width:34px;min-height:34px}
+}
+/* Office Dash / Devil's Door full view: the talk bar shrinks to a row at the top right, clear of ◀ ▶ and JUMP */
+html.fullview-on body:has(.dashwrap.fullview) .dock{top:calc(6px + env(safe-area-inset-top));right:calc(6px + env(safe-area-inset-right));bottom:auto;left:auto;padding:4px;gap:4px;flex-wrap:nowrap;justify-content:flex-end}
+html.fullview-on body:has(.dashwrap.fullview) .dock .dk{min-width:36px;min-height:36px;padding:0 6px;font-size:16px}
+html.fullview-on body:has(.dashwrap.fullview) .dock .dk span{display:none}
+html.fullview-on body:has(.dashwrap.fullview) .chatpanel{bottom:auto;top:calc(52px + env(safe-area-inset-top));height:min(300px,50vh)}
+.dashwrap.fullview .pad{margin-bottom:0}
+/* phone lobby: three compact car cards in a row so the team buttons stay close */
+@media (max-width:560px){
+  .carcards{grid-template-columns:repeat(3,1fr);gap:6px}.carcard{padding:8px 4px;border-radius:12px}.carcard b{font-size:.82rem}.carcard small{font-size:.68rem}
+  .carcard .stats{display:none}.carart{max-width:86px}
+  .turbo-room .gamegrid,.tank-room .gamegrid{padding-bottom:84px}
+}
 </style>
 </head>
 <body>

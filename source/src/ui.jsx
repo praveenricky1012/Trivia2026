@@ -335,18 +335,48 @@ export function SoundToggle({ music }) {
     </span>
   );
 }
-export function FullscreenButton({ target, label = 'Full screen' }) {
-  const [fs, setFs] = useState(false);
-  useEffect(() => { const on = () => setFs(!!document.fullscreenElement); document.addEventListener('fullscreenchange', on); return () => document.removeEventListener('fullscreenchange', on); }, []);
-  const can = typeof document !== 'undefined' && document.fullscreenEnabled;
-  const toggle = async () => {
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else { const el = target && target.current; if (el) { await el.requestFullscreen({ navigationUI: 'hide' }); try { await screen.orientation.lock('landscape'); } catch { /* phones that allow it */ } } }
-    } catch { /* not allowed */ }
-  };
-  if (!can) return null;
-  return <button type="button" className="b sm fsbtn" onClick={toggle} aria-pressed={fs}>{fs ? '🗗 Exit full screen' : '⛶ ' + label}</button>;
+// Full screen that works everywhere: the game area fills the window (CSS .fullview), and where the browser allows it
+// (Android, computers) the whole page also goes truly full screen, hiding the browser bars. iPhones and the installed
+// iPhone app have no full-screen API, so they get the fill-the-window view alone. The talk bar and dialogs stay usable.
+let realEntered = false;
+const canReal = () => typeof document !== 'undefined' && !!document.fullscreenEnabled && !(window.matchMedia && matchMedia('(display-mode: fullscreen)').matches);
+export const isFull = (el) => !!el && (el.classList.contains('fullview') || document.fullscreenElement === el);
+const nudge = () => { window.dispatchEvent(new Event('resize')); window.dispatchEvent(new Event('mct-full')); setTimeout(() => window.dispatchEvent(new Event('resize')), 300); };
+export function setFull(el, on, { real = true, landscape = false } = {}) {
+  if (!el) return;
+  el.classList.toggle('fullview', on); document.documentElement.classList.toggle('fullview-on', on || !!document.querySelector('.fullview'));
+  if (on && real && canReal() && !document.fullscreenElement) {
+    document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => { realEntered = true; if (landscape) screen.orientation.lock('landscape').catch(() => {}); }).catch(() => {});
+  }
+  if (!on && document.fullscreenElement && realEntered) { realEntered = false; document.exitFullscreen().catch(() => {}); }
+  nudge();
+}
+// a game that filled the screen by itself on a phone asks for the real thing on the player's first touch
+export function upgradeFull() { if (canReal() && !document.fullscreenElement && document.querySelector('.fullview')) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => { realEntered = true; nudge(); }).catch(() => {}); }
+if (typeof document !== 'undefined') document.addEventListener('fullscreenchange', () => {
+  // Esc / back gesture leaves true full screen: leave the filled view too, if it came with it
+  if (!document.fullscreenElement && realEntered) { realEntered = false; document.querySelectorAll('.fullview').forEach((e) => e.classList.remove('fullview')); document.documentElement.classList.remove('fullview-on'); nudge(); }
+});
+// height left for the canvas inside a full-screen game area, after the controls and bars laid out around it
+export function fullCanvasH(wrap, canvas) {
+  const cs = getComputedStyle(wrap); let h = wrap.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const flow = (el) => { const s = getComputedStyle(el); return s.display !== 'none' && s.position !== 'absolute' && s.position !== 'fixed'; };
+  const stage = canvas.parentElement;
+  for (const el of wrap.children) if (el !== stage && flow(el)) h -= el.offsetHeight;
+  if (stage !== wrap) for (const el of stage.children) if (el !== canvas && flow(el)) h -= el.offsetHeight;
+  return Math.max(160, h);
+}
+export function FullscreenButton({ target, label = 'Full screen', landscape = false }) {
+  const [, setV] = useState(0);
+  useEffect(() => {
+    const on = () => setV((x) => x + 1); addEventListener('mct-full', on); document.addEventListener('fullscreenchange', on);
+    const el = target && target.current;
+    return () => { removeEventListener('mct-full', on); document.removeEventListener('fullscreenchange', on);
+      // the game area went away (race over, left the room): never leave the page locked
+      setTimeout(() => { if (el && !el.isConnected) el.classList.remove('fullview'); if (!document.querySelector('.fullview')) { document.documentElement.classList.remove('fullview-on'); if (document.fullscreenElement && realEntered) { realEntered = false; document.exitFullscreen().catch(() => {}); } } }, 0); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const fs = isFull(target && target.current);
+  return <button type="button" className="b sm fsbtn" onClick={() => setFull(target.current, !fs, { landscape })} aria-pressed={fs}>{fs ? '✕ Exit full screen' : '⛶ ' + label}</button>;
 }
 
 /* ---------- organiser moderation, invites and ready checks (shared by every game) ---------- */
