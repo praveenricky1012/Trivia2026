@@ -47,6 +47,14 @@ a time limit; everyone races at once with ghosts of the others on screen. The li
 points, then fewest deaths. Points per level: 300, a speed bonus up to 300, minus 15 per death (never below 100).
 Every level is checked by an automatic solver so all 15 can be beaten.
 
+**Devil's Return: 6 new levels (16–21),** each with a trap the first 15 never used:
+🧲 **Magnet Ceiling** (magnets hum on a rhythm and yank you into the spikes) · 🔦 **Laser Rhythm** (beams fire in a
+wave, cross on the beat) · 🔃 **Gravity Switch** (pads flip gravity: walk the ceiling over a spike pit) ·
+🚩 **Fake Checkpoint** (a real flag saves your spot; its twin kills you) · 🌉 **Bridge Collapse** (planks fall behind
+you, don't stop) · 👤 **Shadow Chaser** (your shadow replays your path a moment later: stand still and it catches you).
+The organiser picks levels 1–5, 1–10, the classic 1–15, Devil's Return, or all 21. The level checker proves every level
+can be beaten, and that none of the new ones can be won by just holding Right.
+
 ## Talk and chat
 
 - **Voice:** press 🎙️ Join voice in any lobby or game. Voice goes straight between devices (WebRTC) with echo
@@ -185,6 +193,7 @@ Developed by Praveen😉
 
 ## Version history
 
+- **3.4.0** (23 Dec 2026): Devil's Door: Devil's Return, 6 new levels (magnets, laser rhythm, gravity switches, real and fake checkpoints, collapsing bridge, shadow chaser); level sets in setup.
 - **3.3.0** (23 Dec 2026): new game Turbo Drift Arena (6 tracks, 3 car classes, drift mini-turbos, nitro, ramps, oil, boost pads, roadblocks, missiles, traps, shields, ram dash, team scoring, live lap and sector board, spectating); phone layout fixes for Tank Fire.
 - **3.2.0** (23 Dec 2026): new game Tank Fire (team arena, 8 arenas, up to 4 teams of 2, power-ups, storm, spectate, organiser controls); keyboard controls for the quiz, Ludo and Snakes & Ladders; Watch buttons on the home page.
 - **3.1.0** (23 Dec 2026): home-page announcement board with one-tap join; custom room codes and `?room=` links; spectate mode in every game (watch live after your match, watch other live games); organiser mute / mute all; ask-to-join and let-in mid-game; quiz team-up requests; 6-player Ludo; HD Opus voice.
