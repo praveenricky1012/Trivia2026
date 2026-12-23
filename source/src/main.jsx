@@ -559,7 +559,7 @@ const HOSTABLE = [
   { id: 'ludo', icon: '🎲', name: 'Ludo', blurb: '2 to 4 players online' },
   { id: 'snakes', icon: '🐍', name: 'Snakes & Ladders', blurb: '2 to 6 players online' },
   { id: 'dash', icon: '🏃', name: 'Office Dash', blurb: 'Live platformer race, up to 16 players, 3 levels' },
-  { id: 'devil', icon: '😈', name: 'Devil’s Door', blurb: 'Troll platformer race: 15 levels of traps, up to 16 players' },
+  { id: 'devil', icon: '😈', name: 'Devil’s Door', blurb: 'Troll platformer race: 21 levels of traps, up to 16 players' },
   { id: 'tank', icon: '💥', name: 'Tank Fire', blurb: 'Team tank arena: up to 4 teams of 2, 8 arenas, 5 to 10 minutes' },
   { id: 'turbo', icon: '🏎️', name: 'Turbo Drift', blurb: 'Team racing + combat: drift, nitro, jumps and weapons, 6 tracks' },
 ];
@@ -576,16 +576,24 @@ function DashSetup({ onCreate, onBack }) {
     </div>
   );
 }
+const DEVIL_SETS = [
+  { key: 5, ids: [0, 1, 2, 3, 4], icon: '🙂', title: 'Levels 1 to 5', sub: 'Quick warm-up' },
+  { key: 10, ids: [...Array(10).keys()], icon: '😬', title: 'Levels 1 to 10', sub: 'Getting nasty' },
+  { key: 15, ids: [...Array(15).keys()], icon: '😈', title: 'Levels 1 to 15', sub: 'The classic gauntlet' },
+  { key: 'new', ids: [15, 16, 17, 18, 19, 20], icon: '🆕', title: 'Devil’s Return', sub: '6 new levels: magnets, lasers, switches, fake flags, bridges, your shadow' },
+  { key: 21, ids: [...Array(21).keys()], icon: '🔥', title: 'All 21 levels', sub: 'Everything. Good luck.' },
+];
 function DevilSetup({ onCreate, onBack }) {
-  const [count, setCount] = useState(15); const [limit, setLimit] = useState(10);
+  const [set, setSet] = useState(15); const [limit, setLimit] = useState(10);
+  const chosen = DEVIL_SETS.find((x) => x.key === set) || DEVIL_SETS[2];
   return (
     <div className="setup"><p><button className="link" onClick={onBack}>← Back to dashboard</button></p>
       <h2>😈 Devil’s Door race</h2>
       <p className="small">Every level looks easy and hides one nasty trick. Everyone races the same levels at once and sees the others as ghosts. Most levels cleared wins, then most points (fewer deaths and faster times score more).</p>
-      <section><span className="lbl">How many levels?</span><div className="modes">{[5, 10, 15].map((n) => <button key={n} type="button" className={'modecard' + (count === n ? ' on' : '')} aria-pressed={count === n} onClick={() => setCount(n)}><span className="mi">{n === 5 ? '🙂' : n === 10 ? '😬' : '😈'}</span><b>Levels 1 to {n}</b><small>{n === 5 ? 'Quick warm-up' : n === 10 ? 'Getting nasty' : 'The full gauntlet'}</small></button>)}</div>
-        <ol className="levellist">{DEVIL_LEVELS.slice(0, count).map((l) => <li key={l.id}>{l.icon} {l.name}</li>)}</ol></section>
+      <section><span className="lbl">Which levels?</span><div className="modes">{DEVIL_SETS.map((x) => <button key={x.key} type="button" className={'modecard' + (set === x.key ? ' on' : '')} aria-pressed={set === x.key} onClick={() => setSet(x.key)}><span className="mi">{x.icon}</span><b>{x.title}</b><small>{x.sub}</small></button>)}</div>
+        <ol className="levellist">{chosen.ids.map((id) => <li key={id} value={id + 1}>{DEVIL_LEVELS[id].icon} {DEVIL_LEVELS[id].name}</li>)}</ol></section>
       <section><label className="lbl" htmlFor="vl">Time limit</label><select id="vl" className="in" style={{ maxWidth: 220 }} value={limit} onChange={(e) => setLimit(Number(e.target.value))}>{[5, 8, 10, 15, 20].map((n) => <option key={n} value={n}>{n} minutes</option>)}</select></section>
-      <button className="b big go full" onClick={() => onCreate({ levels: DEVIL_LEVELS.slice(0, count).map((l) => l.id), limitMin: limit })}>Create the race room ▶</button>
+      <button className="b big go full" onClick={() => onCreate({ levels: chosen.ids, limitMin: limit })}>Create the race room ▶</button>
     </div>
   );
 }

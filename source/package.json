@@ -1,6 +1,6 @@
 {
   "name": "mc-trivia",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "description": "M&C Trivia: live team quiz and board games",
   "scripts": {
     "build": "node build.mjs && PREVIEW=1 node build.mjs",

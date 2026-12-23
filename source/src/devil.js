@@ -1,4 +1,4 @@
-// Devil's Door: a troll platformer in 15 short levels. Every level looks simple and hides one nasty trick.
+// Devil's Door: a troll platformer in 21 short levels. Every level looks simple and hides one nasty trick.
 // DevilSim is the pure game logic (fixed 60 steps a second, deterministic, no DOM) so levels can be checked by a bot;
 // DevilGame draws it on a canvas, reads the keys/touch pad, and reports progress to the race.
 import { sfx } from './sfx.js';
@@ -83,7 +83,7 @@ export const DEVIL_MAPS = [
     '..............................', '..............................', '..............................', '..............................', '..............................', '..............................',
     '..........MMMM....MMMM........', '..........vvvv....vvvv........', '..............................', '..............................',
     '..............................', '..P........................D..', '##############################', '##############################'],
-  { magnet: { on: 70, off: 70, split: 16 } }),
+  { magnet: { on: 70, off: 70, split: 16, offset: 80 } }),
   L('Laser Rhythm', 'Dance to the beat. 🔦', [
     '..............................', '..............................', '..............................', '..............................', '..............................', '..............................', '..............................',
     '.......#...#...#...#...#......', '.......L...L...L...L...L......', '..............................',
@@ -257,7 +257,7 @@ export class DevilSim {
     const dr = this.door(); if (dr && rect(body, dr)) { this.won = true; this.event('win', p.x, p.y); }
   }
   pulseOn() { return (this.st.t % 100) < 50; }
-  magnetOn(x) { const m = this.def.magnet; if (!m) return false; const ph = x >= m.split ? m.on : 0; return ((this.st.t + ph) % (m.on + m.off)) < m.on; }
+  magnetOn(x) { const m = this.def.magnet; if (!m) return false; const ph = (x >= m.split ? m.on : 0) + (m.offset || 0); return ((this.st.t + ph) % (m.on + m.off)) < m.on; }
   magnetPull() {
     if (!this.def.magnet) return false; const p = this.p, x0 = Math.floor(p.x / T), x1 = Math.floor((p.x + p.w - 0.01) / T);
     for (let x = x0; x <= x1; x++) for (let y = 0; y < Math.floor(p.y / T); y++) if (this.tile(x, y) === 'M' && this.magnetOn(x)) return true;
