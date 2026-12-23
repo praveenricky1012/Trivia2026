@@ -9,21 +9,53 @@ export function cleanAvatar(a) {
 const first = (n) => (String(n).length <= 14 ? String(n) : String(n).split(/\s+/)[0]);   // short names stay whole
 const pickOne = (arr, seed) => arr[Math.abs([...String(seed)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) % arr.length];
 export const TURN_MS = 30000;
-// Organiser moderation, shared by every game: 'kick' removes a player (they can't rejoin) and 'unkick' lets them back in.
+// Organiser moderation, shared by every game:
+//  kick / unkick    remove a player (they can't rejoin) / let them back in
+//  spec             move a player to the spectators (the organiser for anyone, or a player for themself)
+//  admit            let a spectator, or someone who asked to join mid-game, into the game
+//  vmute / vmuteAll the organiser mutes one player's voice, or everyone's
 const kickedOf = (S) => (S.kicked ||= []);
 const norm = (n) => String(n || '').trim().toLowerCase();
+export const ROOM_EVENTS = ['kick', 'unkick', 'spec', 'admit', 'vmute', 'vmuteAll'];
+const ROOM_SET = new Set(ROOM_EVENTS);
 // a removed player can't come back, on a new device or under the same name, until the organiser allows it
 export const isBlocked = (S, e) => kickedOf(S).includes(e.pid) || Object.values(S.kickedNames || {}).includes(norm(e.name));
-function moderate(S, e, onKick) {
-  if (!e.byHost || (e.t !== 'kick' && e.t !== 'unkick') || typeof e.target !== 'string') return false;
+// h: { remove(player, index, why), admit(pid, entry, at) → true if a seat was found }
+export function moderate(S, e, h) {
+  if (!ROOM_SET.has(e.t)) return false;
+  S.kickedNames ||= {}; S.spect ||= {}; S.waiting ||= {}; S.vmuted ||= {};
+  const say = (text, kind) => { S.events.unshift({ at: e.at, text, kind }); if (S.events.length > 12) S.events.pop(); };
+  if (e.t === 'spec') {   // the organiser moves someone, or a player steps out to watch
+    const target = e.byHost ? e.target : e.pid; if (typeof target !== 'string') return true;
+    const i = S.players.findIndex((p) => p.pid === target);
+    if (i >= 0) { const p = S.players[i]; S.players.splice(i, 1); if (S.ready) delete S.ready[target]; h.remove(p, i, 'spec'); S.spect[target] = { name: p.name, avatar: p.avatar || null, byHost: !!e.byHost }; say(`${p.name} is now watching 👁️`, 'spec'); }
+    else if (S.waiting[target] && e.byHost) { S.spect[target] = { ...S.waiting[target], byHost: true }; delete S.waiting[target]; }
+    return true;
+  }
+  if (!e.byHost || typeof (e.target || '') !== 'string') return true;
+  if (e.t === 'vmute') { if (e.on) S.vmuted[e.target] = true; else delete S.vmuted[e.target]; return true; }
+  if (e.t === 'vmuteAll') { S.muteAll = !!e.on; if (!e.on) S.vmuted = {}; say(e.on ? 'The organiser muted everyone 🔇' : 'Voice is open again 🎙️', 'mute'); return true; }
+  if (e.t === 'admit') {
+    const entry = S.spect[e.target] || S.waiting[e.target]; if (!entry || kickedOf(S).includes(e.target)) return true;
+    if (h.admit(e.target, entry, e.at)) { delete S.spect[e.target]; delete S.waiting[e.target]; say(`${entry.name} joined the game ➕`, 'join'); }
+    return true;
+  }
   const k = kickedOf(S);
-  S.kickedNames ||= {};
   if (e.t === 'unkick') { S.kicked = k.filter((x) => x !== e.target); delete S.kickedNames[e.target]; return true; }
   if (!k.includes(e.target)) k.push(e.target);
+  for (const pool of [S.spect, S.waiting]) if (pool[e.target]) { S.kickedNames[e.target] = norm(pool[e.target].name); delete pool[e.target]; }
   const i = S.players.findIndex((p) => p.pid === e.target);
-  if (i >= 0) S.kickedNames[e.target] = norm(S.players[i].name);
-  if (i >= 0) { const p = S.players[i]; S.players.splice(i, 1); onKick(p, i); S.events.unshift({ at: e.at, text: `${p.name} was removed by the organiser`, kind: 'kick' }); }
+  if (i >= 0) { const p = S.players[i]; S.kickedNames[e.target] = norm(p.name); S.players.splice(i, 1); if (S.ready) delete S.ready[e.target]; h.remove(p, i, 'kick'); say(`${p.name} was removed by the organiser`, 'kick'); }
   return true;
+}
+// someone who can't take a seat right now (game running or full) waits for the organiser to let them in
+export function wantsIn(S, e) {
+  S.waiting ||= {}; S.spect ||= {};
+  if (S.players.some((p) => p.pid === e.pid) || S.waiting[e.pid]) return;
+  const sp = S.spect[e.pid];
+  if (sp && sp.byHost) return;                    // moved to the spectators by the organiser: they decide
+  delete S.spect[e.pid];
+  S.waiting[e.pid] = { name: String(e.name || (sp && sp.name) || 'Player').slice(0, 24), avatar: cleanAvatar(e.avatar) || (sp && sp.avatar) || null, at: e.at };
 }
 // turn games: keep the turn on the right player after someone leaves; a lone survivor wins
 function afterTurnKick(S, i, at, resetTurn) {
@@ -35,7 +67,7 @@ function afterTurnKick(S, i, at, resetTurn) {
   else if (i === turnIdx) { S.turn = turnIdx % S.players.length; resetTurn(); S.deadline = at + TURN_MS; }
   else S.turn = turnIdx;
 }
-export const GAME_TYPES = ['join', 'leave', 'roll', 'move', 'skip', 'emote', 'ready'];   // 'start' is organiser-only (signed)
+export const GAME_TYPES = ['join', 'leave', 'roll', 'move', 'skip', 'emote', 'ready', 'spec'];   // 'start' is organiser-only (signed)
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h; }
 const die = (seed, n) => 1 + (hash(seed + ':' + n) % 6);
 const sorted = (log, gid) => log.filter((e) => e.gid === gid).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
@@ -52,38 +84,63 @@ export const LINES = {
 };
 
 /* ================= Ludo rules ================= */
+// The board has one arm per colour: 4 arms (classic, 2 to 4 players) or 6 arms (5 or 6 players).
+// Each arm adds 13 squares to the shared track; every colour has 5 home squares, then home.
+export const LUDO_HEX = { red: '#ff5c6c', green: '#34d399', yellow: '#ffc83d', blue: '#3ab0ff', purple: '#b69cff', orange: '#ff8a3d' };
 export const LUDO_COLORS = [
-  { id: 'red', name: 'Red', hex: '#ff5c6c', start: 0 }, { id: 'green', name: 'Green', hex: '#34d399', start: 13 },
-  { id: 'yellow', name: 'Yellow', hex: '#ffc83d', start: 26 }, { id: 'blue', name: 'Blue', hex: '#3ab0ff', start: 39 },
+  { id: 'red', name: 'Red', hex: LUDO_HEX.red, start: 0 }, { id: 'green', name: 'Green', hex: LUDO_HEX.green, start: 13 },
+  { id: 'yellow', name: 'Yellow', hex: LUDO_HEX.yellow, start: 26 }, { id: 'blue', name: 'Blue', hex: LUDO_HEX.blue, start: 39 },
 ];
+export const LUDO_ARMS = { 4: ['red', 'green', 'yellow', 'blue'], 6: ['red', 'orange', 'yellow', 'green', 'blue', 'purple'] };
+export const LUDO_MAX = 6;
 export const SAFE = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
-export const FINISH = 56;   // 0..50 main track (51 squares), 51..55 home column, 56 home
-const seatOrder = (n) => (n === 2 ? ['red', 'yellow'] : n === 3 ? ['red', 'green', 'yellow'] : ['red', 'green', 'yellow', 'blue']);
-export const abs = (color, p) => (LUDO_COLORS.find((c) => c.id === color).start + p) % 52;
+export const FINISH = 56;   // classic board: 0..50 main track (51 squares), 51..55 home column, 56 home
+export const ludoGeom = (arms) => ({ arms, ring: 13 * arms, lastMain: 13 * arms - 2, finish: 13 * arms + 4 });
+export const isSafe = (cell) => cell % 13 === 0 || cell % 13 === 8;
+const seatOrder = (n) => (n === 2 ? ['red', 'yellow'] : n === 3 ? ['red', 'green', 'yellow'] : n === 4 ? LUDO_ARMS[4] : n === 5 ? ['red', 'orange', 'yellow', 'green', 'blue'] : LUDO_ARMS[6]);
+export const abs = (color, p) => (LUDO_COLORS.find((c) => c.id === color).start + p) % 52;   // classic board
+export const absCell = (S, color, p) => ((S.armColors || LUDO_ARMS[4]).indexOf(color) * 13 + p) % (S.ring || 52);
 export function ludoMoves(st, color, roll) {
+  const fin = st.finish || FINISH;
   return st.tokens[color].map((p, k) => {
-    if (p === FINISH) return null;
+    if (p === fin) return null;
     if (p === -1) return roll === 6 ? k : null;
-    return p + roll <= FINISH ? k : null;
+    return p + roll <= fin ? k : null;
   }).filter((k) => k != null);
 }
 export function ludo(script, logIn, now) {
-  const S = { game: 'ludo', points: {}, kicked: [], ready: {}, gid: script.gid, room: script.room, players: [], seats: {}, phase: 'lobby', turn: 0, roll: null, rolls: 0, sixes: 0, tokens: {}, events: [], winner: null, deadline: null, now, last: null, createdAt: script.createdAt };
+  const S = { game: 'ludo', points: {}, kicked: [], ready: {}, spect: {}, waiting: {}, vmuted: {}, gid: script.gid, room: script.room, players: [], seats: {}, phase: 'lobby', turn: 0, roll: null, rolls: 0, sixes: 0, tokens: {}, events: [], winner: null, deadline: null, now, last: null, createdAt: script.createdAt,
+    ...ludoGeom(4), armColors: LUDO_ARMS[4] };
   const log = sorted(logIn, script.gid);
   const say = (at, text, kind) => { S.events.unshift({ at, text, kind }); if (S.events.length > 10) S.events.pop(); };
   const cur = () => S.players[S.turn % S.players.length];
   const nextTurn = (at, extra) => { if (!extra) S.turn = (S.turn + 1) % S.players.length; S.roll = null; S.phase = 'roll'; S.deadline = at + TURN_MS; if (!extra) S.sixes = 0; };
+  const seat = (pid, entry, at) => {
+    if (S.phase === 'lobby') { if (S.players.length >= LUDO_MAX) return false; S.players.push({ pid, name: String(entry.name || 'Player').slice(0, 24), avatar: cleanAvatar(entry.avatar) }); S.points[pid] = S.points[pid] || 0; return true; }
+    if (S.phase === 'over') return false;
+    const free = S.armColors.filter((c) => !S.seats[c]); if (!free.length) return false;   // every arm on this board is taken
+    const color = free[0]; S.seats[color] = pid; S.tokens[color] = [-1, -1, -1, -1];
+    S.players.push({ pid, name: String(entry.name || 'Player').slice(0, 24), avatar: cleanAvatar(entry.avatar), color }); S.points[pid] = S.points[pid] || 0;
+    say(at, `${entry.name} takes ${color} 🎨`); return true;
+  };
+  const room = {
+    remove: (p, i) => { if (p.color) { delete S.tokens[p.color]; delete S.seats[p.color]; } afterTurnKick(S, i, S._at, () => { S.roll = null; S.phase = 'roll'; S.sixes = 0; }); },
+    admit: seat,
+  };
   for (const e of log) {
     if (e.at > now) break;
-    if (moderate(S, e, (p, i) => { if (p.color) { delete S.tokens[p.color]; delete S.seats[p.color]; } afterTurnKick(S, i, e.at, () => { S.roll = null; S.phase = 'roll'; S.sixes = 0; }); })) continue;
+    S._at = e.at;
+    if (moderate(S, e, room)) continue;
     if (e.t === 'join' && isBlocked(S, e)) continue;
-    if (e.t === 'join' && S.phase === 'lobby' && !S.players.find((p) => p.pid === e.pid) && S.players.length < 4) { S.players.push({ pid: e.pid, name: String(e.name || 'Player').slice(0, 24), avatar: cleanAvatar(e.avatar) }); S.points[e.pid] = 0; say(e.at, `${e.name} joined 👋`); continue; }
+    if (e.t === 'join' && S.phase === 'lobby' && !S.players.find((p) => p.pid === e.pid) && S.players.length < LUDO_MAX && !(S.spect[e.pid] && S.spect[e.pid].byHost)) { delete S.spect[e.pid]; S.players.push({ pid: e.pid, name: String(e.name || 'Player').slice(0, 24), avatar: cleanAvatar(e.avatar) }); S.points[e.pid] = 0; say(e.at, `${e.name} joined 👋`); continue; }
+    if (e.t === 'join') { wantsIn(S, e); continue; }
     if (e.t === 'leave' && S.phase === 'lobby') { S.players = S.players.filter((p) => p.pid !== e.pid); continue; }
     if (e.t === 'ready' && S.phase === 'lobby') { if (S.players.find((p) => p.pid === e.pid)) (S.ready ||= {})[e.pid] = !!e.on; continue; }
     if (e.t === 'emote') { const p = S.players.find((x) => x.pid === e.pid); if (p) say(e.at, `${first(p.name)}: ${String(e.emoji).slice(0, 4)}`, 'emote'); continue; }
     if (e.t === 'start' && S.phase === 'lobby' && S.players.length >= 2 && e.byHost) {
+      Object.assign(S, ludoGeom(S.players.length > 4 ? 6 : 4)); S.armColors = LUDO_ARMS[S.arms];
       const seats = seatOrder(S.players.length); S.players.forEach((p, k) => { p.color = seats[k]; S.seats[seats[k]] = p.pid; S.tokens[seats[k]] = [-1, -1, -1, -1]; });
-      S.phase = 'roll'; S.turn = 0; S.deadline = e.at + TURN_MS; S.startedAt = e.at; say(e.at, 'Game on! 🎲 Roll a six to leave base'); continue;
+      S.phase = 'roll'; S.turn = 0; S.deadline = e.at + TURN_MS; S.startedAt = e.at; say(e.at, `Game on! 🎲 ${S.arms === 6 ? '6-player board. ' : ''}Roll a six to leave base`); continue;
     }
     if (S.phase === 'roll' || S.phase === 'move') {
       const p = cur();
@@ -102,19 +159,20 @@ export function ludo(script, logIn, now) {
         S.points[p.pid] += from === -1 ? 10 : S.roll;   // points: 10 for leaving base, 1 per square
         S.last = { pid: p.pid, color: p.color, token: k, from, to, at: e.at, roll: S.roll };
         let extra = S.roll === 6;
-        if (to <= 50) {
-          const cell = abs(p.color, to);
-          if (!SAFE.has(cell)) {
-            for (const c of Object.keys(S.tokens)) if (c !== p.color) S.tokens[c].forEach((q, j) => { if (q >= 0 && q <= 50 && abs(c, q) === cell) { S.tokens[c][j] = -1; extra = true; S.points[p.pid] += 50; const v = S.players.find((x) => x.color === c); say(e.at, `${first(p.name)} captured ${first(v.name)}! ${pickOne(LINES.capture, e.id)}`, 'capture'); S.last.capture = c; } });
+        if (to <= S.lastMain) {
+          const cell = absCell(S, p.color, to);
+          if (!isSafe(cell)) {
+            for (const c of Object.keys(S.tokens)) if (c !== p.color) S.tokens[c].forEach((q, j) => { if (q >= 0 && q <= S.lastMain && absCell(S, c, q) === cell) { S.tokens[c][j] = -1; extra = true; S.points[p.pid] += 50; const v = S.players.find((x) => x.color === c); say(e.at, `${first(p.name)} captured ${first(v ? v.name : c)}! ${pickOne(LINES.capture, e.id)}`, 'capture'); S.last.capture = c; } });
           }
         }
-        if (to === FINISH) { extra = true; S.points[p.pid] += 100; say(e.at, `${first(p.name)}: ${pickOne(LINES.home, e.id)}`, 'home'); }
+        if (to === S.finish) { extra = true; S.points[p.pid] += 100; say(e.at, `${first(p.name)}: ${pickOne(LINES.home, e.id)}`, 'home'); }
         else if (S.roll === 6) say(e.at, `${first(p.name)}: ${pickOne(LINES.six, e.id)}`, 'six');
-        if (S.tokens[p.color].every((q) => q === FINISH)) { S.points[p.pid] += 250; S.phase = 'over'; S.winner = p.pid; S.deadline = null; say(e.at, `${p.name} wins! ${pickOne(LINES.win, e.id)}`, 'win'); continue; }
+        if (S.tokens[p.color].every((q) => q === S.finish)) { S.points[p.pid] += 250; S.phase = 'over'; S.winner = p.pid; S.deadline = null; say(e.at, `${p.name} wins! ${pickOne(LINES.win, e.id)}`, 'win'); continue; }
         nextTurn(e.at, extra);
       }
     }
   }
+  delete S._at;
   S.current = S.players.length && (S.phase === 'roll' || S.phase === 'move') ? cur() : null;
   return S;
 }
@@ -124,15 +182,24 @@ export const SNAKES = { 16: 6, 47: 26, 49: 11, 56: 53, 62: 19, 64: 60, 87: 24, 9
 export const LADDERS = { 1: 38, 4: 14, 9: 31, 21: 42, 28: 84, 36: 44, 51: 67, 71: 91, 80: 100 };
 const SNAKE_COLORS = ['#ff5c6c', '#3ab0ff', '#34d399', '#ffc83d', '#b69cff', '#ff8a5b'];
 export function snakes(script, logIn, now) {
-  const S = { game: 'snakes', points: {}, kicked: [], ready: {}, gid: script.gid, room: script.room, players: [], phase: 'lobby', turn: 0, rolls: 0, pos: {}, events: [], winner: null, deadline: null, now, last: null, createdAt: script.createdAt };
+  const S = { game: 'snakes', points: {}, kicked: [], ready: {}, spect: {}, waiting: {}, vmuted: {}, gid: script.gid, room: script.room, players: [], phase: 'lobby', turn: 0, rolls: 0, pos: {}, events: [], winner: null, deadline: null, now, last: null, createdAt: script.createdAt };
   const log = sorted(logIn, script.gid);
   const say = (at, text, kind) => { S.events.unshift({ at, text, kind }); if (S.events.length > 10) S.events.pop(); };
   const cur = () => S.players[S.turn % S.players.length];
   for (const e of log) {
     if (e.at > now) break;
-    if (moderate(S, e, (p, i) => { delete S.pos[p.pid]; afterTurnKick(S, i, e.at, () => {}); })) continue;
+    if (moderate(S, e, {
+      remove: (p, i) => { delete S.pos[p.pid]; afterTurnKick(S, i, e.at, () => {}); },
+      admit: (pid, entry) => {
+        if (S.players.length >= 6 || S.phase === 'over') return false;
+        const used = new Set(S.players.map((p) => p.color));
+        S.players.push({ pid, name: String(entry.name || 'Player').slice(0, 24), color: SNAKE_COLORS.find((c) => !used.has(c)), avatar: cleanAvatar(entry.avatar) }); S.points[pid] = S.points[pid] || 0;
+        if (S.phase !== 'lobby') S.pos[pid] = 0; return true;
+      },
+    })) continue;
     if (e.t === 'join' && isBlocked(S, e)) continue;
-    if (e.t === 'join' && S.phase === 'lobby' && !S.players.find((p) => p.pid === e.pid) && S.players.length < 6) { S.players.push({ pid: e.pid, name: String(e.name || 'Player').slice(0, 24), color: SNAKE_COLORS[S.players.length], avatar: cleanAvatar(e.avatar) }); S.points[e.pid] = 0; say(e.at, `${e.name} joined 👋`); continue; }
+    if (e.t === 'join' && S.phase === 'lobby' && !S.players.find((p) => p.pid === e.pid) && S.players.length < 6 && !(S.spect[e.pid] && S.spect[e.pid].byHost)) { delete S.spect[e.pid]; S.players.push({ pid: e.pid, name: String(e.name || 'Player').slice(0, 24), color: SNAKE_COLORS[S.players.length], avatar: cleanAvatar(e.avatar) }); S.points[e.pid] = 0; say(e.at, `${e.name} joined 👋`); continue; }
+    if (e.t === 'join') { wantsIn(S, e); continue; }
     if (e.t === 'leave' && S.phase === 'lobby') { S.players = S.players.filter((p) => p.pid !== e.pid); S.players.forEach((p, k) => { p.color = SNAKE_COLORS[k]; }); continue; }
     if (e.t === 'ready' && S.phase === 'lobby') { if (S.players.find((p) => p.pid === e.pid)) (S.ready ||= {})[e.pid] = !!e.on; continue; }
     if (e.t === 'emote') { const p = S.players.find((x) => x.pid === e.pid); if (p) say(e.at, `${first(p.name)}: ${String(e.emoji).slice(0, 4)}`, 'emote'); continue; }
@@ -164,7 +231,7 @@ export const autoSkip = (S, room) => (S.deadline && (S.phase === 'roll' || S.pha
 /* ================= Office Dash: live platformer race ================= */
 // Each player runs the levels on their own device; this only keeps the race: who joined, when it started,
 // who finished which level in what time. Ranking: most levels finished, then lowest total time.
-export const DASH_TYPES = ['join', 'leave', 'fin', 'emote', 'ready'];
+export const DASH_TYPES = ['join', 'leave', 'fin', 'emote', 'ready', 'spec'];
 export const DASH_LEVELS = [
   { id: 0, name: 'Monday Morning', icon: '☕' },
   { id: 1, name: 'Deadline Rush', icon: '⏰' },
@@ -183,14 +250,25 @@ export const dashPoints = (ms, coins, stomps) => 500 + Math.max(0, Math.round(10
 function makeRace({ game, defs, defaultLevels, points, lines, startLine, rank }) {
   return function race(script, logIn, now) {
     const S = { game, gid: script.gid, room: script.room, players: [], phase: 'lobby', levels: script.levels || defaultLevels, limitMs: (script.limitMin || 6) * 60000,
-      startAt: null, endAt: null, results: {}, events: [], rank: [], now, createdAt: script.createdAt, deadline: null, kicked: [], ready: {} };
+      startAt: null, endAt: null, results: {}, events: [], rank: [], now, createdAt: script.createdAt, deadline: null, kicked: [], ready: {}, spect: {}, waiting: {}, vmuted: {}, late: {} };
     const log = sorted(logIn, script.gid);
     const say = (at, text, kind) => { S.events.unshift({ at, text, kind }); if (S.events.length > 12) S.events.pop(); };
     for (const e of log) {
       if (e.at > now) break;
-      if (moderate(S, e, (p) => { delete S.results[p.pid]; delete S.ready[p.pid]; })) continue;
+      if (moderate(S, e, {
+        remove: (p, i, why) => { if (why === 'kick') delete S.results[p.pid]; delete S.ready[p.pid]; },
+        admit: (pid, entry, at) => {
+          if (S.players.length >= 16 || (S.endAt && at >= S.endAt)) return false;
+          const used = new Set(S.players.map((p) => p.color));
+          S.players.push({ pid, name: String(entry.name || 'Player').slice(0, 24), color: DASH_COLORS.find((c) => !used.has(c)) || DASH_COLORS[0], avatar: cleanAvatar(entry.avatar) });
+          S.results[pid] ||= { done: [], total: 0, coins: 0, points: 0, deaths: 0, finishedAt: null };
+          if (S.startAt && at > S.startAt) S.late[pid] = at;    // joined a running race: their clock starts now
+          return true;
+        },
+      })) continue;
       if (e.t === 'join' && isBlocked(S, e)) continue;
-      if (e.t === 'join' && !S.startAt && !S.players.find((p) => p.pid === e.pid) && S.players.length < 16) { S.players.push({ pid: e.pid, name: String(e.name || 'Player').slice(0, 24), color: DASH_COLORS[S.players.length], avatar: cleanAvatar(e.avatar) }); S.results[e.pid] = { done: [], total: 0, coins: 0, points: 0, deaths: 0, finishedAt: null }; say(e.at, `${e.name} joined 👋`); continue; }
+      if (e.t === 'join' && !S.startAt && !S.players.find((p) => p.pid === e.pid) && S.players.length < 16 && !(S.spect[e.pid] && S.spect[e.pid].byHost)) { delete S.spect[e.pid]; S.players.push({ pid: e.pid, name: String(e.name || 'Player').slice(0, 24), color: DASH_COLORS[S.players.length], avatar: cleanAvatar(e.avatar) }); S.results[e.pid] = { done: [], total: 0, coins: 0, points: 0, deaths: 0, finishedAt: null }; say(e.at, `${e.name} joined 👋`); continue; }
+      if (e.t === 'join') { if (!S.players.find((p) => p.pid === e.pid)) wantsIn(S, e); continue; }
       if (e.t === 'leave' && !S.startAt) { S.players = S.players.filter((p) => p.pid !== e.pid); S.players.forEach((p, k) => { p.color = DASH_COLORS[k]; }); continue; }
       if (e.t === 'ready' && !S.startAt) { if (S.players.find((p) => p.pid === e.pid)) S.ready[e.pid] = !!e.on; continue; }
       if (e.t === 'emote') { const p = S.players.find((x) => x.pid === e.pid); if (p) say(e.at, `${first(p.name)}: ${String(e.emoji).slice(0, 4)}`, 'emote'); continue; }
@@ -223,7 +301,7 @@ export const dash = makeRace({ game: 'dash', defs: DASH_LEVELS, defaultLevels: [
   rank: (ra, rb) => rb.done.length - ra.done.length || rb.points - ra.points || ra.total - rb.total });
 
 /* ================= Devil's Door: troll platformer race (15 levels) ================= */
-export const DEVIL_TYPES = ['join', 'leave', 'fin', 'emote', 'ready'];
+export const DEVIL_TYPES = ['join', 'leave', 'fin', 'emote', 'ready', 'spec'];
 export const DEVIL_LEVELS = [
   { id: 0, name: 'Floor Is Lying', icon: '🕳️' }, { id: 1, name: 'Surprise Spikes', icon: '📌' }, { id: 2, name: 'Wall Ambush', icon: '🧱' },
   { id: 3, name: 'Greedy Coin', icon: '🪙' }, { id: 4, name: 'Backwards Day', icon: '🔄' }, { id: 5, name: 'Trust Issues', icon: '👻' },

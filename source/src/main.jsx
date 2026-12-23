@@ -11,8 +11,10 @@ import {
   APP, DEFAULT_ROSTER, FUN_NAMES, ALL_DIFFS, store, myPid, first, teamOf, copyText, fx, confetti,
   Av, Scoreboard, Countdown, NextIn, Conn, Answered, RoundProgress, Leaderboard, RoundIntro, QMeta, QBody, Fact, Feed, Podium, DiffPicker,
   FetchPanel, HostTools, QueueBox, WITTY, pickOne, Generating, AwayNote, emojiBurst, winnerOf, SoundToggle, FullscreenButton,
-  KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark,
+  KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, forcedOf,
 } from './ui.jsx';
+import { useBoard, BoardFeed, BoardEditor, LiveGames } from './boardui.jsx';
+import { cleanCode, validCode, funCode, CODE_RE } from './board.js';
 import { AvatarPicker, savedAvatar } from './avatar.jsx';
 import { CommsDock, useComms } from './commsui.jsx';
 import { sfx } from './sfx.js';
@@ -41,7 +43,7 @@ function useRoomView(room, ms = 250) {
 }
 
 /* ---------- organiser screen ---------- */
-function HostScreen({ ctl, room, s, link, status, demo, onClose, fresh, onBank }) {
+function HostScreen({ ctl, room, s, link, status, demo, onClose, fresh, onBank, onPost }) {
   const comms = useComms(room.net, room.pid);
   const [copied, setCopied] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
@@ -62,7 +64,8 @@ function HostScreen({ ctl, room, s, link, status, demo, onClose, fresh, onBank }
       <div className="hbar">
         <div className="hid"><b className="htitle">{s.title}</b> <span className="pillcode">Room {s.room}</span> {demo ? <span className="conn">● Demo with bots</span> : <Conn st={status} />}{fresh && <span className="freshchip" data-testid="freshchip" title="Unplayed questions left in the bank">🧠 {fresh}</span>}</div>
         <div className="hctl">
-          {s.phase !== 'final' && <ManagePlayers players={players.map(([id, p]) => ({ pid: id, name: p.name, avatar: p.avatar, online: p.online || p.placeholder, extra: p.team ? teamOf(s, p.team).name : 'no team' }))} kicked={s.kicked} kickedNames={s.kickedNames} onKick={(id) => ctl.kick(id)} onAllow={(id) => ctl.unkick(id)} />}
+          <ManagePlayers players={players.filter(([, p]) => !p.spect).map(([id, p]) => ({ pid: id, name: p.name, avatar: p.avatar, online: p.online || p.placeholder, extra: p.team ? teamOf(s, p.team).name : 'no team' }))}
+            watching={players.filter(([, p]) => p.spect).map(([id, p]) => ({ pid: id, name: p.name, avatar: p.avatar }))} kicked={s.kicked} kickedNames={s.kickedNames} vmuted={s.vmuted} muteAll={s.muteAll} act={(t, d) => room.hostEvent(t, d)} />
           <FullscreenButton target={hostRef} />
           {s.phase !== 'lobby' && s.phase !== 'final' && (confirmEnd ? <><button className="b sm red" onClick={() => { setConfirmEnd(false); ctl.end(); }}>End now</button><button className="b sm" onClick={() => setConfirmEnd(false)}>Keep playing</button></> : <button className="b sm" onClick={() => setConfirmEnd(true)}>End game</button>)}
         </div>
@@ -75,7 +78,7 @@ function HostScreen({ ctl, room, s, link, status, demo, onClose, fresh, onBank }
         <div className="lobby">
           {!demo && (
             <div className="joinbox">
-              <InviteBox link={link} code={s.room} />
+              <InviteBox link={link} code={s.room} onPost={onPost} />
               <p className="kick">Players join here</p>
               <div className="joinrow"><input readOnly value={link} onFocus={(e) => e.target.select()} aria-label="Join link" /><button className="b" onClick={copy}>{copied ? 'Copied!' : 'Copy link'}</button></div>
               <p className="small">Or open the game link and enter room code <b className="code">{s.room}</b></p>
@@ -90,7 +93,7 @@ function HostScreen({ ctl, room, s, link, status, demo, onClose, fresh, onBank }
                     <div key={t.id} className={'team t' + t.id}>
                       <h3><span>{t.name}</span> <span className="cnt">{mem.length}</span></h3>
                       {mem.length ? <ul>{mem.map(([id, p]) => (
-                        <li key={id}><Av avatar={p.avatar} name={p.name} team={t.id} online={p.online || p.placeholder} size={30} /><span className="pn">{p.name}{p.placeholder ? <em> (added, not joined yet)</em> : !p.online && <em> (offline)</em>}</span>{!p.placeholder && <ReadyMark on={!!(s.ready || {})[id]} />}
+                        <li key={id} className={p.spect ? 'watching' : ''}><Av avatar={p.avatar} name={p.name} team={t.id} online={p.online || p.placeholder} size={30} /><span className="pn">{p.name}{p.spect ? <em> 👁️ watching</em> : p.placeholder ? <em> (added, not joined yet)</em> : !p.online && <em> (offline)</em>}</span>{!p.placeholder && <ReadyMark on={!!(s.ready || {})[id]} />}
                           <select className="mv" aria-label={`Move ${p.name} to another team`} value={t.id} onChange={(e) => ctl.move(id, e.target.value)}>{s.teams.map((tt) => <option key={tt.id} value={tt.id}>{tt.name}</option>)}</select>
                           <KickButton name={p.name} onKick={() => ctl.kick(id)} /></li>
                       ))}</ul> : <p className="empty">Waiting for players…</p>}
@@ -166,23 +169,45 @@ function HostScreen({ ctl, room, s, link, status, demo, onClose, fresh, onBank }
           </div>
         </div>
       )}
-      {comms && <CommsDock comms={comms} me={{ name: 'Organiser', host: true }} people={players.map(([id, p]) => ({ pid: id, name: p.name, avatar: p.avatar }))} kicked={s.kicked || []} />}
+      {comms && <CommsDock comms={comms} me={{ name: 'Organiser', host: true }} people={players.map(([id, p]) => ({ pid: id, name: p.name, avatar: p.avatar }))} kicked={s.kicked || []} forced={forcedOf(s, room.pid)} />}
     </div>
   );
 }
 
 /* ---------- player screen ---------- */
-function PlayerScreen(props) {   // the game screen, plus the talk bar once you've joined
+function PlayerScreen(props) {   // the game screen, plus the talk bar once you've joined (or while watching)
   const { room, pid } = props;
   const s = useRoomView(room), comms = useComms(room.net, pid);
+  const [watch, setWatch] = useState(props.watchStart ? { name: store.get('tm-name', '') || 'Spectator' } : null);   // { name } while watching without a place in the game
   const me = s && s.players && s.players[pid];
   const people = s ? Object.entries(s.players || {}).map(([id, p]) => ({ pid: id, name: p.name, avatar: p.avatar })) : [];
+  const talker = me ? { name: me.name, avatar: me.avatar } : watch ? { name: watch.name + ' 👁️' } : null;
   return (<>
-    <PlayerGame {...props} />
-    {comms && me && !props.demo && <CommsDock comms={comms} me={{ name: me.name, avatar: me.avatar }} people={people} kicked={s.kicked || []} />}
+    <PlayerGame {...props} watch={watch} setWatch={setWatch} />
+    {comms && talker && !props.demo && s && s.players && <CommsDock comms={comms} me={talker} people={people} kicked={s.kicked || []} forced={forcedOf(s, 'host-' + s.room)} />}
   </>);
 }
-function PlayerGame({ room, pid, status, demo, suggest }) {
+// a read-only view of the quiz for spectators: everything players see, without answering
+function WatchView({ s, room, banner }) {
+  const clock = () => room.now(), q = s.q, r = s.reveal;
+  return (
+    <div className="pcard watchcard">
+      <div className="watchbar"><span>👁️ Spectating</span>{banner}</div>
+      {s.phase === 'lobby' && (<><h2>Waiting for the organiser to start ⏳</h2>
+        <div className="pteams">{(s.teams || []).map((t) => <div key={t.id} className={'pteam t' + t.id}><h3>{t.name}</h3><div className="avs">{Object.entries(s.players).filter(([, p]) => p.team === t.id && !p.spect).map(([id, p]) => <span key={id} className="chip"><Av avatar={p.avatar} name={p.name} team={t.id} online={p.online} size={24} />{first(p.name)}</span>)}</div></div>)}</div></>)}
+      {s.phase === 'intro' && s.intro && <><RoundProgress s={s} compact /><RoundIntro intro={s.intro} /></>}
+      {(s.phase === 'question' || s.phase === 'reveal') && q && (<>
+        <RoundProgress s={s} compact /><QMeta q={q} /><h2 className="qtitle">{q.prompt}</h2>
+        <QBody q={q} reveal={r} disabled onPick={null} />
+        {s.phase === 'question' && <Countdown endAt={s.segEnd} clock={clock} secs={q.secs} mult={q.mult} />}
+        {s.phase === 'question' && <Answered s={s} />}
+        {r && <div className="reveal"><p className="answer">Answer: <b>{r.show}</b></p><p className="react">{r.react}</p></div>}
+      </>)}
+      {s.phase === 'final' ? <><Podium s={s} /><LiveGames except={s.room} /></> : <><Scoreboard s={s} /><Leaderboard s={s} limit={6} /></>}
+    </div>
+  );
+}
+function PlayerGame({ room, pid, status, demo, suggest, watch, setWatch = () => {} }) {
   const s = useRoomView(room);
   const [name, setName] = useState(store.get('tm-name', '') || suggest || '');
   const [avatar, setAvatar] = useState(savedAvatar);
@@ -192,6 +217,7 @@ function PlayerGame({ room, pid, status, demo, suggest }) {
   const [risk, setRisk] = useState(false);
   const [waitLong, setWaitLong] = useState(false);
   const [shake, setShake] = useState(false);
+  const [askSpec, setAskSpec] = useState(false);
   const cardRef = useRef(null);
   useEffect(() => { const t = setTimeout(() => setWaitLong(true), 9000); return () => clearTimeout(t); }, []);
   const me = s && s.players && s.players[pid];
@@ -213,6 +239,8 @@ function PlayerGame({ room, pid, status, demo, suggest }) {
   if ((s.kicked || []).includes(pid)) return <div className="pcard center removed"><p className="big">🚪</p><h2>You were removed by the host</h2><p className="small">You can't rejoin this room unless the organiser lets you back in.</p></div>;
   const clock = () => room.now();
 
+  if (!me && watch) return <WatchView s={s} room={room} banner={<button type="button" className="b sm go" onClick={() => setWatch(null)}>Join the game</button>} />;
+  if (me && me.spect) return <WatchView s={s} room={room} banner={me.specByHost ? <small>The organiser made you a spectator. They can let you back in.</small> : <button type="button" className="b sm go" onClick={() => room.join(me.name, me.team, me.avatar)}>Play again</button>} />;
   if (!me) {
     const roster = s.roster.length ? s.roster : null;
     const taken = new Set(Object.values(s.players).filter((p) => p.online).map((p) => p.name.toLowerCase()));
@@ -244,16 +272,19 @@ function PlayerGame({ room, pid, status, demo, suggest }) {
         {name && !reserved && entry && entry.team && <p className="small">The organiser put you in <b>{teamOf(s, entry.team).name}</b>.</p>}
         {name && <AvatarPicker value={avatar} onChange={setAvatar} name={name} />}
         <button className="b big go full" disabled={!name || (needTeam && !team)} onClick={join}>Join the game</button>
+        <button type="button" className="b full watchbtn" onClick={() => { sfx('ui', 'click'); setWatch({ name: name || 'Spectator' }); }}>👁️ Just watch</button>
         {s.rejects && s.rejects[pid] && <p className="err">{s.rejects[pid]}</p>}
       </div>
     );
   }
 
   const myTeam = me.team ? teamOf(s, me.team) : null;
-  const header = (
+  const header = (<>
     <div className={'phead t' + (me.team || 'x')}><Av name={me.name} team={me.team} size={34} />
-      <div><b>{first(me.name)}</b><small>{myTeam ? myTeam.name : 'Waiting for a team'} · {me.score} pts{(me.streak || 0) >= 2 ? ` · 🔥${me.streak}` : ''}</small></div>{!demo && <Conn st={status} />}</div>
-  );
+      <div><b>{first(me.name)}</b><small>{myTeam ? myTeam.name : 'Waiting for a team'} · {me.score} pts{(me.streak || 0) >= 2 ? ` · 🔥${me.streak}` : ''}</small></div>{!demo && <Conn st={status} />}
+      {!demo && s.phase !== 'final' && <button type="button" className="ib specbtn" title="Watch instead of playing" aria-label="Watch instead of playing" onClick={() => setAskSpec(true)}>👁️</button>}</div>
+    {askSpec && <div className="askspec" role="alertdialog" aria-label="Watch instead of playing?"><span>Watch instead of playing? Your points stay with your team.</span><button type="button" className="b sm go" onClick={() => { setAskSpec(false); room.act('spec'); }}>Watch</button><button type="button" className="b sm" onClick={() => setAskSpec(false)}>Keep playing</button></div>}
+  </>);
 
   if (s.phase === 'lobby') {
     const others = (s.teams || []).filter((t) => t.id !== me.team);
@@ -265,6 +296,7 @@ function PlayerGame({ room, pid, status, demo, suggest }) {
         <p className="small">{myTeam ? `Team: ${myTeam.name}.` : 'The organiser will put you in a team.'} Waiting for the organiser to start… ⏳</p>
         <ReadyToggle on={!!(s.ready || {})[pid]} onChange={(v) => room.act('ready', { on: v })} />
         {s.teamMode === 'choose' && me.team && others.length > 0 && <div className="row"><span className="small">Switch team:</span>{others.map((t) => <button key={t.id} className={'b sm tb' + t.id} onClick={() => room.chooseTeam(t.id)}>{t.name}</button>)}</div>}
+        {s.teamMode === 'choose' && <TeamUp s={s} pid={pid} room={room} />}
         <div className="pteams">{(s.teams || []).map((t) => (
           <div key={t.id} className={'pteam t' + t.id}><h3>{t.name}</h3><div className="avs">{Object.entries(s.players).filter(([, p]) => p.team === t.id).map(([id, p]) => <span key={id} className="chip"><Av avatar={p.avatar} name={p.name} team={t.id} online={p.online} size={24} />{first(p.name)}</span>)}</div></div>
         ))}</div>
@@ -274,7 +306,7 @@ function PlayerGame({ room, pid, status, demo, suggest }) {
   }
   if (s.phase === 'final') {
     const w = winnerOf(s); const won = w && w.id === me.team;
-    return <div className="pcard">{header}<p className={'verdict ' + (won ? 'win' : 'lose')}>{pickOne(won ? WITTY.win : WITTY.lose, pid + s.gid)}</p><Podium s={s} /><p className="small center">You scored <b>{me.score}</b> points · {me.correct || 0} correct · best streak {me.best || 0}</p></div>;
+    return <div className="pcard">{header}<p className={'verdict ' + (won ? 'win' : 'lose')}>{pickOne(won ? WITTY.win : WITTY.lose, pid + s.gid)}</p><Podium s={s} /><p className="small center">You scored <b>{me.score}</b> points · {me.correct || 0} correct · best streak {me.best || 0}</p>{!demo && <LiveGames except={s.room} />}</div>;
   }
   if (s.phase === 'intro' && s.intro) return <div className="pcard">{header}<AwayNote s={s} /><RoundProgress s={s} compact /><RoundIntro intro={s.intro} /><Scoreboard s={s} /></div>;
 
@@ -316,6 +348,26 @@ function PlayerGame({ room, pid, status, demo, suggest }) {
       <Scoreboard s={s} />
       {s.phase === 'question' && <Answered s={s} />}
       {r && <Leaderboard s={s} limit={5} me={pid} />}
+    </div>
+  );
+}
+
+// ask someone to be on your team; they accept and you both land on the same team
+function TeamUp({ s, pid, room }) {
+  const me = s.players[pid]; const [to, setTo] = useState('');
+  const asked = (s.pairs || {})[pid];
+  const incoming = Object.entries(s.pairs || {}).filter(([from, target]) => target === pid && s.players[from]).map(([from]) => from);
+  const options = Object.entries(s.players).filter(([id, p]) => id !== pid && !p.placeholder && !p.spect && p.team !== me.team);
+  return (
+    <div className="teamup">
+      {incoming.map((from) => <div key={from} className="pairreq" role="alert"><span>🤝 <b>{first(s.players[from].name)}</b> wants to team up with you</span>
+        <button type="button" className="b sm go" onClick={() => room.act('pairOk', { from })}>Accept</button><button type="button" className="b sm" onClick={() => room.act('pairNo', { from })}>No thanks</button></div>)}
+      {asked && s.players[asked] ? <p className="small">⏳ Waiting for {first(s.players[asked].name)} to accept…</p> : options.length > 0 && (
+        <form className="row" onSubmit={(e) => { e.preventDefault(); if (to) { room.act('pair', { to }); setTo(''); sfx('ui', 'pop'); } }}>
+          <label className="small" htmlFor="pairto">🤝 Team up with</label>
+          <select id="pairto" className="in sm" value={to} onChange={(e) => setTo(e.target.value)}><option value="">choose a player…</option>{options.map(([id, p]) => <option key={id} value={id}>{p.name}</option>)}</select>
+          <button className="b sm" disabled={!to}>Ask</button>
+        </form>)}
     </div>
   );
 }
@@ -496,7 +548,7 @@ const HOSTABLE = [
   { id: 'ludo', icon: '🎲', name: 'Ludo', blurb: '2 to 4 players online' },
   { id: 'snakes', icon: '🐍', name: 'Snakes & Ladders', blurb: '2 to 6 players online' },
   { id: 'dash', icon: '🏃', name: 'Office Dash', blurb: 'Live platformer race, up to 16 players, 3 levels' },
-  { id: 'devil', icon: '😈', name: 'Devil\u2019s Door', blurb: 'Troll platformer race: 15 levels of traps, up to 16 players' },
+  { id: 'devil', icon: '😈', name: 'Devil’s Door', blurb: 'Troll platformer race: 15 levels of traps, up to 16 players' },
 ];
 function DashSetup({ onCreate, onBack }) {
   const [levels, setLevels] = useState([0, 1, 2]); const [limit, setLimit] = useState(6);
@@ -515,7 +567,7 @@ function DevilSetup({ onCreate, onBack }) {
   const [count, setCount] = useState(15); const [limit, setLimit] = useState(10);
   return (
     <div className="setup"><p><button className="link" onClick={onBack}>← Back to dashboard</button></p>
-      <h2>😈 Devil\u2019s Door race</h2>
+      <h2>😈 Devil’s Door race</h2>
       <p className="small">Every level looks easy and hides one nasty trick. Everyone races the same levels at once and sees the others as ghosts. Most levels cleared wins, then most points (fewer deaths and faster times score more).</p>
       <section><span className="lbl">How many levels?</span><div className="modes">{[5, 10, 15].map((n) => <button key={n} type="button" className={'modecard' + (count === n ? ' on' : '')} aria-pressed={count === n} onClick={() => setCount(n)}><span className="mi">{n === 5 ? '🙂' : n === 10 ? '😬' : '😈'}</span><b>Levels 1 to {n}</b><small>{n === 5 ? 'Quick warm-up' : n === 10 ? 'Getting nasty' : 'The full gauntlet'}</small></button>)}</div>
         <ol className="levellist">{DEVIL_LEVELS.slice(0, count).map((l) => <li key={l.id}>{l.icon} {l.name}</li>)}</ol></section>
@@ -524,11 +576,27 @@ function DevilSetup({ onCreate, onBack }) {
     </div>
   );
 }
-function Dashboard({ onPick, resumable, onResume, onDropResume }) {
+function CodePick({ value, onChange }) {   // auto code, or the organiser's own (FRIDAY-99, TANKWAR…)
+  const custom = value !== '';
+  const bad = custom && !validCode(value);
+  return (
+    <section className="codepick" aria-label="Room code">
+      <span className="lbl">Room code for the next room</span>
+      <div className="row">
+        <button type="button" className={'b sm' + (!custom ? ' on' : '')} aria-pressed={!custom} onClick={() => onChange('')}>🎲 Automatic</button>
+        <input className="in code" value={value} maxLength={12} onChange={(e) => onChange(cleanCode(e.target.value))} placeholder="OR TYPE YOUR OWN" aria-label="Custom room code" aria-invalid={bad} />
+        <button type="button" className="b sm" onClick={() => onChange(funCode())} title="Suggest a fun code">✨ Suggest</button>
+      </div>
+      <p className={'small' + (bad ? ' err' : '')}>{bad ? 'Use 4 to 12 letters, numbers or dashes (not at the start or end).' : custom ? `Your next room will be ${value}. If an old room with this code is still open, the new one replaces it.` : 'A random 6-character code is made for each room.'}</p>
+    </section>
+  );
+}
+function Dashboard({ onPick, resumable, onResume, onDropResume, board, code, setCode }) {
   return (
     <div className="setup dash">
       <p className="kick">Organiser dashboard</p>
       <h2>What are we hosting today? 🎤</h2>
+      {!__PREVIEW__ && <CodePick value={code} onChange={setCode} />}
       {resumable && <div className="resume"><p>Your {(HOSTABLE.find((h) => h.id === resumable.kind) || HOSTABLE[0]).name} room <b>{resumable.code}</b> may still be running. It kept going without you.</p><button className="b go" onClick={onResume}>Rejoin it</button><button className="b" onClick={onDropResume}>Forget it</button></div>}
       <div className="hostcards">
         {HOSTABLE.map((h) => <button key={h.id} type="button" className="hostcard" disabled={__PREVIEW__} onClick={() => onPick(h.id)}><span className="mi">{h.icon}</span><b>{h.name}</b><small>{h.blurb}</small></button>)}
@@ -536,6 +604,7 @@ function Dashboard({ onPick, resumable, onResume, onDropResume }) {
       </div>
       {__PREVIEW__ && <p className="note">This preview can't host live rooms. The demo works here.</p>}
       <p className="small">Only you can create rooms: every room carries your organiser certificate, and players' devices refuse rooms without one.</p>
+      <BoardEditor board={board} />
     </div>
   );
 }
@@ -545,6 +614,10 @@ function RealHost({ onExit }) {
   const [live, setLive] = useState(null); const [status, setStatus] = useState(null);
   const hooks = useMemo(() => makeHooks(PLAYED_KEY), []);
   const [sess, setSess] = useState(() => store.get('mct-session', null));
+  const [nextCode, setNextCode] = useState('');
+  const board = useBoard(unlocked ? bankSync.token() || '' : null, unlocked);
+  const NAMES = { trivia: 'Trivia Quiz', emoji: 'Emoji Quiz', ludo: 'Ludo', snakes: 'Snakes & Ladders', dash: 'Office Dash', devil: 'Devil’s Door' };
+  const postRoom = (game, code) => async () => { if (!board) return false; try { await board.post({ text: `${NAMES[game] || 'A game'} is open. Tap to join! 🎉`, code, game }); return true; } catch { return false; } };
   const resumable = sess && sess.code && sess.cert && Date.now() - (sess.at || 0) < 12 * 3600 * 1000 ? sess : null;
   const s = useRoomView(live && live.kind !== 'board' ? live.room : null);
   const [freshTxt, bump] = useFresh(PLAYED_KEY, s);
@@ -556,7 +629,8 @@ function RealHost({ onExit }) {
     setBusy(false); setUnlocked(true); bump();
   };
   const openRoom = async (kind, resume) => {
-    const code = resume ? resume.code : newRoomCode();
+    const code = resume ? resume.code : validCode(nextCode) ? nextCode : newRoomCode();
+    if (!resume) setNextCode('');
     const keys = resume ? resume.keys : await makeHostKeys();
     const cert = resume ? resume.cert : await makeCert(code, keys && keys.pub);   // proves the organiser created this room
     const net = openNet(code, { host: true, token: bankSync.token() }).start(setStatus);
@@ -580,7 +654,11 @@ function RealHost({ onExit }) {
     setLive({ ...r, kind: 'board', game });
     if (!resume) await r.room.publishScript(boardScript(game, r.code, extra));
   };
-  const close = () => { live.room.clearRoom(); live.room.stop(); live.net.close(true); store.set('mct-session', null); setSess(null); setLive(null); setPick(null); };
+  const close = () => {
+    if (board && board.visible().some((p) => p.code === live.code)) board.publish(board.visible().filter((p) => p.code !== live.code)).catch(() => {});   // the room is gone: take its post down
+    live.room.clearRoom(); live.room.stop(); live.net.close(true); store.set('mct-session', null); setSess(null); setLive(null); setPick(null);
+  };
+  const linkOf = (code) => siteBase() + '?room=' + encodeURIComponent(code);
   if (!unlocked) return (
     <form className="pcard login" onSubmit={login}>
       <p className="kick">{APP}</p>
@@ -592,18 +670,18 @@ function RealHost({ onExit }) {
       <button type="button" className="link" onClick={onExit}>Back</button>
     </form>
   );
-  if (live && live.kind === 'board' && live.game === 'dash') return <DashView room={live.room} pid={live.room.pid} host status={status} link={siteBase() + '#join-' + live.code} onClose={close} />;
-  if (live && live.kind === 'board' && live.game === 'devil') return <DevilView room={live.room} pid={live.room.pid} host status={status} link={siteBase() + '#join-' + live.code} onClose={close} />;
-  if (live && live.kind === 'board') return <BoardView room={live.room} pid={live.room.pid} host status={status} link={siteBase() + '#join-' + live.code} onClose={close} />;
+  if (live && live.kind === 'board' && live.game === 'dash') return <DashView room={live.room} pid={live.room.pid} host status={status} link={linkOf(live.code)} onClose={close} onPost={postRoom('dash', live.code)} />;
+  if (live && live.kind === 'board' && live.game === 'devil') return <DevilView room={live.room} pid={live.room.pid} host status={status} link={linkOf(live.code)} onClose={close} onPost={postRoom('devil', live.code)} />;
+  if (live && live.kind === 'board') return <BoardView room={live.room} pid={live.room.pid} host status={status} link={linkOf(live.code)} onClose={close} onPost={postRoom(live.game, live.code)} />;
   if (live) {
     if (!s) return <div className="pcard center"><h2>Opening the room…</h2></div>;
-    return <HostScreen ctl={live.ctl} room={live.room} s={s} link={siteBase() + '#join-' + s.room} status={status} onClose={close} fresh={freshTxt} onBank={bump} />;
+    return <HostScreen ctl={live.ctl} room={live.room} s={s} link={linkOf(s.room)} status={status} onClose={close} fresh={freshTxt} onBank={bump} onPost={postRoom(s.mode === 'emoji' ? 'emoji' : 'trivia', s.room)} />;
   }
   if (pick === 'demo') return <Demo onExit={() => setPick(null)} />;
   if (pick === 'dash') return <DashSetup onBack={() => setPick(null)} onCreate={(extra) => { setPick(null); launchBoard('dash', null, extra); }} />;
   if (pick === 'devil') return <DevilSetup onBack={() => setPick(null)} onCreate={(extra) => { setPick(null); launchBoard('devil', null, extra); }} />;
   if (pick === 'trivia' || pick === 'emoji') return (<><p><button className="link" onClick={() => setPick(null)}>← Back to dashboard</button></p><HostSetup onOpen={(cfg) => launch(cfg, null)} presetMode={pick} key={pick} /></>);
-  return <Dashboard resumable={resumable}
+  return <Dashboard resumable={resumable} board={board} code={nextCode} setCode={setNextCode}
     onPick={(k) => { if (k === 'ludo' || k === 'snakes') launchBoard(k, null); else setPick(k); }}
     onResume={() => (resumable.kind === 'ludo' || resumable.kind === 'snakes' || resumable.kind === 'dash' || resumable.kind === 'devil' ? launchBoard(resumable.kind, resumable) : launch(resumable.cfg, resumable))}
     onDropResume={() => { store.set('mct-session', null); setSess(null); }} />;
@@ -660,6 +738,8 @@ function Demo({ onExit }) {
 function Landing({ go }) {
   const [code, setCode] = useState('');
   const srv = serverInfo();
+  const board = useBoard(null);
+  const ok = CODE_RE.test(code);
   return (
     <div className="landing">
       <div className="hero">
@@ -667,13 +747,14 @@ function Landing({ go }) {
         <h1>M&amp;C <span>Trivia</span></h1>
         <p className="lede">Got a room code from your organiser? Type it in to join the quiz or the game. 🎉</p>
       </div>
-      <form className="card joinbig" onSubmit={(e) => { e.preventDefault(); if (code.length === 6) go('join', code); }}>
+      <form className="card joinbig" onSubmit={(e) => { e.preventDefault(); if (ok) go('join', code); }}>
         <h3>🙋 Join a game</h3>
         <label className="lbl" htmlFor="rc">Room code</label>
-        <input id="rc" className="in code" placeholder="CODE" maxLength={6} value={code} autoComplete="off" onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} disabled={__PREVIEW__} />
-        <button className="b big go full" disabled={code.length !== 6 || __PREVIEW__}>Join ▶</button>
-        <ul className="roundchips" aria-label="Games you can join"><li>🧠 Trivia</li><li>😜 Emoji Quiz</li><li>🎲 Ludo</li><li>🐍 Snakes &amp; Ladders</li><li>🏃 Office Dash</li><li>😈 Devil\u2019s Door</li></ul>
+        <input id="rc" className="in code" placeholder="CODE" maxLength={12} value={code} autoComplete="off" onChange={(e) => setCode(cleanCode(e.target.value))} disabled={__PREVIEW__} />
+        <button className="b big go full" disabled={!ok || __PREVIEW__}>Join ▶</button>
+        <ul className="roundchips" aria-label="Games you can join"><li>🧠 Trivia</li><li>😜 Emoji Quiz</li><li>🎲 Ludo</li><li>🐍 Snakes &amp; Ladders</li><li>🏃 Office Dash</li><li>😈 Devil’s Door</li></ul>
       </form>
+      <BoardFeed board={board} onJoin={(c) => go('join', c)} />
       {__PREVIEW__ && <p className="note">This is a preview. Joining live rooms works on the GitHub Pages site.</p>}
       {srv && <p className="note">⚡ Connected to the always-on game server.</p>}
       <p className="orglink"><button className="link" onClick={() => go('host')}>Organiser login</button></p>
@@ -681,7 +762,7 @@ function Landing({ go }) {
   );
 }
 // Any room, joined with just its code: the room's own script says whether it's the quiz or a board game.
-function JoinAny({ room: code, onExit }) {
+function JoinAny({ room: code, onExit, watch }) {
   const [status, setStatus] = useState(null);
   const pid = useMemo(() => myPid(), []);
   const live = useMemo(() => {
@@ -695,15 +776,20 @@ function JoinAny({ room: code, onExit }) {
   useEffect(() => live.room.onChange(() => setV((x) => x + 1)), [live]);
   const sc = live.room.script;
   if (!sc && live.room.rejected) return <div className="pcard center"><h2>This room isn't an official M&amp;C Trivia room 🚫</h2><p className="small">Only the organiser can create rooms. Check the code with your organiser.</p><button className="link" onClick={onExit}>Back</button></div>;
-  if (sc && sc.type === 'dash') return <DashView room={live.room} pid={pid} status={status} onExit={onExit} />;
-  if (sc && sc.type === 'devil') return <DevilView room={live.room} pid={pid} status={status} onExit={onExit} />;
-  if (sc && (sc.type === 'ludo' || sc.type === 'snakes')) return <BoardView room={live.room} pid={pid} status={status} onExit={onExit} />;
-  return <><PlayerScreen room={live.room} pid={pid} status={status} /><p className="center"><button className="link" onClick={onExit}>Leave</button></p></>;
+  if (sc && sc.type === 'dash') return <DashView room={live.room} pid={pid} status={status} onExit={onExit} watchStart={watch} />;
+  if (sc && sc.type === 'devil') return <DevilView room={live.room} pid={pid} status={status} onExit={onExit} watchStart={watch} />;
+  if (sc && (sc.type === 'ludo' || sc.type === 'snakes')) return <BoardView room={live.room} pid={pid} status={status} onExit={onExit} watchStart={watch} />;
+  return <><PlayerScreen room={live.room} pid={pid} status={status} watchStart={watch} /><p className="center"><button className="link" onClick={onExit}>Leave</button></p></>;
 }
 const VIEW_TITLE = { home: APP, join: APP + ' · Play', host: APP + ' · Organiser' };
 function App() {
   const parse = () => {
-    const m = location.hash.match(/^#(?:join|ludo|snakes)-([A-Z0-9]{6})$/i); if (m) return { v: 'join', room: m[1].toUpperCase() };
+    // invite links: ?room=CODE (turned into #join-CODE so the address bar stays tidy)
+    try {
+      const q = new URLSearchParams(location.search), rq = cleanCode(q.get('room'));
+      if (q.has('room')) { q.delete('room'); const rest = q.toString(); window.history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + (CODE_RE.test(rq) ? '#join-' + rq : location.hash)); }
+    } catch { /* old browser */ }
+    const m = location.hash.match(/^#(join|ludo|snakes|watch)-([A-Za-z0-9-]{4,12})$/); if (m && CODE_RE.test(m[2].toUpperCase())) return { v: 'join', room: m[2].toUpperCase(), watch: m[1] === 'watch' };
     return { v: 'home' };
   };
   const [route, setRoute] = useState(parse);
@@ -719,7 +805,7 @@ function App() {
       </header>
       <main className={route.v === 'host' || route.v === 'join' ? 'wide' : ''}>
         {route.v === 'home' && <Landing go={go} />}
-        {route.v === 'join' && !__PREVIEW__ && <div className="joinwrap"><JoinAny room={route.room} onExit={home} key={route.room} /></div>}
+        {route.v === 'join' && !__PREVIEW__ && <div className="joinwrap"><JoinAny room={route.room} watch={!!route.watch} onExit={home} key={route.room + (route.watch ? '-w' : '')} /></div>}
         {route.v === 'host' && <RealHost onExit={home} />}
       </main>
       <footer className="foot">Developed by Praveen😉</footer>

@@ -16,7 +16,7 @@ export function useComms(net, pid) {
 function useTick(subscribe) { const [, set] = useState(0); useEffect(() => subscribe(() => set((n) => n + 1)), [subscribe]); }
 
 // me: { name, avatar, host }; people: [{ pid, name, avatar }] known in the game; kicked: pids removed by the organiser
-export function CommsDock({ comms, me, people = [], kicked = [], canTalk = true }) {
+export function CommsDock({ comms, me, people = [], kicked = [], canTalk = true, forced = null }) {
   const { chat, voice } = comms;
   useTick(useMemo(() => (fn) => voice.on(fn), [voice]));
   const [open, setOpen] = useState(false), [unread, setUnread] = useState(0), [, setV] = useState(0), [text, setText] = useState(''), [showReact, setShowReact] = useState(false), [joining, setJoining] = useState(false);
@@ -28,6 +28,9 @@ export function CommsDock({ comms, me, people = [], kicked = [], canTalk = true 
   useEffect(() => { if (open) { setUnread(0); const el = listRef.current; if (el) el.scrollTop = el.scrollHeight; } }, [open, chat.msgs.length]);
   // the organiser removed someone: cut their voice line and hide their messages; if it's me, leave voice
   const meKicked = kicked.includes(chat.pid);
+  // muted by the organiser: my mic stays off, and nobody hears a muted person even if their device ignores it
+  const fKey = forced ? forced.set.join(',') + '|' + forced.all + '|' + (forced.exempt || []).join(',') : '';
+  useEffect(() => { if (forced) voice.setForced(forced.set, forced.all, forced.exempt); }, [fKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { for (const id of kicked) { chat.block(id); voice.block(id); } if (meKicked) voice.leave(); }, [kicked.join(','), meKicked]); // eslint-disable-line react-hooks/exhaustive-deps
   if (meKicked || !canTalk) return null;
   const byPid = Object.fromEntries(people.map((p) => [p.pid, p]));
@@ -44,18 +47,19 @@ export function CommsDock({ comms, me, people = [], kicked = [], canTalk = true 
             🎙️ <span>{joining ? 'Joining…' : full ? 'Voice full' : vp.length ? `Join voice (${vp.length})` : 'Join voice'}</span>
           </button>
         ) : (<>
-          {!voice.listenOnly && (voice.ptt ? (
+          {voice.hostMuted() && <span className="dk off hm" role="status" title="The organiser muted you">🔇 <span>Muted by organiser</span></span>}
+          {!voice.listenOnly && !voice.hostMuted() && (voice.ptt ? (
             <button type="button" className={'dk ptt' + (voice.pttDown ? ' live' : '')} onPointerDown={() => voice.setPtt(true)} onPointerUp={() => voice.setPtt(false)} onPointerLeave={() => voice.setPtt(false)} aria-pressed={voice.pttDown} title="Hold to talk (or hold V)">
               🎤 <span>{voice.pttDown ? 'Talking…' : 'Hold to talk'}</span>
             </button>
           ) : (
             <button type="button" className={'dk mic' + (voice.muted ? ' off' : '') + (voice.level > 0.04 ? ' speaking' : '')} onClick={() => voice.setMuted(!voice.muted)} aria-pressed={!voice.muted} aria-label={voice.muted ? 'Unmute microphone' : 'Mute microphone'} title={voice.muted ? 'Unmute' : 'Mute'}>{voice.muted ? '🔇' : '🎙️'}</button>
           ))}
-          {!voice.listenOnly && <button type="button" className={'dk small' + (voice.ptt ? ' on' : '')} onClick={() => voice.setPttMode(!voice.ptt)} aria-pressed={voice.ptt} title="Push-to-talk mode">PTT</button>}
+          {!voice.listenOnly && !voice.hostMuted() && <button type="button" className={'dk small' + (voice.ptt ? ' on' : '')} onClick={() => voice.setPttMode(!voice.ptt)} aria-pressed={voice.ptt} title="Push-to-talk mode">PTT</button>}
           <button type="button" className={'dk' + (voice.deaf ? ' off' : '')} onClick={() => voice.setDeaf(!voice.deaf)} aria-pressed={voice.deaf} aria-label={voice.deaf ? 'Undeafen' : 'Deafen'} title={voice.deaf ? 'Hear everyone again' : 'Deafen (hear nobody)'}>{voice.deaf ? '🙉' : '🎧'}</button>
           <span className="vpeople" aria-label="People in voice">
-            {vp.map((p) => <span key={p.pid} className={'vp' + (p.speaking ? ' speaking' : '') + (p.muted ? ' muted' : '')} title={`${p.name}${p.muted ? ' (muted)' : ''}${p.rtt != null ? ` · ${p.rtt} ms` : ''}`}>
-              <AvatarFace avatar={(byPid[p.pid] || {}).avatar} name={p.name} size={30} />{p.muted && <i aria-hidden="true">🔇</i>}</span>)}
+            {vp.map((p) => <span key={p.pid} className={'vp' + (p.speaking ? ' speaking' : '') + (p.muted || p.hostMuted ? ' muted' : '')} title={`${p.name}${p.hostMuted ? ' (muted by organiser)' : p.muted ? ' (muted)' : ''}${p.rtt != null ? ` · ${p.rtt} ms` : ''}`}>
+              <AvatarFace avatar={(byPid[p.pid] || {}).avatar} name={p.name} size={30} />{(p.muted || p.hostMuted) && <i aria-hidden="true">🔇</i>}</span>)}
             {!vp.length && <small className="alone">Waiting for others…</small>}
           </span>
           <span className={'ping ' + quality} title="Average voice delay">{ping == null ? '…' : `${ping} ms`}</span>

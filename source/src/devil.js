@@ -236,13 +236,20 @@ export class DevilGame {
   load(i) { this.idx = i; this.sim = new DevilSim(this.o.levels[i]); this.levelStart = null; this.banner = { text: `${this.sim.def.name}`, sub: this.sim.def.hint, until: performance.now() + 1800 }; }
   start(atMs) { this.paused = false; this.levelStart = atMs; }
   resize(viewW, scale) { this.VW = viewW; this.S = scale; }
-  sendPos() { if (!this.o.onPos) return; const p = this.sim.p; this.o.onPos({ lv: this.idx, x: Math.round(p.x), y: Math.round(p.y), f: p.face, g: this.sim.st.grav, k: this.sim.deaths }); }
+  sendPos() { if (!this.o.onPos || this.o.watch) return; const p = this.sim.p; this.o.onPos({ lv: this.idx, x: Math.round(p.x), y: Math.round(p.y), f: p.face, g: this.sim.st.grav, k: this.sim.deaths }); }
   loop(t) {
     const dt = Math.min(100, t - this.last); this.last = t; this.acc += dt;
     while (this.acc >= 1000 / 60) { this.tick(); this.acc -= 1000 / 60; }
     this.draw(); this.raf = requestAnimationFrame(this.loop);
   }
   tick() {
+    if (this.o.watch) {   // spectators: follow one runner's live position
+      const t = this.o.watch();
+      if (t && t.lv !== this.idx && this.o.levels[t.lv] != null) this.load(t.lv);
+      if (t) { if (this.lastK != null && t.k > this.lastK && t.pid === this.lastPid) { this.shake = 6; this.dust(t.x + 5, t.y + 7, 14, '#ff4d4d'); } this.lastK = t.k; this.lastPid = t.pid;
+        const target = Math.max(0, Math.min(30 * T - this.VW, t.x - this.VW * 0.45)); this.cam += (target - this.cam) * 0.15; }
+      this.sim.st.dead = true; this.age(); return;
+    }
     if (this.paused || this.done || !this.sim || this.sim.won) { this.age(); return; }
     const inp = { l: this.keys.l || this.input.l, r: this.keys.r || this.input.r, j: this.keys.j || this.input.j };
     const wasGround = this.sim.p.onGround;
@@ -308,7 +315,8 @@ export class DevilGame {
     if (st.saw && st.saw.on) this.saw(st.saw.x, sim.def.saw.y, now);
     const dr = sim.door(); if (dr) this.door(dr.x, dr.y, false);
     // ghosts of the other players
-    for (const g of (this.o.ghosts ? this.o.ghosts() : [])) if (g.lv === this.idx) { c.globalAlpha = 0.4; this.hero(g.x, g.y, g.color, g.f, g.g || 1, null, g.avatar, g.name); c.globalAlpha = 1; }
+    const focus = this.o.watch ? this.o.watch() : null;
+    for (const g of (this.o.ghosts ? this.o.ghosts() : [])) if (g.lv === this.idx) { const f = focus && g.pid === focus.pid; c.globalAlpha = f ? 1 : 0.4; this.hero(g.x, g.y, g.color, g.f, g.g || 1, null, g.avatar, f ? `${g.name} 💀${g.k || 0}` : g.name, f); c.globalAlpha = 1; }
     if (!st.dead) this.hero(sim.p.x, sim.p.y, this.o.color, sim.p.face, st.grav, sim.p, this.o.avatar, this.o.name, true);
     for (const q of this.parts) { c.globalAlpha = Math.max(0, q.life / 40); c.fillStyle = q.c; c.fillRect(q.x - 1, q.y - 1, 2.4, 2.4); } c.globalAlpha = 1;
     c.font = 'bold 8px Inter, sans-serif'; c.textAlign = 'center';
@@ -317,8 +325,12 @@ export class DevilGame {
     // HUD
     c.fillStyle = 'rgba(10,4,6,.55)'; c.fillRect(0, 0, W, 18); c.fillStyle = '#fff'; c.font = 'bold 9px Inter, sans-serif'; c.textAlign = 'left';
     const secs = this.levelStart != null && !this.paused ? Math.max(0, (this.o.clock() - this.levelStart) / 1000) : 0;
-    c.fillText(`${this.idx + 1}/${this.o.levels.length} ${sim.def.name}`, 6, 12); c.textAlign = 'center'; c.fillText(sim.won || this.done ? '' : `⏱ ${secs.toFixed(1)}s`, W / 2, 12);
-    c.textAlign = 'right'; c.fillText(`💀 ${this.totalDeaths + sim.deaths}  ⭐ ${this.score}${st.reverse ? '  🔄' : ''}${st.grav < 0 ? '  🙃' : ''}`, W - 6, 12);
+    c.fillText(`${this.idx + 1}/${this.o.levels.length} ${sim.def.name}`, 6, 12); c.textAlign = 'center';
+    if (this.o.watch) { c.fillText(focus ? `👁 Watching ${focus.name}` : '👁 Waiting for runners…', W / 2, 12); c.textAlign = 'right'; if (focus) c.fillText(`💀 ${focus.total != null ? focus.total : focus.k || 0} deaths`, W - 6, 12); }
+    else {
+      c.fillText(sim.won || this.done ? '' : `⏱ ${secs.toFixed(1)}s`, W / 2, 12);
+      c.textAlign = 'right'; c.fillText(`💀 ${this.totalDeaths + sim.deaths}  ⭐ ${this.score}${st.reverse ? '  🔄' : ''}${st.grav < 0 ? '  🙃' : ''}`, W - 6, 12);
+    }
     if (this.banner && now < this.banner.until) { c.fillStyle = 'rgba(10,4,6,.78)'; c.beginPath(); c.roundRect(W / 2 - 140, VH / 2 - 30, 280, 50, 10); c.fill(); c.fillStyle = '#ffc83d'; c.font = 'bold 14px Sora, Inter, sans-serif'; c.textAlign = 'center'; c.fillText(this.banner.text, W / 2, VH / 2 - 9); if (this.banner.sub) { c.fillStyle = '#fff'; c.font = '9px Inter, sans-serif'; c.fillText(this.banner.sub, W / 2, VH / 2 + 9); } }
   }
   block(px, py, fake, w = T, h = T) {   // dark stone with a warm rim; fake blocks are a shade lighter, if you look closely

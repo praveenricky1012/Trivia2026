@@ -39,3 +39,15 @@ export async function checkCert(script) {
     const good = await subtle().verify(SIG, k, unb64(c.sig), new TextEncoder().encode(txt)); ok.set(txt + c.sig, good); return good;
   } catch { return false; }
 }
+
+// Signing small organiser-only data (the dashboard announcement board) with the same organiser key.
+export async function signAsOrganiser(text) {
+  if (!unlocked) throw new Error('organiser login needed');
+  const k = await subtle().importKey('jwk', unlocked.priv, ALG, false, ['sign']);
+  return b64(await subtle().sign(SIG, k, new TextEncoder().encode(text)));
+}
+export async function verifyOrganiser(text, sig) {
+  if (!ORG) return true;                       // build without an organiser key (tests)
+  if (!subtle() || !sig) return false;
+  try { const k = await subtle().importKey('jwk', { ...ORG.pub, ext: true }, ALG, false, ['verify']); return await subtle().verify(SIG, k, unb64(sig), new TextEncoder().encode(text)); } catch { return false; }
+}

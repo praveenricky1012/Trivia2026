@@ -13,15 +13,15 @@ const json = (o, status = 200) => new Response(JSON.stringify(o), { status, head
 const enc = new TextEncoder();
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 const sha256 = async (s) => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
-const HOST_EVENTS = new Set(['start', 'end', 'adv', 'add', 'addTeam', 'move', 'kick', 'unkick', 'shuffleTeams', 'shuffleQs']);
-const TRIVIA_TYPES = new Set(['join', 'team', 'ans', 'ready']);
+const HOST_EVENTS = new Set(['start', 'end', 'adv', 'add', 'addTeam', 'move', 'kick', 'unkick', 'shuffleTeams', 'shuffleQs', 'spec', 'admit', 'vmute', 'vmuteAll']);
+const TRIVIA_TYPES = new Set(['join', 'team', 'ans', 'ready', 'spec', 'pair', 'pairOk', 'pairNo']);
 const ONLINE_MS = 13000;
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
-    const m = url.pathname.match(/^\/room\/([A-Z0-9]{6})$/);
+    const m = url.pathname.match(/^\/room\/([A-Z0-9][A-Z0-9-]{2,10}[A-Z0-9])$/);   // 4 to 12 letters, digits and dashes
     if (m) return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(req);
     if (url.pathname.startsWith('/api/')) return env.BANK.get(env.BANK.idFromName('bank')).fetch(req);
     if (url.pathname === '/' || url.pathname === '/health') return json({ ok: true, service: 'M&C Trivia backend' });
@@ -79,13 +79,14 @@ export class Room {
     this.parse(); this.loaded = true;
   }
   parse() { this.script = null; if (this.g && this.g.body) try { this.script = JSON.parse(this.g.body); } catch { /* bad */ } }
-  kind() { return this.script ? (['ludo', 'snakes', 'dash', 'devil'].includes(this.script.type) ? this.script.type : 'trivia') : null; }
+  kind() { return this.script ? (this.script.kind === 'mct-board' ? 'board' : ['ludo', 'snakes', 'dash', 'devil'].includes(this.script.type) ? this.script.type : 'trivia') : null; }
   now() { return Date.now(); }
   hostEvents() { return this.wraps.map((w) => { try { return { ...JSON.parse(w.body), id: w.id, byHost: true }; } catch { return null; } }).filter(Boolean); }
   log() { return [...this.events, ...this.hostEvents()]; }
   view() {
     if (!this.script) return null;
     const k = this.kind();
+    if (k === 'board') return null;                       // the dashboard announcement board: nothing to referee
     if (k === 'ludo') return ludo(this.script, this.log(), this.now());
     if (k === 'snakes') return snakes(this.script, this.log(), this.now());
     if (k === 'dash') return dash(this.script, this.log(), this.now());
@@ -150,7 +151,9 @@ export class Room {
       this.broadcast('e', msg); await this.schedule(); return;
     }
     if (topic === 'a' && msg) {
+      if (this.kind() === 'board') return;                  // only the organiser writes to the board
       const types = this.kind() === 'trivia' ? TRIVIA_TYPES : this.kind() === 'dash' ? new Set(DASH_TYPES) : this.kind() === 'devil' ? new Set(DEVIL_TYPES) : new Set(GAME_TYPES);
+      if (msg.byHost) { const { byHost, ...rest } = msg; msg = rest; }   // eslint-disable-line no-unused-vars
       if (msg.t === 'ans') msg = { ...msg, at: this.now() };           // the server's clock decides answer times
       if (types.has(msg.t) && msg.t !== 'skip') await this.addEvent(msg);
       this.broadcast('a', msg);
@@ -163,7 +166,7 @@ export class Room {
   online(pid) { return this.now() - (this.seen.get(pid) || 0) < ONLINE_MS; }
   async checkAllIn() {
     const S = this.view(); if (!S || S.phase !== 'question' || !S.q) return;
-    const playing = Object.entries(S.players).filter(([id, p]) => p.team && !p.placeholder && this.online(id));
+    const playing = Object.entries(S.players).filter(([id, p]) => p.team && !p.placeholder && !p.spect && this.online(id));
     if (!playing.length || !playing.every(([id]) => S.answered[id])) return;
     const e = { id: 'allin-' + S.segId + '-srv', t: 'adv', seg: S.segId, at: this.now(), gid: S.gid, ref: 1 };
     if (await this.addEvent(e)) { this.broadcast('e', e); await this.reveal(); }
