@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { DashGame, DASH_VIEW, levelWidth } from './dash.js';
 import { DevilGame, DEVIL_VIEW, levelWidth as devilWidth } from './devil.js';
 import { DASH_LEVELS, dashPoints, DEVIL_LEVELS, devilPoints } from './boards.js';
-import { store, first, confetti, emojiBurst, pickOne, Conn, WITTY, SoundToggle, FullscreenButton, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, poolList, forcedOf } from './ui.jsx';
+import { store, first, confetti, emojiBurst, pickOne, Conn, WITTY, SoundToggle, FullscreenButton, isFull, setFull, upgradeFull, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, poolList, forcedOf } from './ui.jsx';
 import { CommsDock, useComms } from './commsui.jsx';
 import { LiveGames } from './boardui.jsx';
 import { Removed } from './games.jsx';
@@ -21,9 +21,10 @@ import { AvatarPicker, AvatarFace, savedAvatar } from './avatar.jsx';
 import { sfx, startMusic, stopMusic } from './sfx.js';
 
 // Size the canvas to its box: logical height stays 224 (14 tiles); the view widens on wide screens; crisp on HiDPI screens.
+const coarse = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 function fitCanvas(canvas, gm) {
   const wrap = canvas && canvas.closest('.dashwrap'); if (!wrap) return;
-  const fs = document.fullscreenElement === wrap;
+  const fs = isFull(wrap);
   const cs = getComputedStyle(wrap), w = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const pad = wrap.querySelector('.pad'), padH = pad ? pad.offsetHeight + 14 : 0;
   let h = fs ? innerHeight - padH - 20 : Math.min(w * DASH_VIEW.h / DASH_VIEW.w, innerHeight * 0.72);
@@ -141,6 +142,8 @@ function RaceView({ kind, room, pid, host, status, link, onExit, onClose, onPost
   const racingNow = playing && S.phase === 'racing';
   useEffect(() => { if (racingNow) { sfx(cfg.pack, 'go'); startMusic(cfg.tempo); } else stopMusic(); }, [racingNow]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => stopMusic(), []);
+  // phones: the race fills the screen as it starts (true full screen follows the first touch where the browser allows it)
+  useEffect(() => { if (playing && coarse() && wrapRef.current) setFull(wrapRef.current, true, { real: false }); }, [playing]);
   // late arrivals let in by the organiser start their clock when they join, not at the race start
   useEffect(() => { if (game.current && S && S.phase === 'racing' && game.current.paused) game.current.start(Math.max(S.startAt, (S.late || {})[pid] || 0)); }, [S && S.phase, playing]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!playing && game.current) { game.current.destroy(); game.current = null; } }, [playing]);
@@ -190,10 +193,10 @@ function RaceView({ kind, room, pid, host, status, link, onExit, onClose, onPost
       {S.phase !== 'lobby' && (
         <div className={'gamegrid' + (playing ? ' playing' : '')}>
           {playing ? (
-            <div className="boardwrap dashwrap" ref={wrapRef}>
+            <div className="boardwrap dashwrap" ref={wrapRef} onPointerDownCapture={() => { if (coarse()) upgradeFull(); }}>
               <div className="dashstage"><canvas ref={canvasRef} width={(narrow ? cfg.view.narrow : cfg.view.w) * 2} height={cfg.view.h * 2} className={'dashcanvas ' + kind} aria-label={cfg.title + ' game'} tabIndex={0} />
                 {count != null && <div className="countdown" key={count}>{count}</div>}
-                <div className="dashfs"><SoundToggle music /><FullscreenButton target={wrapRef} label="Full screen" /></div></div>
+                <div className="dashfs"><SoundToggle music /><FullscreenButton target={wrapRef} label="Full screen" landscape /></div></div>
               <Pad game={game} />
               {narrow && <p className="small center">Tip: tap ⛶ Full screen and turn your phone sideways 📱↔️</p>}
             </div>

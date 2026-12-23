@@ -709,7 +709,7 @@ function RealHost({ onExit }) {
   };
   const close = () => {
     if (board && board.visible().some((p) => p.code === live.code)) board.publish(board.visible().filter((p) => p.code !== live.code)).catch(() => {});   // the room is gone: take its post down
-    live.room.clearRoom(); live.room.stop(); live.net.close(true); store.set('mct-session', null); setSess(null); setLive(null); setPick(null);
+    const lr = live; lr.room.clearRoom().finally(() => setTimeout(() => { lr.room.stop(); lr.net.close(false); }, 700)); store.set('mct-session', null); setSess(null); setLive(null); setPick(null);
   };
   const linkOf = (code) => siteBase() + '?room=' + encodeURIComponent(code);
   if (!unlocked) return (

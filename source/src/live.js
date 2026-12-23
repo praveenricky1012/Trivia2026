@@ -49,7 +49,7 @@ export class LiveRoom {
     this.version = 0; this.lastSnap = 0; this.snapDirty = false; this.isReferee = false; this.subs = [];
   }
   start() {
-    this.subs.push(this.net.sub('g', (m) => (m ? this.onScript(m) : this.onClosed())));
+    this.subs.push(this.net.sub('g', (m) => m && this.onScript(m)));   // a blank message can't end a game: only the organiser's signed 'closed' notice can
     this.subs.push(this.net.sub('x', (m) => m && this.onSnapshot(m)));
     this.subs.push(this.net.sub('e', (m) => m && this.onHostMsg(m)));
     this.subs.push(this.net.sub('a', (m) => m && this.onPlayerMsg(m)));
@@ -91,7 +91,13 @@ export class LiveRoom {
   async onScript(m) {
     if (!m.body) return;
     let sc; try { sc = JSON.parse(m.body); } catch { return; }
-    if (sc.room !== this.room || (this.script && sc.gid === this.script.gid && sc.v <= this.scriptV)) return;
+    if (sc.room !== this.room) return;
+    if (sc.closed) {   // the organiser closed the room: believe it only with the organiser's signature for this game
+      if (!this.script || sc.gid !== this.script.gid) return;
+      if (this.script.hostPub && !(await verifyStr(this.script.hostPub, m.body, m.sig))) return;
+      this.onClosed(); return;
+    }
+    if (this.script && sc.gid === this.script.gid && sc.v <= this.scriptV) return;
     // pin the organiser's key for this room (first one seen wins)
     const pinKey = 'mct-pin-' + this.room; let pin = null; try { pin = JSON.parse(sessionStorage.getItem(pinKey) || 'null'); } catch { /* no storage */ }
     if (this.role === 'host' && this.keys) pin = this.keys.pub;
@@ -214,5 +220,10 @@ export class LiveRoom {
     this.publishSnapshot();
     return w.id;
   }
-  clearRoom() { this.net.pub('g', null, true); this.net.pub('x', null, true); }
+  async clearRoom() {   // signed notice so players' screens close the game; nobody else can fake it
+    if (!this.script) return;
+    const body = JSON.stringify({ room: this.room, gid: this.script.gid, closed: true, at: Date.now() });
+    const sig = this.keys ? await signStr(this.keys.priv, body) : null;
+    this.net.pub('g', { id: rid(), body, sig }, true); this.net.pub('x', null, true);
+  }
 }

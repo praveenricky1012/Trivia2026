@@ -39,9 +39,19 @@ export class Bank {
   async fetch(req) {
     const url = new URL(req.url);
     if (url.pathname === '/api/login' && req.method === 'POST') {
+      // password guessing is slowed down: 8 wrong tries from one address locks it out for 15 minutes
+      const ip = req.headers.get('cf-connecting-ip') || 'unknown', now = Date.now(), fails = this.fails ||= new Map();
+      const f = fails.get(ip) || { n: 0, until: 0, first: now };
+      if (f.until > now) return json({ error: 'too many tries, wait a few minutes' }, 429);
       const { password } = await req.json().catch(() => ({}));
       const want = this.env.ORGANISER_PASSWORD;   // private Cloudflare secret, set by the deploy workflow
-      if (!want || !password || (await sha256(String(password).trim())) !== (await sha256(String(want).trim()))) return json({ error: 'wrong password' }, 401);
+      if (!want || !password || (await sha256(String(password).trim())) !== (await sha256(String(want).trim()))) {
+        if (now - f.first > 15 * 60000) { f.n = 0; f.first = now; }
+        f.n++; if (f.n >= 8) { f.until = now + 15 * 60000; f.n = 0; f.first = now; } fails.set(ip, f);
+        if (fails.size > 5000) fails.delete(fails.keys().next().value);
+        return json({ error: 'wrong password' }, 401);
+      }
+      fails.delete(ip);
       const exp = String(Date.now() + 12 * 3600 * 1000); return json({ token: exp + '.' + (await this.sign(exp)) });
     }
     if (url.pathname === '/api/verify' && req.method === 'POST') { const { token } = await req.json().catch(() => ({})); return json({ ok: await this.valid(token) }); }
@@ -78,7 +88,7 @@ export class Room {
     this.seq = (await st.get('seq')) || 0;
     this.parse(); this.loaded = true;
   }
-  parse() { this.script = null; if (this.g && this.g.body) try { this.script = JSON.parse(this.g.body); } catch { /* bad */ } }
+  parse() { this.script = null; if (this.g && this.g.body) try { const sc = JSON.parse(this.g.body); this.script = sc && !sc.closed ? sc : null; } catch { /* bad */ } }
   kind() { return this.script ? (this.script.kind === 'mct-board' ? 'board' : ['ludo', 'snakes', 'dash', 'devil', 'tank', 'turbo'].includes(this.script.type) ? this.script.type : 'trivia') : null; }
   now() { return Date.now(); }
   hostEvents() { return this.wraps.map((w) => { try { return { ...JSON.parse(w.body), id: w.id, byHost: true }; } catch { return null; } }).filter(Boolean); }
@@ -112,6 +122,7 @@ export class Room {
   }
   async addEvent(e) {
     if (!e || !e.id || this.events.some((x) => x.id === e.id)) return false;
+    if (this.events.length >= 30000) return false;   // a game never needs more: keeps storage safe from floods
     this.events.push(e); await this.state.storage.put('ev:' + String(++this.seq).padStart(8, '0'), e); await this.state.storage.put('seq', this.seq);
     return true;
   }
@@ -123,6 +134,10 @@ export class Room {
   }
   async webSocketMessage(ws, raw) {
     await this.load();
+    if (typeof raw !== 'string' || raw.length > 48 * 1024) return;   // nothing in the games is this big (a photo avatar is ~9 KB)
+    const now = Date.now(), bucket = (this.buckets ||= new WeakMap()), b = bucket.get(ws) || { t: now, n: 0 };
+    b.n = Math.max(0, b.n - ((now - b.t) / 1000) * 60); b.t = now; b.n++; bucket.set(ws, b);
+    if (b.n > 150) return;   // more than ~60 messages a second for long: a flood, not a player
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (m.op === 'auth') {
       const check = (async () => {
@@ -137,6 +152,8 @@ export class Room {
     if (m.op === 'key') { if (!att.host) return; this.keys[m.gid] = m.key; await this.state.storage.put('keys', this.keys); await this.schedule(); return; }
     if (m.op !== 'pub') return;
     const { topic } = m; let msg = m.msg;
+    // one connection speaks for one player: the first player id it uses is the only one it may use afterwards
+    if (msg && msg.pid && !att.host) { if (!att.pid) { att.pid = String(msg.pid).slice(0, 40); ws.serializeAttachment(att); } else if (att.pid !== msg.pid) return; }
     if (msg && msg.pid) this.seen.set(msg.pid, this.now());
     if (topic === 'x') return;                              // the server builds snapshots itself
     if (topic === 'g') {

@@ -129,6 +129,13 @@ and whether weapon boxes are on. Players pick a team, ask a teammate with 🤝, 
 
 Tank Fire's ❓ How to play button shows these controls and the rules during the battle.
 
+**On phones, Tank Fire, Turbo Drift, Office Dash and Devil's Door fill the whole screen by themselves when the match
+starts.** That works on iPhones (Safari and the installed app) as well as Android. On Android the browser bars also
+hide on your first touch. Held upright, the controls sit under the track; turned sideways, they sit in the corners.
+The voice and chat buttons move to a small bar at the side. Tap **✕ Exit full screen** to see the page again
+(Leave, Spectate, the live board), and **⛶ Full screen** to go back. Every game's full-screen button now works on
+iPhones too.
+
 ## Home page announcements, custom codes and invite links
 
 - **Announcements:** on the organiser dashboard, post a note and (optionally) a room code. Everyone on the home page sees
@@ -196,6 +203,9 @@ Snakes & Ladders, Office Dash, Devil's Door, Tank Fire or Turbo Drift room. Room
 signed with the organiser's key (which only the password unlocks), and players' devices refuse rooms without one.
 With the game server, the server also refuses rooms from anyone not logged in as the organiser.
 
+See [SECURITY.md](SECURITY.md) for what protects the games and data, what was checked, and what the organiser should
+do (use a strong organiser password; turn on the game server for private chat).
+
 ## Organiser controls
 
 Shuffle Questions, Fetch New Questions Online, and Add Player / Team (works mid-game). To change the organiser
@@ -205,6 +215,11 @@ Developed by Praveen😉
 
 ## Version history
 
+- **3.6.0** (23 Dec 2026): security hardening: only the organiser's signed "room closed" ends a game; the game
+  server locks out password guessing (8 tries, 15 minutes), drops oversized and flooding messages, and lets each
+  connection act for one player only; the site blocks outside scripts (Content Security Policy). New SECURITY.md.
+  Phones: races and battles fill the screen by themselves (iPhone included), controls never cover the track or each
+  other, the voice bar moves aside, the full-screen button works on iPhones, compact car cards in the lobby.
 - **3.5.0** (23 Dec 2026): installable app for Android, iPhone and computers (app icon, full screen, offline start, auto-updates); app and browser players share the same rooms.
 - **3.4.0** (23 Dec 2026): Devil's Door: Devil's Return, 6 new levels (magnets, laser rhythm, gravity switches, real and fake checkpoints, collapsing bridge, shadow chaser); level sets in setup.
 - **3.3.0** (23 Dec 2026): new game Turbo Drift Arena (6 tracks, 3 car classes, drift mini-turbos, nitro, ramps, oil, boost pads, roadblocks, missiles, traps, shields, ram dash, team scoring, live lap and sector board, spectating); phone layout fixes for Tank Fire.
