@@ -51,6 +51,49 @@ button,input,select{font:inherit;color:inherit}
 .timepick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.timepick::before{content:'⏱ Time per question';font-size:13px;font-weight:600;color:var(--mute);margin-right:4px}
 .tpk{min-height:34px;min-width:52px;padding:0 10px;border-radius:10px;border:1px solid var(--line2);background:var(--bg2);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer}
 .tpk.on{background:var(--gold);border-color:var(--gold);color:var(--goldink)}
+
+/* talk bar: voice, chat, reactions */
+.dock{position:fixed;right:14px;bottom:14px;z-index:60;display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:min(96vw,760px);padding:8px;border-radius:18px;background:rgba(18,26,58,.78);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 40px -12px rgba(0,0,0,.6)}
+.dk{position:relative;min-height:42px;min-width:42px;padding:0 10px;border-radius:12px;border:1px solid var(--line2);background:var(--card2);color:var(--ink);font-weight:700;font-size:18px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;touch-action:none;user-select:none}
+.dk span{font-size:14px}.dk.small{font-size:12px;letter-spacing:.04em}.dk.on{background:var(--gold);border-color:var(--gold);color:var(--goldink)}
+.dk.join{background:var(--ok);border-color:var(--ok);color:#06251a}.dk.off{background:#3a1c26;border-color:#7a3443}
+.dk.mic.speaking,.dk.ptt.live{box-shadow:0 0 0 3px rgba(52,211,153,.75),0 0 18px rgba(52,211,153,.6)}
+.dk .badge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:var(--no);color:#fff;font-size:11px;display:grid;place-items:center;padding:0 5px}
+.vpeople{display:inline-flex;align-items:center;gap:4px;padding:0 4px}.vp{position:relative;border-radius:50%;transition:box-shadow .12s}.vp.speaking{box-shadow:0 0 0 3px var(--ok),0 0 14px rgba(52,211,153,.8)}.vp.muted{opacity:.6}.vp i{position:absolute;right:-4px;bottom:-4px;font-size:11px;font-style:normal}
+.vpeople .alone{color:var(--mute);font-size:12px}
+.ping{font-size:12px;font-weight:700;color:var(--mute);padding:0 4px}.ping.good{color:var(--ok)}.ping.ok{color:var(--gold)}.ping.poor{color:var(--no)}
+.reactbar{position:absolute;bottom:calc(100% + 8px);right:0;display:flex;gap:4px;padding:6px;border-radius:14px;background:rgba(18,26,58,.92);border:1px solid var(--line2)}
+.reactbar button{font-size:24px;min-width:44px;min-height:44px;border-radius:10px;border:0;background:transparent;cursor:pointer}.reactbar button:hover{background:var(--card2)}
+.dockmsg{flex-basis:100%;margin:2px 4px 0;font-size:12px;color:var(--gold)}
+.chatpanel{position:fixed;right:14px;bottom:86px;z-index:61;width:min(380px,calc(100vw - 28px));height:min(460px,60vh);display:flex;flex-direction:column;border-radius:18px;background:rgba(14,21,48,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.12);box-shadow:0 24px 60px -16px rgba(0,0,0,.7);animation:pop .2s ease-out}
+.chatpanel header{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.chatpanel .msgs{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px}
+.msg{display:flex;gap:8px;align-items:flex-start}.msg .who{display:block;font-size:12px;font-weight:700;color:var(--mute)}.msg time{font-weight:500;opacity:.8}
+.msg p{margin:2px 0 0;padding:7px 10px;border-radius:12px;background:var(--card2);font-size:15px;line-height:1.35;overflow-wrap:anywhere}.msg.mine p{background:rgba(255,200,61,.16)}
+.chatpanel form{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)}
+.floaters{position:fixed;inset:0;pointer-events:none;z-index:59;overflow:hidden}
+.floater{position:absolute;bottom:90px;font-size:44px;display:flex;flex-direction:column;align-items:center;animation:floatup 3.2s ease-out forwards;will-change:transform,opacity}
+.floater small{font-size:11px;font-weight:700;color:#fff;background:rgba(0,0,0,.45);padding:1px 6px;border-radius:8px}
+@keyframes floatup{0%{transform:translateY(0) scale(.6);opacity:0}12%{transform:translateY(-30px) scale(1.15);opacity:1}100%{transform:translateY(-62vh) scale(1);opacity:0}}
+@keyframes pop{from{transform:translateY(10px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+/* moderation, invites, ready checks */
+.modalback{position:fixed;inset:0;z-index:80;background:rgba(5,8,20,.6);backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px}
+.modal{width:min(440px,100%);max-height:86vh;overflow:auto;padding:20px;border-radius:18px;background:var(--card);border:1px solid var(--line2);box-shadow:0 30px 80px -20px rgba(0,0,0,.8);animation:pop .18s ease-out}
+.modal.wide{width:min(560px,100%)}.modal h3{margin:0 0 6px}.modal .row{justify-content:flex-end;margin-top:14px}.mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.mlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}.mlist li{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:12px;background:var(--bg2)}.mlist .pn{flex:1;min-width:0}
+.b.red{background:#4a1520;border-color:#8a2a3a;color:#ffd6dc}.b.red:hover{background:#5e1a28}
+.kickbtn{opacity:.75}.kickbtn:hover{opacity:1;color:var(--no)}
+.invite{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:10px 0;padding:12px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line2)}
+.invite .qr{width:132px;height:132px;flex:none;border-radius:12px;background:#fff;padding:6px}.invite .qr svg{width:100%;height:100%;display:block}
+.invite .code.big{font:800 34px/1 Sora,sans-serif;letter-spacing:.12em;color:var(--gold);margin:4px 0 8px}.invx{flex:1;min-width:180px}
+.readybtn{margin:8px 0;width:100%}.readybtn.on{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.readymark{margin-left:auto;font-size:14px}.readymark.wait{opacity:.5}
+.removed .big{font-size:56px;margin:0}
+.levellist{columns:3 160px;margin:10px 0 0;padding-left:22px;color:var(--mute);font-size:14px}
+.dashcanvas.devil{background:#3a0d12}
+/* glass touches */
+.panel,.pcard,.qcard{backdrop-filter:blur(8px)}
+@media (max-width:640px){.dock{left:8px;right:8px;bottom:8px;justify-content:center}.chatpanel{right:8px;left:8px;width:auto;bottom:120px}.dashwrap .pad{margin-bottom:70px}}
 </style>
 </head>
 <body>

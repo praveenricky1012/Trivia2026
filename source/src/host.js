@@ -79,6 +79,7 @@ export class HostController {
   }
   async move(pid, team) { await this.room.hostEvent('move', { target: pid, team }); }
   async kick(pid) { await this.room.hostEvent('kick', { target: pid }); }
+  async unkick(pid) { await this.room.hostEvent('unkick', { target: pid }); }
   async shuffleTeams() {
     const S = this.view(); const ids = S.teams.map((t) => t.id);
     const free = Object.keys(S.players).filter((pid) => { const r = S.roster.find((x) => x.name === S.players[pid].name); return !(r && r.team); });

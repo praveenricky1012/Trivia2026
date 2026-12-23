@@ -1,8 +1,21 @@
 // Office Dash room: the organiser's live race board, and each player's game with ghosts of the others.
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { DashGame, DASH_VIEW, levelWidth } from './dash.js';
-import { DASH_LEVELS, dashPoints } from './boards.js';
-import { store, first, confetti, emojiBurst, pickOne, Conn, WITTY, SoundToggle, FullscreenButton } from './ui.jsx';
+import { DevilGame, DEVIL_VIEW, levelWidth as devilWidth } from './devil.js';
+import { DASH_LEVELS, dashPoints, DEVIL_LEVELS, devilPoints } from './boards.js';
+import { store, first, confetti, emojiBurst, pickOne, Conn, WITTY, SoundToggle, FullscreenButton, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark } from './ui.jsx';
+import { CommsDock, useComms } from './commsui.jsx';
+import { Removed } from './games.jsx';
+
+// the two races share this screen; each brings its own engine, levels, scoring, sounds and how-to
+const RACES = {
+  dash: { title: '🏃 Office Dash', Engine: DashGame, view: DASH_VIEW, defs: DASH_LEVELS, width: levelWidth, pack: 'dash', tempo: 150, runner: '🏃', emotes: ['😂', '😱', '🔥', '👏', '🐞', '🙏'],
+    points: dashPoints, fin: (lv, ms, coins, stomps) => ({ level: lv, ms, coins, stomps }), cta: 'Start the race ▶', verb: 'Race too',
+    howto: ['🏃 Run with <b>◀ ▶</b> (or arrow keys / A D)', '⬆️ <b>JUMP</b> (Space / ↑ / W). Hold for a higher jump', '🐞 Jump on Monday bugs to fix them', '☕ Grab chai, bump tiffin boxes for more', '🥟 Samosa = double jump for that level', '🚧 Red deadline tape and pits send you back to the last checkpoint', '🏁 Reach the WEEKEND flag. Most levels cleared, then most points, wins!', '⭐ Points: 500 per level + speed bonus (up to 1000) + 10 per chai + 25 per bug fixed'] },
+  devil: { title: '😈 Devil\u2019s Door', Engine: DevilGame, view: DEVIL_VIEW, defs: DEVIL_LEVELS, width: devilWidth, pack: 'devil', tempo: 132, runner: '😈', emotes: ['😂', '💀', '😱', '😈', '👏', '🙏'],
+    points: devilPoints, fin: (lv, ms, x) => ({ level: lv, ms, deaths: (x && x.deaths) || 0 }), cta: 'Open the doors ▶', verb: 'Play too',
+    howto: ['🚪 Reach the door. That\u2019s it. That\u2019s the whole game…', '😈 …except every level has a trick: floors that fall, spikes that pop up, doors that run away', '🏃 Move with <b>◀ ▶</b> (arrow keys / A D), jump with <b>JUMP</b> (Space / ↑ / W)', '💀 Die? You\u2019re back in a blink. Learn the trick and try again', '🏆 Most levels cleared wins, then most points (300 + speed bonus − 15 per death)'] },
+};
 import { AvatarPicker, AvatarFace, savedAvatar } from './avatar.jsx';
 import { sfx, startMusic, stopMusic } from './sfx.js';
 
@@ -45,8 +58,8 @@ function Pad({ game }) {   // on-screen controls for phones (multi-touch)
     </div>
   );
 }
-function RaceBoard({ S, ghosts, me }) {
-  const widths = useMemo(() => S.levels.map((id) => levelWidth(id)), [S.levels]);
+function RaceBoard({ S, ghosts, me, cfg }) {
+  const widths = useMemo(() => S.levels.map((id) => cfg.width(id)), [S.levels, cfg]);
   return (
     <ol className="raceboard" aria-label="Live race">
       {S.rank.map((p, k) => {
@@ -57,8 +70,8 @@ function RaceBoard({ S, ghosts, me }) {
           <li key={p.pid} className={p.pid === me ? 'me' : ''}>
             <span className="rk">{S.phase === 'over' ? ['🥇', '🥈', '🥉'][k] || k + 1 : k + 1}</span>
             <AvatarFace avatar={p.avatar} name={p.name} size={28} ring={p.color} />
-            <span className="rn">{p.name}{p.pid === me ? ' (you)' : ''}<small>⭐ {r.points || 0} pts</small></span>
-            <span className="rtrack"><i style={{ width: overall * 100 + '%', background: p.color }} />{S.levels.map((_, i) => <b key={i} style={{ left: ((i + 1) / S.levels.length) * 100 + '%' }} />)}<em style={{ left: overall * 100 + '%' }}>🏃</em></span>
+            <span className="rn">{p.name}{p.pid === me ? ' (you)' : ''}<small>⭐ {r.points || 0} pts{S.game === 'devil' ? ` · 💀 ${(r.deaths || 0) + (g && g.lv === r.done.length && !done ? g.k || 0 : 0)}` : ''}</small></span>
+            <span className="rtrack"><i style={{ width: overall * 100 + '%', background: p.color }} />{S.levels.map((_, i) => <b key={i} style={{ left: ((i + 1) / S.levels.length) * 100 + '%' }} />)}<em style={{ left: overall * 100 + '%' }}>{cfg.runner}</em></span>
             <span className="rt">{done ? `🏁 ${fmt(r.total)}` : `L${Math.min(r.done.length + 1, S.levels.length)} ${r.total ? '· ' + fmt(r.total) : ''}`}</span>
           </li>
         );
@@ -66,13 +79,16 @@ function RaceBoard({ S, ghosts, me }) {
     </ol>
   );
 }
-export function DashView({ room, pid, host, status, link, onExit, onClose }) {
+export const DashView = (props) => <RaceView kind="dash" {...props} />;
+export const DevilView = (props) => <RaceView kind="devil" {...props} />;
+function RaceView({ kind, room, pid, host, status, link, onExit, onClose }) {
+  const cfg = RACES[kind];
+  const comms = useComms(room.net, pid);
   useTick(room);
   const S = room.view();
   const ghosts = useGhosts(room, pid);
   const [name, setName] = useState(store.get('tm-name', '') || '');
   const [avatar, setAvatar] = useState(savedAvatar);
-  const [copied, setCopied] = useState(false);
   const canvasRef = useRef(null), game = useRef(null), wrapRef = useRef(null);
   const narrow = typeof innerWidth === 'number' && innerWidth < 700;
   const me = S && S.players.find((p) => p.pid === pid);
@@ -81,9 +97,9 @@ export function DashView({ room, pid, host, status, link, onExit, onClose }) {
   // create the game when the race begins, start the clock at the synced start time
   useEffect(() => {
     if (!playing || game.current || !canvasRef.current) return undefined;
-    const gm = new DashGame(canvasRef.current, {
-      viewW: narrow ? DASH_VIEW.narrow : DASH_VIEW.w, scale: 2, levels: S.levels, color: me.color, name: first(me.name), avatar: me.avatar, clock: () => room.now(), points: dashPoints,
-      onLevelDone: (lv, ms, coins, stomps) => room.act('fin', { level: lv, ms, coins, stomps }),
+    const gm = new cfg.Engine(canvasRef.current, {
+      viewW: narrow ? cfg.view.narrow : cfg.view.w, scale: 2, levels: S.levels, color: me.color, name: first(me.name), avatar: me.avatar, clock: () => room.now(), points: cfg.points,
+      onLevelDone: (...a) => room.act('fin', cfg.fin(...a)),
       onAllDone: () => { confetti(wrapRef.current, 200); emojiBurst(['🏁', '🎉', '🏆', '😎'], wrapRef.current); },
       onPos: (pos) => room.net.pub('a', { id: Math.random().toString(36).slice(2, 12), t: 'pos', pid, ...pos }),
       ghosts: () => Object.values(ghosts.current).filter((g) => Date.now() - g.at < 2000).map((g) => { const p = S.players.find((x) => x.pid === g.pid); return p ? { ...g, name: first(p.name), color: p.color, avatar: p.avatar } : null; }).filter(Boolean),
@@ -100,42 +116,45 @@ export function DashView({ room, pid, host, status, link, onExit, onClose }) {
   }, [playing]);
   // music while racing; countdown beeps
   const racingNow = playing && S.phase === 'racing';
-  useEffect(() => { if (racingNow) { sfx('dash', 'go'); startMusic(150); } else stopMusic(); }, [racingNow]);
+  useEffect(() => { if (racingNow) { sfx(cfg.pack, 'go'); startMusic(cfg.tempo); } else stopMusic(); }, [racingNow]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => stopMusic(), []);
   useEffect(() => { if (game.current && S && S.phase === 'racing' && game.current.paused) game.current.start(S.startAt); }, [S && S.phase]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!playing && game.current) { game.current.destroy(); game.current = null; } }, [playing]);
-  useEffect(() => { if (game.current && /[?&]debug=1/.test(location.search)) window.__dash = game.current; });
+  useEffect(() => { if (game.current && /[?&]debug=1/.test(location.search)) window.__dash = game.current; if (kind === 'devil') window.__devil = game.current; });
   useEffect(() => () => { if (game.current) game.current.destroy(); game.current = null; }, []);
-  useEffect(() => { if (S && S.phase === 'over' && S.winner) { confetti(null, 220); if (S.winner === pid) { sfx('dash', 'finish'); emojiBurst(['🏆', '🥳', '👑', '🎉'], null); } else if (S.players.some((p) => p.pid === pid)) sfx('trivia', 'lose'); } }, [S && S.phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (S && S.phase === 'over' && S.winner) { confetti(null, 220); if (S.winner === pid) { sfx(cfg.pack, 'finish'); emojiBurst(['🏆', '🥳', '👑', '🎉'], null); } else if (S.players.some((p) => p.pid === pid)) sfx('trivia', 'lose'); } }, [S && S.phase]); // eslint-disable-line react-hooks/exhaustive-deps
   const count = S && S.phase === 'countdown' ? Math.max(1, Math.ceil((S.startAt - room.now()) / 1000)) : null;
-  useEffect(() => { if (count != null) sfx('dash', 'count'); }, [count]);
+  useEffect(() => { if (count != null) sfx(cfg.pack, 'count'); }, [count]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!S) return null;
+  if (!host && (S.kicked || []).includes(pid)) return <Removed onExit={onExit} />;
   const left = S.deadline ? Math.max(0, Math.ceil((S.deadline - room.now()) / 1000)) : null;
   const winner = S.winner && S.players.find((p) => p.pid === S.winner);
   const join = () => { store.set('tm-name', name.trim()); sfx('ui', 'pop'); room.act('join', { name: name.trim(), avatar }); };
   return (
     <div className="board-room dash-room">
-      <div className="hbar"><div className="hid"><b className="htitle">🏃 Office Dash</b> <span className="pillcode">Room {S.room}</span> <Conn st={status} />{host && <span className="hostpill">Organiser</span>}</div>
+      <div className="hbar"><div className="hid"><b className="htitle">{cfg.title}</b> <span className="pillcode">Room {S.room}</span> <Conn st={status} />{host && <span className="hostpill">Organiser</span>}</div>
         <div className="hctl">
           <SoundToggle music />
           {left != null && <span className={'turnclock' + (left <= 30 ? ' hurry' : '')}>⏱️ {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} left</span>}
-          {host && S.phase === 'lobby' && <button className="b sm" onClick={async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* no clipboard */ } }}>{copied ? 'Link copied!' : 'Copy invite link'}</button>}
+          {host && <ManagePlayers players={S.players.map((p) => ({ pid: p.pid, name: p.name, avatar: p.avatar, online: room.online(p.pid) }))} kicked={S.kicked} kickedNames={S.kickedNames} onKick={(id) => room.hostEvent('kick', { target: id })} onAllow={(id) => room.hostEvent('unkick', { target: id })} />}
           {host && S.phase === 'racing' && <button className="b sm red" onClick={() => room.hostEvent('end')}>End race</button>}
           {host && onClose ? <button className="b sm" onClick={onClose}>Close room</button> : <button className="b sm" onClick={onExit}>Leave</button>}
         </div></div>
-      <p className="gen"><span className="genpulse" aria-hidden="true" />Levels: <b>{S.levels.map((i) => `${DASH_LEVELS[i].icon} ${DASH_LEVELS[i].name}`).join('  →  ')}</b> · {S.limitMs / 60000} min limit</p>
+      <p className="gen"><span className="genpulse" aria-hidden="true" />Levels: <b>{S.levels.length > 5 ? `${S.levels.length} levels: ${cfg.defs[S.levels[0]].icon} ${cfg.defs[S.levels[0]].name} → … → ${cfg.defs[S.levels[S.levels.length - 1]].icon} ${cfg.defs[S.levels[S.levels.length - 1]].name}` : S.levels.map((i) => `${cfg.defs[i].icon} ${cfg.defs[i].name}`).join('  →  ')}</b> · {S.limitMs / 60000} min limit</p>
       {S.phase === 'lobby' && (
         <div className="gamegrid">
           <div className="panel dashintro">
             <h3>How to play</h3>
-            <ul className="howto"><li>🏃 Run with <b>◀ ▶</b> (or arrow keys / A D)</li><li>⬆️ <b>JUMP</b> (Space / ↑ / W). Hold for a higher jump</li><li>🐞 Jump on Monday bugs to fix them</li><li>☕ Grab chai, bump tiffin boxes for more</li><li>🥟 Samosa = double jump for that level</li><li>🚧 Red deadline tape and pits send you back to the last checkpoint</li><li>🏁 Reach the WEEKEND flag. Most levels cleared, then most points, wins!</li><li>⭐ Points: 500 per level + speed bonus (up to 1000) + 10 per chai + 25 per bug fixed</li></ul>
+            <ul className="howto">{cfg.howto.map((h) => <li key={h} dangerouslySetInnerHTML={{ __html: h }} />)}</ul>
+            {host && <InviteBox link={link} code={S.room} />}
           </div>
           <div className="side"><div className="panel">
             <h3>Racers ({S.players.length}/16)</h3>
-            <ul className="gplayers">{S.players.map((p) => <li key={p.pid}><AvatarFace avatar={p.avatar} name={p.name} size={30} ring={p.color} /><span className="pnm">{p.name}{p.pid === pid ? ' (you)' : ''}</span></li>)}{!S.players.length && <li className="small">Nobody yet…</li>}</ul>
-            {!me && <form className="joinrow" onSubmit={(e) => { e.preventDefault(); if (name.trim()) join(); }}><input className="in" value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="Your name" aria-label="Your name" /><button className={'b' + (host ? '' : ' go')} disabled={!name.trim()}>{host ? 'Race too' : 'Join'}</button></form>}
+            <ul className="gplayers">{S.players.map((p) => <li key={p.pid}><AvatarFace avatar={p.avatar} name={p.name} size={30} ring={p.color} /><span className="pnm">{p.name}{p.pid === pid ? ' (you)' : ''}</span><ReadyMark on={!!(S.ready || {})[p.pid]} />{host && <KickButton name={p.name} onKick={() => room.hostEvent('kick', { target: p.pid })} />}</li>)}{!S.players.length && <li className="small">Nobody yet…</li>}</ul>
+            {me && <ReadyToggle on={!!(S.ready || {})[pid]} onChange={(v) => room.act('ready', { on: v })} />}
+            {!me && <form className="joinrow" onSubmit={(e) => { e.preventDefault(); if (name.trim()) join(); }}><input className="in" value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="Your name" aria-label="Your name" /><button className={'b' + (host ? '' : ' go')} disabled={!name.trim()}>{host ? cfg.verb : 'Join'}</button></form>}
             {!me && name.trim() && <AvatarPicker value={avatar} onChange={setAvatar} name={name} />}
-            {host ? (<><p className="small">Players open the game and type room code <b className="code">{S.room}</b>.</p><button className="b big go full" disabled={!S.players.length} onClick={() => room.hostEvent('start')}>Start the race ▶</button></>)
+            {host ? (<><p className="small">{Object.values(S.ready || {}).filter(Boolean).length} of {S.players.length} ready</p><button className="b big go full" disabled={!S.players.length} onClick={() => room.hostEvent('start')}>{cfg.cta}</button></>)
               : <p className="small">{me ? "You're in! 🎉 Waiting for the organiser to start the race…" : 'Enter your name to join.'}</p>}
           </div><ul className="feed gfeed">{S.events.map((e, i) => <li key={e.at + '-' + i}>{e.text}</li>)}</ul></div>
         </div>
@@ -144,7 +163,7 @@ export function DashView({ room, pid, host, status, link, onExit, onClose }) {
         <div className={'gamegrid' + (playing ? ' playing' : '')}>
           {playing ? (
             <div className="boardwrap dashwrap" ref={wrapRef}>
-              <div className="dashstage"><canvas ref={canvasRef} width={(narrow ? DASH_VIEW.narrow : DASH_VIEW.w) * 2} height={DASH_VIEW.h * 2} className="dashcanvas" aria-label="Office Dash game" tabIndex={0} />
+              <div className="dashstage"><canvas ref={canvasRef} width={(narrow ? cfg.view.narrow : cfg.view.w) * 2} height={cfg.view.h * 2} className={'dashcanvas ' + kind} aria-label={cfg.title + ' game'} tabIndex={0} />
                 {count != null && <div className="countdown" key={count}>{count}</div>}
                 <div className="dashfs"><SoundToggle music /><FullscreenButton target={wrapRef} label="Full screen" /></div></div>
               <Pad game={game} />
@@ -156,18 +175,19 @@ export function DashView({ room, pid, host, status, link, onExit, onClose }) {
                 <p className="kick">Final result</p>
                 <h2>{winner ? `🏆 ${winner.name} wins the race!` : 'Race over'}</h2>
                 {me && <p className={'verdict ' + (S.winner === pid ? 'win' : 'lose')}>{pickOne(S.winner === pid ? WITTY.win : WITTY.lose, pid + S.gid)}</p>}
-              </>) : me ? (<><h2>You finished! 🎉</h2><p className="small">⭐ {r.points} points · {fmt(r.total)} · ☕ {r.coins}. Watch the others cross the line…</p></>)
+              </>) : me ? (<><h2>You finished! 🎉</h2><p className="small">⭐ {r.points} points · {fmt(r.total)} · {kind === 'devil' ? `💀 ${r.deaths}` : `☕ ${r.coins}`}. Watch the others finish…</p></>)
                 : <><h2>Live race 🏁</h2><p className="small">{host ? 'Your racers are on their way. The board updates live.' : 'The race is on!'}</p></>}
               {count != null && <div className="countdown big" key={count}>{count}</div>}
             </div>
           )}
           <div className="side">
-            <div className="panel"><h3>Live race board</h3><RaceBoard S={S} ghosts={ghosts} me={pid} /></div>
-            {me && <div className="emotes" role="group" aria-label="Send a reaction">{['😂', '😱', '🔥', '👏', '🐞', '🙏'].map((e) => <button key={e} type="button" onClick={() => room.act('emote', { emoji: e })} aria-label={'Send ' + e}>{e}</button>)}</div>}
+            <div className="panel"><h3>Live race board</h3><RaceBoard S={S} ghosts={ghosts} me={pid} cfg={cfg} /></div>
+            {me && <div className="emotes" role="group" aria-label="Send a reaction">{cfg.emotes.map((e) => <button key={e} type="button" onClick={() => room.act('emote', { emoji: e })} aria-label={'Send ' + e}>{e}</button>)}</div>}
             <ul className="feed gfeed">{S.events.map((e, i) => <li key={e.at + '-' + i} className={'k-' + (e.kind || '')}>{e.text}</li>)}</ul>
           </div>
         </div>
       )}
+      {comms && (host || me) && <CommsDock comms={comms} me={host && !me ? { name: 'Organiser', host: true } : { name: me.name, avatar: me.avatar, host }} people={S.players} kicked={S.kicked || []} />}
     </div>
   );
 }

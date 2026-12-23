@@ -66,7 +66,7 @@ export class MultiNet {
   pub(suffix, obj, retain = false) {
     const payload = obj == null ? '' : JSON.stringify(obj);
     if (retain) this.retained[suffix] = payload;
-    else if ((suffix === 'a' || suffix === 'e') && !(obj && obj.t === 'pos')) { const now = Date.now(); this.queue = [...this.queue.filter((m) => m.at > now - 15000).slice(-30), { suffix, payload, at: now }]; }
+    else if ((suffix === 'a' || suffix === 'e') && !(obj && (obj.t === 'pos' || obj.t === 'rtc'))) { const now = Date.now(); this.queue = [...this.queue.filter((m) => m.at > now - 15000).slice(-30), { suffix, payload, at: now }]; }
     for (const { c } of this.clients) { try { if (c.connected) c.publish(this.topic(suffix), payload, { qos: 0, retain }); } catch { /* skip */ } }
   }
   close(clearRetained) {

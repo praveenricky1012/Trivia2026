@@ -53,7 +53,7 @@ export function compute(script, logIn, now) {
   const S = {
     v: 4, gid: script.gid, room: script.room, title: script.title, teams, teamMode: script.teamMode, maxPlayers: script.maxPlayers,
     roster: script.roster.slice(), diffs: script.diffs, mix: script.mix, mode: script.mode || 'trivia', label: script.label,
-    players: {}, scores: {}, bonus: {}, rejects: {}, kicked: [], feed: [], roundStats: {}, history: [], plan: [], queue: script.queue || null,
+    players: {}, scores: {}, bonus: {}, rejects: {}, kicked: [], kickedNames: {}, ready: {}, feed: [], roundStats: {}, history: [], plan: [], queue: script.queue || null,
     phase: 'lobby', q: null, intro: null, reveal: null, answered: {}, risked: {}, total: script.qs.length, i: -1, segEnd: null, now,
     hostKey: script.hostKey || null, revealMs: script.revealMs,
   };
@@ -75,7 +75,7 @@ export function compute(script, logIn, now) {
     const p = S.players[e.pid];
     switch (e.t) {
       case 'join': {
-        if (S.kicked.includes(e.pid)) return;
+        if (S.kicked.includes(e.pid) || Object.values(S.kickedNames).includes(String(e.name || '').trim().toLowerCase())) { S.rejects[e.pid] = 'The organiser removed you from this game.'; return; }
         const name = String(e.name || '').trim().slice(0, 40); if (!name) return;
         const entry = S.roster.length ? rosterEntry(name) : { name, team: null };
         if (!entry) { S.rejects[e.pid] = 'That name is not on the player list.'; return; }
@@ -103,6 +103,7 @@ export function compute(script, logIn, now) {
         const forced = rosterEntry(p.name); if (forced && forced.team) return;
         if (teamIds().includes(e.team) && members(e.team).length < cap()) p.team = e.team; return;
       }
+      case 'ready': if (p && S.phase === 'lobby') S.ready[e.pid] = !!e.on; return;
       case 'ans': {
         if (!p || !p.team) return;
         (answers[e.qid] = answers[e.qid] || {});
@@ -125,7 +126,9 @@ export function compute(script, logIn, now) {
         feed(e.at, `New team: ${e.name}${pts ? ` (starts on ${pts})` : ''} 🚩`); return;
       }
       case 'move': if (S.players[e.target]) { S.players[e.target].team = teamIds().includes(e.team) ? e.team : null; feed(e.at, `${S.players[e.target].name} moved to ${tName(e.team)}`); } return;
-      case 'kick': if (S.players[e.target]) { feed(e.at, `${S.players[e.target].name} was removed`); delete S.players[e.target]; S.kicked.push(e.target); } return;
+      case 'kick': if (!S.kicked.includes(e.target)) S.kicked.push(e.target);
+        if (S.players[e.target]) { feed(e.at, `${S.players[e.target].name} was removed by the organiser`); S.kickedNames[e.target] = S.players[e.target].name.toLowerCase(); delete S.players[e.target]; delete S.ready[e.target]; } return;
+      case 'unkick': S.kicked = S.kicked.filter((x) => x !== e.target); delete S.kickedNames[e.target]; return;
       case 'shuffleTeams': for (const [pid, t] of Object.entries(e.assign || {})) if (S.players[pid] && teamIds().includes(t)) S.players[pid].team = t; feed(e.at, 'Teams shuffled 🔀'); return;
       case 'start': feed(e.at, 'Game started! 🚀'); return;
       case 'end': feed(e.at, 'The organiser ended the game 🏁'); return;
