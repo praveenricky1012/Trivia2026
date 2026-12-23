@@ -393,6 +393,41 @@ canvas.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:non
 .dashresult h2{margin-top:6px}.dashresult{text-align:center}
 .hostpill{margin-left:6px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--gold);color:var(--goldink)}
 </style>
+<style>
+/* v3.1: announcement board, custom codes, spectators, organiser voice controls, team-up, 6-player Ludo */
+.annboard{margin-top:14px;padding:16px 18px;background:linear-gradient(160deg,rgba(58,209,255,.10),rgba(182,156,255,.08));border:1px solid rgba(58,209,255,.35);border-radius:var(--r);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.annboard h3{margin:0 0 8px;font-size:1.05rem}
+.posts{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.post{display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(10,15,36,.55);border:1px solid var(--line);border-radius:12px;animation:postin .35s ease-out both}
+.post .pi{font-size:1.5rem;line-height:1}.post .pb{flex:1}.post .pb p{margin:0;font-weight:600}.post small{color:var(--mute)}
+.codebtn{white-space:nowrap}.codebtn b{letter-spacing:.08em}
+@keyframes postin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.annform{display:grid;grid-template-columns:1fr 150px auto;gap:8px}.annform .code{text-transform:uppercase;letter-spacing:.08em}
+@media (max-width:620px){.annform{grid-template-columns:1fr 1fr}.annform .b{grid-column:span 2}}
+.codepick{margin:6px 0 14px;padding:12px 14px;border:1px dashed var(--line2);border-radius:12px}
+.codepick .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.codepick .in.code{max-width:220px;text-transform:uppercase;letter-spacing:.1em}
+.codepick .b.on,.watchpick .b.on,.b.sm.on{background:var(--gold);color:var(--goldink);border-color:var(--gold)}
+.b.attn{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,200,61,.35);animation:attn 1.6s ease-in-out infinite}
+@keyframes attn{50%{box-shadow:0 0 0 5px rgba(255,200,61,.12)}}
+.mhead{display:flex;align-items:center;gap:8px}.mhead h3{flex:1}
+.b.vm{min-width:40px}.b.vm.on{background:var(--nobg);border-color:var(--no)}
+.watchbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;margin:0 0 10px;padding:8px 12px;border-radius:12px;background:rgba(58,209,255,.12);border:1px solid rgba(58,209,255,.4);font-weight:700}
+.watchbar small{font-weight:500;color:var(--mute)}
+.watchbtn{margin-top:8px}.b.full.watchbtn{width:100%}
+.watchcard .qbody,.watchcard .opts{pointer-events:none}
+.specbtn{margin-left:auto}
+.askspec{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0;padding:8px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--line2)}.askspec span{flex:1}
+.teamup{margin:12px 0}.teamup .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.teamup select{max-width:220px}
+.pairreq{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0;padding:10px 12px;border-radius:12px;background:var(--okbg);border:1px solid var(--ok);animation:postin .3s ease-out}
+.pairreq span{flex:1}
+li.watching{opacity:.7}
+.dk.hm{color:var(--no);font-weight:700;cursor:default}
+.watchpick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.specwrap .dashstage{outline:2px solid rgba(58,209,255,.35);border-radius:12px}
+.ludo6{max-width:min(100%,640px)}
+</style>
+<style>.livegames{margin-top:14px}.livegames a.b{text-decoration:none}.watchbar.mine{background:var(--okbg);border-color:var(--ok)}</style>
+
 <script src="config.js"></script>
 <script src="quiz_bank.js"></script>
 <!--APP-->

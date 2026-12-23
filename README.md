@@ -59,6 +59,39 @@ Every level is checked by an automatic solver so all 15 can be beaten.
 - **Chat and reactions:** 💬 opens room chat (unread count on the button); 😀 sends a reaction that floats across
   everyone's screen.
 
+## Home page announcements, custom codes and invite links
+
+- **Announcements:** on the organiser dashboard, post a note and (optionally) a room code. Everyone on the home page sees
+  it live under 📣 Live from the organiser and joins with one tap. Inside a room, **📣 Post to dashboard** posts that
+  room. Closing a room takes its post down. Only the organiser can post (posts are signed with the organiser key).
+- **Custom room codes:** type your own code before opening a room (4 to 12 letters, numbers or dashes, e.g.
+  `FRIDAY-99`, `TANKWAR`), tap ✨ Suggest, or leave it on Automatic.
+- **Invite links:** `…/Trivia2026/?room=FRIDAY-99` opens that room and joins straight away; `#watch-FRIDAY-99` opens it to watch.
+
+## Spectating
+
+- Anyone can tap **👁️ Just watch** instead of joining, and players can tap **👁️ Spectate** to step out. Spectators see the
+  live game, can chat and talk, and never count towards turns, answers, timers or wins.
+- In races, anyone who has finished automatically watches the others live (pick who to follow, with their death count).
+- When your match ends, **👀 Watch other live games** lists the other rooms posted on the dashboard: one tap to watch.
+- The organiser can move any player to the spectators and back (**👁️** / **Let play** in 👥 Players), before, during
+  or after a match. Someone arriving mid-game can **✋ Ask to join**; the organiser taps **Let in** (Ludo: if a seat is free).
+
+## Organiser voice control
+
+In 👥 Players the organiser can mute or unmute anyone (🔇 / 🎙️) and **Mute all**. A muted player's mic is switched off and
+everyone else's device also silences them. Voice uses HD Opus: 48 kHz, 20 ms frames, error correction (FEC) and
+silence suppression (DTX).
+
+## Teaming up (Trivia, "Players (balanced)" teams)
+
+In the lobby, players can pick **🤝 Team up with** someone; when they accept, both land on the same team (if it has room).
+
+## Ludo for up to 6 players
+
+2 to 4 players use the classic board; 5 or 6 players get a six-armed board. Removed or spectating players' turns are
+skipped and everyone else's tokens stay where they are.
+
 ## Lobbies and removing players
 
 - Each room shows a **QR code** and invite link with Copy and Share, so phones can scan to join.
@@ -100,6 +133,7 @@ Developed by Praveen😉
 
 ## Version history
 
+- **3.1.0** (23 Dec 2026): home-page announcement board with one-tap join; custom room codes and `?room=` links; spectate mode in every game (watch live after your match, watch other live games); organiser mute / mute all; ask-to-join and let-in mid-game; quiz team-up requests; 6-player Ludo; HD Opus voice.
 - **3.0.0** (23 Dec 2026): voice chat, text chat and floating reactions in every game; the organiser can remove players (confirm, removed screen, no rejoin, Allow back) with live recalculation; QR invites and ready checks; new game Devil's Door (15 troll levels, multiplayer race, deaths board); glass look and mobile layout touches.
 - **2.1.0** (22 Dec 2026): the organiser picks a time limit per question for each Trivia round and for Emoji Quiz: 5, 10, 15 or 20 seconds (remembered for next time).
 - **2.0.0** (22 Dec 2026): Office Dash in full screen with bright 3D-style art and a bigger hero; player avatars (a preset face or a photo) on characters, tokens and leaderboards; original music and a sound pack for each game, with sound and music toggles; points for Ludo, Snakes & Ladders and Office Dash; checkpoint fix.

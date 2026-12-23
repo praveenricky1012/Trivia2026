@@ -3,12 +3,13 @@
 // and an idle player's turn is skipped automatically after a timeout.
 import React, { useState, useEffect, useRef } from 'react';
 import { compute } from './core.js';
-import { store, first, confetti, emojiBurst, pickOne, Conn, FullscreenButton, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark } from './ui.jsx';
+import { store, first, confetti, emojiBurst, pickOne, Conn, FullscreenButton, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, poolList, forcedOf } from './ui.jsx';
 import { CommsDock, useComms } from './commsui.jsx';
+import { LiveGames } from './boardui.jsx';
 import { AvatarPicker, AvatarFace, savedAvatar } from './avatar.jsx';
 import { sfx } from './sfx.js';
 import { cleanAvatar } from './boards.js';
-import { GAME_TYPES, LINES, LUDO_COLORS, SAFE, FINISH, abs, ludoMoves, ludo, SNAKES, LADDERS, snakes, autoSkip, dash, DASH_TYPES, devil, DEVIL_TYPES } from './boards.js';
+import { GAME_TYPES, LINES, LUDO_COLORS, LUDO_HEX, LUDO_MAX, SAFE, FINISH, abs, absCell, isSafe, ludoMoves, ludo, SNAKES, LADDERS, snakes, autoSkip, dash, DASH_TYPES, devil, DEVIL_TYPES } from './boards.js';
 
 /* ================= shared UI ================= */
 function Dice({ value, rolling, onRoll, disabled, color }) {
@@ -99,6 +100,77 @@ function LudoBoard({ S, me, onMove }) {
   );
 }
 
+/* ================= Ludo: 6-player board ================= */
+// Six arms (3 squares wide, 6 long) around a hexagon. Every square is a rotated copy of one arm's layout:
+// local x = -1 | 0 | +1 across the arm, row 0..5 from the centre outwards. Bases sit in the gaps between arms.
+const H6 = { arms: 6, apo: 1.5 / Math.tan(Math.PI / 6), C: 10 };       // C: board centre in SVG units
+const armAngle = (k) => -Math.PI / 2 + (k * Math.PI * 2) / 6 - Math.PI / 2;  // arm 0 (red) points left, then clockwise
+const armXY = (k, x, row) => { const a = armAngle(k), r = H6.apo + row + 0.5, ux = Math.cos(a), uy = Math.sin(a), vx = -uy, vy = ux; return [H6.C + ux * r + vx * x, H6.C + uy * r + vy * x]; };
+// the shared track, square by square (13 per arm): inbound side of arm k (rows 4..0), outbound side of arm k+1
+// (rows 0..5), the tip of arm k+1, then its inbound row 5 – so each colour starts on its own arm's inbound side
+function ring6() {
+  const out = [];
+  for (let k = 0; k < 6; k++) {
+    for (let row = 4; row >= 0; row--) out.push([k, 1, row]);
+    const n = (k + 1) % 6; for (let row = 0; row <= 5; row++) out.push([n, -1, row]); out.push([n, 0, 5]); out.push([n, 1, 5]);
+  }
+  return out;
+}
+const RING6 = ring6();
+function cell6(S, color, p, k) {
+  const arm = S.armColors.indexOf(color);
+  if (p === -1) { const a = armAngle(arm) + Math.PI / 6, r = H6.apo + 4.1, cx = H6.C + Math.cos(a) * r, cy = H6.C + Math.sin(a) * r; return [cx + ((k & 1) - 0.5) * 1.15, cy + ((k >> 1) - 0.5) * 1.15]; }
+  if (p === S.finish) { const a = armAngle(arm), r = 0.9; return [H6.C + Math.cos(a) * r, H6.C + Math.sin(a) * r]; }
+  if (p > S.lastMain) { const row = 4 - (p - S.lastMain - 1); return armXY(arm, 0, row); }   // home column runs inwards
+  const [ak, x, row] = RING6[absCell(S, color, p)]; return armXY(ak, x, row);
+}
+function Ludo6Token({ S, color, p, k, movable, onClick, stack, avatar }) {
+  const shown = useAnimated(p);
+  const [x, y] = cell6(S, color, shown, k), off = stack ? (stack.i - (stack.n - 1) / 2) * 0.22 : 0;
+  return (
+    <g className={'tok' + (movable ? ' movable' : '')} style={{ transform: `translate(${x + off}px, ${y - off * 0.4}px)` }} onClick={movable ? onClick : undefined} role={movable ? 'button' : undefined} aria-label={movable ? `Move ${color} token ${k + 1}` : undefined} tabIndex={movable ? 0 : undefined}
+      onKeyDown={movable ? (ev) => { if (ev.key === 'Enter' || ev.key === ' ') onClick(); } : undefined}>
+      <ellipse cx="0" cy="0.34" rx="0.4" ry="0.12" fill="rgba(0,0,0,.35)" />
+      <circle cx="0" cy="0" r="0.42" fill={LUDO_HEX[color]} stroke="#0a0f24" strokeWidth="0.06" />
+      {avatar ? <TokenFace avatar={avatar} r={0.31} id={`l6-${color}${k}`} /> : <circle cx="-0.11" cy="-0.13" r="0.13" fill="rgba(255,255,255,.55)" />}
+      {movable && <circle className="halo" cx="0" cy="0" r="0.52" fill="none" stroke="#fff" strokeWidth="0.07" />}
+    </g>
+  );
+}
+function LudoBoard6({ S, me, onMove }) {
+  const myColor = (S.players.find((p) => p.pid === me) || {}).color;
+  const movable = S.phase === 'move' && S.current && S.current.pid === me ? ludoMoves(S, myColor, S.roll) : [];
+  const rot = (k) => (armAngle(k) * 180) / Math.PI + 90;
+  const sq = (k, x, row, fill, key, extra) => { const [cx, cy] = armXY(k, x, row); return <rect key={key} x={cx - 0.5} y={cy - 0.5} width="1" height="1" className="cell" fill={fill} transform={`rotate(${rot(k)} ${cx} ${cy})`} {...extra} />; };
+  const cells = [];
+  RING6.forEach(([k, x, row], i) => {
+    const owner = i % 13 === 0 ? S.armColors[i / 13] : null;
+    cells.push(sq(k, x, row, owner ? LUDO_HEX[owner] : '#f4f6ff', 'r' + i));
+    if (isSafe(i) && !owner) { const [cx, cy] = armXY(k, x, row); cells.push(<text key={'s' + i} x={cx} y={cy + 0.22} textAnchor="middle" fontSize="0.6" fill="#8b93b8">★</text>); }
+  });
+  S.armColors.forEach((c, k) => { for (let row = 0; row < 5; row++) cells.push(sq(k, 0, row, LUDO_HEX[c], c + 'h' + row, { opacity: 0.85 })); });
+  const hex = Array.from({ length: 6 }, (_, i) => { const a = armAngle(i) + Math.PI / 6, r = H6.apo / Math.cos(Math.PI / 6); return `${H6.C + Math.cos(a) * r},${H6.C + Math.sin(a) * r}`; }).join(' ');
+  const stacks = {};
+  for (const [color, toks] of Object.entries(S.tokens)) toks.forEach((p, k) => { if (p >= 0) { const key = cell6(S, color, p, k).map((v) => v.toFixed(2)).join(','); (stacks[key] = stacks[key] || []).push(color + k); } });
+  return (
+    <svg className="ludo ludo6" viewBox="0 0 20 20" role="img" aria-label="Six-player Ludo board">
+      <circle cx={H6.C} cy={H6.C} r="9.9" fill="#0e1530" />
+      {S.armColors.map((c, k) => { const a = armAngle(k) + Math.PI / 6, r = H6.apo + 4.1, cx = H6.C + Math.cos(a) * r, cy = H6.C + Math.sin(a) * r;
+        return <g key={c}><circle cx={cx} cy={cy} r="1.75" fill={LUDO_HEX[c]} opacity={S.seats[c] ? 1 : 0.3} /><circle cx={cx} cy={cy} r="1.35" fill="#f4f6ff" opacity={S.seats[c] ? 1 : 0.4} />
+          </g>; })}
+      {cells}
+      {S.armColors.map((c, k) => { const who = S.players.find((p) => p.color === c); if (!who) return null; const a = armAngle(k) + Math.PI / 6, r = H6.apo + 6.35, x = H6.C + Math.cos(a) * r, y = H6.C + Math.sin(a) * r + 0.2;
+        return <text key={c + 'nm'} x={x} y={y} textAnchor="middle" fontSize="0.6" fontWeight="800" fill="#e8ecff" stroke="#0e1530" strokeWidth="0.12" paintOrder="stroke">{first(who.name)}</text>; })}
+      <polygon points={hex} fill="#1b2759" stroke="#0a0f24" strokeWidth="0.05" />
+      {S.armColors.map((c, k) => { const a = armAngle(k), r = 1.6; return <circle key={c + 'hm'} cx={H6.C + Math.cos(a) * r * 0.62} cy={H6.C + Math.sin(a) * r * 0.62} r="0.62" fill={LUDO_HEX[c]} opacity="0.9" />; })}
+      {Object.entries(S.tokens).map(([color, toks]) => toks.map((p, k) => {
+        const key = p >= 0 ? cell6(S, color, p, k).map((v) => v.toFixed(2)).join(',') : null; const st = key && stacks[key].length > 1 ? { i: stacks[key].indexOf(color + k), n: stacks[key].length } : null;
+        return <Ludo6Token key={color + k} S={S} color={color} p={p} k={k} stack={st} avatar={(S.players.find((x) => x.color === color) || {}).avatar} movable={color === myColor && movable.includes(k)} onClick={() => onMove(k)} />;
+      }))}
+    </svg>
+  );
+}
+
 /* ================= Snakes & Ladders board ================= */
 const cellXY = (n) => { const i = n - 1, row = Math.floor(i / 10), col = row % 2 === 0 ? i % 10 : 9 - (i % 10); return [col + 0.5, 9 - row + 0.5]; };
 function SnakeToken({ p, pos, k, n, num }) {
@@ -147,7 +219,8 @@ function useTick(room, ms = 300) {
   useEffect(() => { const off = room.onChange(() => setV((x) => x + 1)); const t = setInterval(() => setV((x) => x + 1), ms); return () => { off(); clearInterval(t); }; }, [room, ms]);
 }
 // host: the organiser's screen (start, invite); otherwise a player's screen
-export function BoardView({ room, pid, host, status, link, onExit, onClose }) {
+export function BoardView({ room, pid, host, status, link, onExit, onClose, onPost, watchStart }) {
+  const [watching, setWatching] = useState(!!watchStart);
   useTick(room);
   const S = room.view(); const game = S && S.game;
   const comms = useComms(room.net, pid);
@@ -177,39 +250,47 @@ export function BoardView({ room, pid, host, status, link, onExit, onClose }) {
   const joined = S.players.some((p) => p.pid === pid);
   const myTurn = S.current && S.current.pid === pid;
   const me = S.players.find((p) => p.pid === pid);
-  const color = game === 'ludo' ? (me && LUDO_COLORS.find((c) => c.id === me.color) || {}).hex : me && me.color;
+  const color = game === 'ludo' ? me && LUDO_HEX[me.color] : me && me.color;
   const left = S.deadline ? Math.max(0, Math.ceil((S.deadline - room.now()) / 1000)) : null;
   const rolling = S.last && room.now() - S.last.at < 700;
   const winner = S.winner && S.players.find((p) => p.pid === S.winner);
-  const max = game === 'ludo' ? 4 : 6;
+  const max = game === 'ludo' ? LUDO_MAX : 6;
+  const hexOf = (p, k) => (game === 'ludo' ? LUDO_HEX[p.color || ['red', 'green', 'yellow', 'blue', 'purple', 'orange'][k]] : p.color);
+  const asked = (S.waiting || {})[pid], spectating = !!(S.spect || {})[pid];
+  const watcher = !joined && !host && (watching || spectating || S.phase !== 'lobby');
   const join = () => { store.set('tm-name', name.trim()); sfx('ui', 'pop'); room.act('join', { name: name.trim(), avatar }); };
   return (
     <div className="board-room" ref={roomRef}>
       <div className="hbar"><div className="hid"><b className="htitle">{title}</b> <span className="pillcode">Room {code}</span> <Conn st={status} />{host && <span className="hostpill">Organiser</span>}</div>
         <div className="hctl">
           <FullscreenButton target={roomRef} />
-          {host && <ManagePlayers players={S.players.map((p) => ({ pid: p.pid, name: p.name, avatar: p.avatar, online: room.online(p.pid) }))} kicked={S.kicked} kickedNames={S.kickedNames} onKick={(id) => room.hostEvent('kick', { target: id })} onAllow={(id) => room.hostEvent('unkick', { target: id })} />}
+          {host && <ManagePlayers players={S.players.map((p) => ({ pid: p.pid, name: p.name, avatar: p.avatar, online: room.online(p.pid) }))} watching={poolList(S.spect)} waiting={poolList(S.waiting)} kicked={S.kicked} kickedNames={S.kickedNames} vmuted={S.vmuted} muteAll={S.muteAll} act={(t, d) => room.hostEvent(t, d)}
+            admitNote={game === 'ludo' && S.phase !== 'lobby' ? `Ludo seats left: ${S.armColors.filter((c) => !S.seats[c]).length} of ${S.arms}` : null} />}
+          {!host && joined && S.phase !== 'over' && <button className="b sm" onClick={() => room.act('spec')} title="Stop playing and watch">👁️ Spectate</button>}
           {host && onClose ? <button className="b sm" onClick={onClose}>Close room</button> : <button className="b sm" onClick={onExit}>Leave</button>}
         </div></div>
       <div className="gamegrid">
         <div className="boardwrap" ref={boardRef}>
-          {game === 'ludo' ? <LudoBoard S={S} me={pid} onMove={(k) => room.act('move', { token: k })} /> : <SnakesBoard S={S} />}
+          {watcher && <div className="watchbar"><span>👁️ Spectating</span>{asked ? <small>Asked to join · waiting for the organiser</small> : S.phase === 'lobby' && !spectating ? <button type="button" className="b sm go" onClick={() => setWatching(false)}>Join instead</button> : (S.spect || {})[pid] && (S.spect || {})[pid].byHost ? <small>The organiser made you a spectator</small> : S.phase !== 'over' && <button type="button" className="b sm go" onClick={() => { const nm = name.trim() || 'Player'; store.set('tm-name', nm); room.act('join', { name: nm, avatar }); }}>✋ Ask to join</button>}</div>}
+          {game === 'ludo' && S.arms === 6 ? <LudoBoard6 S={S} me={pid} onMove={(k) => room.act('move', { token: k })} /> : game === 'ludo' ? <LudoBoard S={S} me={pid} onMove={(k) => room.act('move', { token: k })} /> : <SnakesBoard S={S} />}
         </div>
         <div className="side">
           {S.phase === 'lobby' && (
             <div className="panel">
               <h3>Players ({S.players.length}/{max})</h3>
-              <ul className="gplayers">{S.players.map((p, k) => <li key={p.pid}><AvatarFace avatar={p.avatar} name={p.name} size={30} ring={game === 'ludo' ? LUDO_COLORS.find((c) => c.id === ['red', 'green', 'yellow', 'blue'][k]).hex : p.color} /><span className="pnm">{p.name}{p.pid === pid ? ' (you)' : ''}</span><ReadyMark on={!!(S.ready || {})[p.pid]} />{host && <KickButton name={p.name} onKick={() => room.hostEvent('kick', { target: p.pid })} />}</li>)}{!S.players.length && <li className="small">Nobody yet…</li>}</ul>
+              <ul className="gplayers">{S.players.map((p, k) => <li key={p.pid}><AvatarFace avatar={p.avatar} name={p.name} size={30} ring={hexOf(p, k)} /><span className="pnm">{p.name}{p.pid === pid ? ' (you)' : ''}</span><ReadyMark on={!!(S.ready || {})[p.pid]} />{host && <KickButton name={p.name} onKick={() => room.hostEvent('kick', { target: p.pid })} />}</li>)}{!S.players.length && <li className="small">Nobody yet…</li>}</ul>
               {joined && <ReadyToggle on={!!(S.ready || {})[pid]} onChange={(v) => room.act('ready', { on: v })} />}
-              {!joined && S.players.length < max && (<>
+              {!joined && !watching && !spectating && S.players.length < max && (<>
                 <form className="joinrow" onSubmit={(e) => { e.preventDefault(); if (name.trim()) join(); }}>
                   <input className="in" value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="Your name" aria-label="Your name" />
                   <button className={'b' + (host ? '' : ' go')} disabled={!name.trim()}>{host ? 'Play too' : 'Join'}</button>
                 </form>
                 {name.trim() && <AvatarPicker value={avatar} onChange={setAvatar} name={name} />}
+                {!host && <button type="button" className="b sm watchbtn" onClick={() => setWatching(true)}>👁️ Just watch</button>}
               </>)}
+              {game === 'ludo' && <p className="small">{S.players.length > 4 ? '5 or 6 players: the game uses the 6-player board.' : 'Up to 6 players. With 5 or 6, the game uses a 6-player board.'}</p>}
               {host ? (<>
-                <InviteBox link={link} code={code} />
+                <InviteBox link={link} code={code} onPost={onPost} />
                 <button className="b big go full" disabled={S.players.length < 2} onClick={() => room.hostEvent('start')}>Start the game ▶</button>
                 {S.players.length < 2 && <p className="small">Needs at least 2 players.</p>}
               </>) : <p className="small">{joined ? 'You\'re in! 🎉 Waiting for the organiser to start…' : 'Enter your name to join.'}</p>}
@@ -222,15 +303,16 @@ export function BoardView({ room, pid, host, status, link, onExit, onClose }) {
               )}
               {!winner && <div className="dicerow"><Dice value={S.last ? S.last.roll : null} rolling={rolling ? S.last.at : 0} color={color} disabled={!myTurn || S.phase !== 'roll'} onRoll={() => room.act('roll')} />
                 <div><p className="small">{S.last ? `${first((S.players.find((p) => p.pid === S.last.pid) || {}).name || '')} rolled ${S.last.roll}` : 'No rolls yet'}</p>{left != null && <p className={'turnclock' + (left <= 8 ? ' hurry' : '')}>⏱️ {left}s left</p>}</div></div>}
-              <ul className="gplayers">{S.players.slice().sort((a, b) => (S.points[b.pid] || 0) - (S.points[a.pid] || 0)).map((p) => <li key={p.pid} className={S.current && S.current.pid === p.pid ? 'now' : ''}><AvatarFace avatar={p.avatar} name={p.name} size={30} ring={game === 'ludo' ? LUDO_COLORS.find((c) => c.id === p.color).hex : p.color} /><span className="pnm">{p.name}{p.pid === pid ? ' (you)' : ''}<small>{game === 'ludo' ? `${(S.tokens[p.color] || []).filter((x) => x === FINISH).length}/4 home` : `square ${S.pos[p.pid] || 0}`}</small></span>
+              <ul className="gplayers">{S.players.slice().sort((a, b) => (S.points[b.pid] || 0) - (S.points[a.pid] || 0)).map((p, k) => <li key={p.pid} className={S.current && S.current.pid === p.pid ? 'now' : ''}><AvatarFace avatar={p.avatar} name={p.name} size={30} ring={hexOf(p, k)} /><span className="pnm">{p.name}{p.pid === pid ? ' (you)' : ''}<small>{game === 'ludo' ? `${(S.tokens[p.color] || []).filter((x) => x === (S.finish || FINISH)).length}/4 home` : `square ${S.pos[p.pid] || 0}`}</small></span>
                 <b className="pts">{S.points[p.pid] || 0} pts</b></li>)}</ul>
               {joined && <div className="emotes" role="group" aria-label="Send a reaction">{['😂', '😱', '🔥', '👏', '😈', '🙏'].map((e) => <button key={e} type="button" onClick={() => room.act('emote', { emoji: e })} aria-label={'Send ' + e}>{e}</button>)}</div>}
             </div>
           )}
+          {S.phase === 'over' && !host && <LiveGames except={S.room} />}
           <ul className="feed gfeed">{S.events.map((e, i) => <li key={e.at + '-' + i} className={'k-' + (e.kind || '')}>{e.text}</li>)}</ul>
         </div>
       </div>
-      {comms && (host || joined) && <CommsDock comms={comms} me={host && !joined ? { name: 'Organiser', host: true } : { name: me.name, avatar: me.avatar, host }} people={S.players} kicked={S.kicked || []} />}
+      {comms && (host || joined || watcher) && <CommsDock comms={comms} me={host && !joined ? { name: 'Organiser', host: true } : joined ? { name: me.name, avatar: me.avatar, host } : { name: (name.trim() || 'Spectator') + ' 👁️', avatar }} people={[...S.players, ...poolList(S.spect)]} kicked={S.kicked || []} forced={forcedOf(S, 'host-' + S.room)} />}
     </div>
   );
 }

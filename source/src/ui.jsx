@@ -367,26 +367,53 @@ export function KickButton({ name, onKick, label }) {
   </>);
 }
 // "Players" panel for the organiser during any game: remove anyone, or let a removed player back in
-export function ManagePlayers({ players, kicked = [], kickedNames = {}, onKick, onAllow }) {
+// The organiser's Players panel, the same in every game: mute or unmute anyone's voice (or everyone's), move a
+// player to the spectators, let spectators and late arrivals into the game, remove anyone, and allow them back.
+// act(type, data) sends the signed organiser event.
+const title = (n) => String(n || '').replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+export function ManagePlayers({ players, watching = [], waiting = [], kicked = [], kickedNames = {}, vmuted = {}, muteAll = false, act, onKick, onAllow, admitNote }) {
   const [open, setOpen] = useState(false);
+  const send = act || ((t, d) => (t === 'kick' ? onKick(d.target) : t === 'unkick' ? onAllow(d.target) : null));
   const removed = kicked.filter((id) => kickedNames[id]);
+  const muted = (id) => muteAll || !!vmuted[id];
+  const badge = waiting.length ? ` · ${waiting.length} waiting` : '';
   return (<>
-    <button type="button" className="b sm" onClick={() => setOpen(true)} aria-haspopup="dialog">👥 Players ({players.length})</button>
+    <button type="button" className={'b sm' + (waiting.length ? ' attn' : '')} onClick={() => setOpen(true)} aria-haspopup="dialog">👥 Players ({players.length}){badge}</button>
     {open && (
       <div className="modalback" role="presentation" onClick={() => setOpen(false)}>
         <div className="modal wide" role="dialog" aria-modal="true" aria-label="Players in this room" onClick={(e) => e.stopPropagation()}>
-          <header className="mhead"><h3>Players in this room</h3><button type="button" className="ib" onClick={() => setOpen(false)} aria-label="Close">✕</button></header>
+          <header className="mhead"><h3>Players in this room</h3>
+            {act && <button type="button" className={'b sm' + (muteAll ? ' red' : '')} onClick={() => send('vmuteAll', { on: !muteAll })} aria-pressed={muteAll}>{muteAll ? '🎙️ Unmute all' : '🔇 Mute all'}</button>}
+            <button type="button" className="ib" onClick={() => setOpen(false)} aria-label="Close">✕</button></header>
+          {waiting.length > 0 && (<><h4>Asking to join ({waiting.length})</h4><ul className="mlist">{waiting.map((p) => (
+            <li key={p.pid}><Av avatar={p.avatar} name={p.name} size={32} /><span className="pn">{p.name}<small> · wants to play</small></span>
+              <button type="button" className="b sm go" onClick={() => send('admit', { target: p.pid })}>Let in</button>
+              <button type="button" className="b sm" onClick={() => send('spec', { target: p.pid })} title="Let them watch">👁️ Watch</button>
+              <KickButton name={p.name} onKick={() => send('kick', { target: p.pid })} label="Remove" /></li>))}</ul>{admitNote && <p className="small">{admitNote}</p>}</>)}
           {players.length ? <ul className="mlist">{players.map((p) => (
-            <li key={p.pid}><Av avatar={p.avatar} name={p.name} online={p.online !== false} size={32} /><span className="pn">{p.name}{p.extra ? <small> · {p.extra}</small> : null}</span><KickButton name={p.name} onKick={() => onKick(p.pid)} label="Remove" /></li>
-          ))}</ul> : <p className="small">Nobody has joined yet.</p>}
-          {removed.length > 0 && (<><h4>Removed</h4><ul className="mlist">{removed.map((id) => <li key={id}><span className="pn">{String(kickedNames[id]).replace(/(^|\s)\S/g, (c) => c.toUpperCase())}</span><button type="button" className="b sm" onClick={() => onAllow(id)}>Allow back</button></li>)}</ul></>)}
+            <li key={p.pid}><Av avatar={p.avatar} name={p.name} online={p.online !== false} size={32} /><span className="pn">{p.name}{p.extra ? <small> · {p.extra}</small> : null}</span>
+              {act && <button type="button" className={'b sm vm' + (muted(p.pid) ? ' on' : '')} disabled={muteAll} aria-pressed={muted(p.pid)} aria-label={`${muted(p.pid) ? 'Unmute' : 'Mute'} ${p.name}`} title={muteAll ? 'Everyone is muted' : muted(p.pid) ? 'Unmute' : 'Mute their voice'} onClick={() => send('vmute', { target: p.pid, on: !vmuted[p.pid] })}>{muted(p.pid) ? '🔇' : '🎙️'}</button>}
+              {act && <button type="button" className="b sm" onClick={() => send('spec', { target: p.pid })} aria-label={`Make ${p.name} a spectator`} title="Move to spectators">👁️</button>}
+              <KickButton name={p.name} onKick={() => send('kick', { target: p.pid })} label="Remove" /></li>
+          ))}</ul> : <p className="small">Nobody is playing yet.</p>}
+          {watching.length > 0 && (<><h4>Watching ({watching.length})</h4><ul className="mlist">{watching.map((p) => (
+            <li key={p.pid}><Av avatar={p.avatar} name={p.name} size={32} /><span className="pn">{p.name}<small> · spectator</small></span>
+              {act && <button type="button" className={'b sm vm' + (muted(p.pid) ? ' on' : '')} disabled={muteAll} aria-pressed={muted(p.pid)} aria-label={`${muted(p.pid) ? 'Unmute' : 'Mute'} ${p.name}`} onClick={() => send('vmute', { target: p.pid, on: !vmuted[p.pid] })}>{muted(p.pid) ? '🔇' : '🎙️'}</button>}
+              <button type="button" className="b sm go" onClick={() => send('admit', { target: p.pid })}>Let play</button>
+              <KickButton name={p.name} onKick={() => send('kick', { target: p.pid })} label="Remove" /></li>))}</ul></>)}
+          {removed.length > 0 && (<><h4>Removed</h4><ul className="mlist">{removed.map((id) => <li key={id}><span className="pn">{title(kickedNames[id])}</span><button type="button" className="b sm" onClick={() => send('unkick', { target: id })}>Allow back</button></li>)}</ul></>)}
         </div>
       </div>
     )}
   </>);
 }
+// from a game's state: who is watching / waiting, as lists for the Players panel
+export const poolList = (pool) => Object.entries(pool || {}).map(([pid, p]) => ({ pid, name: p.name, avatar: p.avatar }));
+// voice: who the organiser muted (for the talk bar)
+export const forcedOf = (S, hostPid) => ({ set: Object.keys((S && S.vmuted) || {}), all: !!(S && S.muteAll), exempt: [hostPid] });
 // invite: copy link + QR code to scan with a phone camera
-export function InviteBox({ link, code }) {
+export function InviteBox({ link, code, onPost }) {
+  const [posted, setPosted] = useState(false);
   const [copied, setCopied] = useState(false);
   const svg = useMemo(() => { try { const q = qrcode(0, 'M'); q.addData(link); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch { return ''; } }, [link]);
   const copy = async () => { if (await copyText(link)) { setCopied(true); setTimeout(() => setCopied(false), 2000); } };
@@ -397,13 +424,14 @@ export function InviteBox({ link, code }) {
       <div className="invx">
         <p className="kick">Invite players</p>
         <p className="code big">{code}</p>
-        <div className="row"><button type="button" className="b" onClick={copy}>{copied ? 'Copied!' : 'Copy link'}</button>{typeof navigator !== 'undefined' && navigator.share && <button type="button" className="b" onClick={share}>Share…</button>}</div>
+        <div className="row"><button type="button" className="b" onClick={copy}>{copied ? 'Copied!' : 'Copy link'}</button>{typeof navigator !== 'undefined' && navigator.share && <button type="button" className="b" onClick={share}>Share…</button>}
+          {onPost && <button type="button" className="b go" disabled={posted} onClick={async () => { if (await onPost()) setPosted(true); }}>{posted ? '📣 Posted' : '📣 Post to dashboard'}</button>}</div>
         <p className="small">Scan the code with a phone camera, or open the link and enter the room code.</p>
       </div>
     </div>
   );
 }
 export function ReadyToggle({ on, onChange }) {
-  return <button type="button" className={'b readybtn' + (on ? ' on' : '')} aria-pressed={on} onClick={() => { sfx('ui', on ? 'click' : 'pop'); onChange(!on); }}>{on ? '✅ I\u2019m ready' : 'Tap when you\u2019re ready'}</button>;
+  return <button type="button" className={'b readybtn' + (on ? ' on' : '')} aria-pressed={on} onClick={() => { sfx('ui', on ? 'click' : 'pop'); onChange(!on); }}>{on ? '✅ I’m ready' : 'Tap when you’re ready'}</button>;
 }
 export const ReadyMark = ({ on }) => (on ? <span className="readymark" title="Ready">✅</span> : <span className="readymark wait" title="Not ready yet">⏳</span>);

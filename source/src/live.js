@@ -32,7 +32,8 @@ async function verifyStr(pubJwk, str, sig) {
   const ck = sig + str.length; if (verifyCache.has(ck)) return verifyCache.get(ck);
   try { const k = await subtle().importKey('jwk', pubJwk, ALG, false, ['verify']); const ok = await subtle().verify(SIG, k, unb64(sig), new TextEncoder().encode(str)); verifyCache.set(ck, ok); return ok; } catch { return false; }
 }
-const HOST_EVENTS = new Set(['start', 'end', 'adv', 'add', 'addTeam', 'move', 'kick', 'unkick', 'shuffleTeams', 'shuffleQs']);
+export const TRIVIA_PLAYER_TYPES = ['join', 'team', 'ans', 'ready', 'spec', 'pair', 'pairOk', 'pairNo'];
+const HOST_EVENTS = new Set(['start', 'end', 'adv', 'add', 'addTeam', 'move', 'kick', 'unkick', 'shuffleTeams', 'shuffleQs', 'spec', 'admit', 'vmute', 'vmuteAll']);
 
 export class LiveRoom {
   // role: 'host' | 'player'; keys: { priv, pub } for the host
@@ -41,7 +42,7 @@ export class LiveRoom {
   // requireCert: only accept rooms whose script carries a valid organiser certificate (off for the local demo)
   constructor({ net, room, pid, role, keys, mode, reducer, playerTypes, autoAct, cert, requireCert = true }) {
     this.cert = cert || null; this.requireCert = requireCert;
-    this.reducer = reducer || compute; this.playerTypes = new Set(playerTypes || ['join', 'team', 'ans', 'ready']); this.autoAct = autoAct || null;
+    this.reducer = reducer || compute; this.playerTypes = new Set(playerTypes || TRIVIA_PLAYER_TYPES); this.autoAct = autoAct || null;
     this.net = net; this.room = room; this.pid = pid; this.role = role; this.keys = keys || null; this.mode = mode || 'relay';
     this.script = null; this.scriptRaw = null; this.scriptV = -1; this.events = new Map(); this.wraps = new Map();
     this.presence = new Map(); this.hostSeen = 0; this.samples = []; this.offset = 0; this.listeners = new Set();
@@ -140,7 +141,8 @@ export class LiveRoom {
     if (sn.script && (!this.script || sn.script.body !== (this.scriptRaw && this.scriptRaw.body))) await this.onScript(sn.script);
     if (this.pending) { const p = this.pending; this.pending = null; for (const w of p) await this.acceptWrapped(w); }
     for (const w of sn.wraps || []) await this.acceptWrapped(w);
-    for (const e of sn.events) if (!HOST_EVENTS.has(e.t) || (e.t === 'adv' && e.ref)) this.addEvent(e);
+    // player events only: organiser events arrive signed (wraps); 'spec' is both, so a player's own copy is fine
+    for (const e of sn.events) if (!HOST_EVENTS.has(e.t) || e.t === 'spec' || (e.t === 'adv' && e.ref)) { const { byHost, ...ev } = e; this.addEvent(ev); } // eslint-disable-line no-unused-vars
     if (sn.keys && this.script) for (const [qid, key] of Object.entries(sn.keys)) if (!(this.script.key || {})[qid]) this.onKey({ gid: this.script.gid, qid, key });
   }
 
@@ -165,7 +167,7 @@ export class LiveRoom {
     if (this.autoAct) { const e = this.autoAct(S, this); if (e && !this.events.has(e.id)) { this.net.pub('a', e); this.onPlayerMsg(e); } }
     // end a question early once every online player in a team has answered
     if (S.phase === 'question' && S.q) {
-      const playing = Object.entries(S.players).filter(([id, p]) => p.team && !p.placeholder && this.online(id));
+      const playing = Object.entries(S.players).filter(([id, p]) => p.team && !p.placeholder && !p.spect && this.online(id));
       if (playing.length && playing.every(([id]) => S.answered[id]) && !this.events.has('allin-' + S.segId)) {
         const e = { id: 'allin-' + S.segId + '-' + this.pid, t: 'adv', seg: S.segId, at: this.now(), gid: this.script.gid, ref: 1 };
         this.send('e', e); this.addEvent(e); this.events.set('allin-' + S.segId, { id: 'x', t: 'noop', at: 0 });

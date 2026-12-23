@@ -101,7 +101,16 @@ export class DashGame {
   }
   hurt() { if (this.p.inv || this.p.dead) return; sfx('dash', 'hurt'); this.p.dead = 40; this.p.vy = -5; this.msg = { text: ['Oops! 🙈', 'Bug got you! 🐞', 'Back to the coffee machine ☕'][Math.floor(Math.random() * 3)], until: performance.now() + 1200 }; }
   burst(x, y, cols, n) { for (let i = 0; i < n; i++) this.parts.push({ x, y, vx: (Math.random() - 0.5) * 4, vy: -Math.random() * 4, life: 40, c: cols[i % cols.length] }); }
+  // spectators: no player of their own; the camera follows one runner's live position (opts.watch())
+  watchStep() {
+    const t = this.o.watch(); for (const q of this.parts) { q.x += q.vx; q.y += q.vy; q.vy += 0.2; q.life--; } this.parts = this.parts.filter((q) => q.life > 0);
+    if (!t) return;
+    if (t.lv !== this.li && this.o.levels[t.lv] != null) this.load(t.lv);
+    this.p.x = t.x; this.p.y = -999;
+    const target = Math.max(0, Math.min(this.W * T - this.VW, t.x - this.VW * 0.4)); this.cam += (target - this.cam) * 0.15;
+  }
   step(now) {
+    if (this.o.watch) { this.watchStep(); return; }
     const p = this.p, inp = this.input; p.t++;
     for (const q of this.parts) { q.x += q.vx; q.y += q.vy; q.vy += 0.2; q.life--; } this.parts = this.parts.filter((q) => q.life > 0);
     if (this.paused || this.finished) return;
@@ -173,7 +182,7 @@ export class DashGame {
     const target = Math.max(0, Math.min(this.W * T - this.VW, p.x - this.VW * 0.4)); this.cam += (target - this.cam) * 0.15;
   }
   pop(x, y, text) { this.pops = [...(this.pops || []), { x, y, text, life: 70 }]; }
-  sendPos() { if (!this.o.onPos) return; const p = this.p; this.o.onPos({ lv: this.li, x: Math.round(p.x), y: Math.round(p.y), f: p.face, d: p.dead ? 1 : 0 }); }
+  sendPos() { if (!this.o.onPos || this.o.watch) return; const p = this.p; this.o.onPos({ lv: this.li, x: Math.round(p.x), y: Math.round(p.y), f: p.face, d: p.dead ? 1 : 0 }); }
   loop(t) {
     const dt = Math.min(100, t - this.last); this.last = t; this.acc += dt;
     while (this.acc >= 1000 / 60) { this.step(this.o.clock()); this.acc -= 1000 / 60; }
@@ -222,17 +231,22 @@ export class DashGame {
       else if (ch === 'F') { c.fillStyle = '#eef1fb'; c.fillRect(px + 7, py - 96, 2.5, 112); c.fillStyle = '#ffc83d'; c.beginPath(); c.arc(px + 8.2, py - 97, 2.5, 0, 7); c.fill(); const wv = Math.sin(now / 180) * 2; const g = c.createLinearGradient(px + 9, 0, px + 46, 0); g.addColorStop(0, '#ffb020'); g.addColorStop(1, '#ffe066'); c.fillStyle = g; c.beginPath(); c.moveTo(px + 9.5, py - 94); c.quadraticCurveTo(px + 28, py - 92 + wv, px + 46, py - 85 + wv); c.lineTo(px + 9.5, py - 74); c.fill(); c.fillStyle = '#5a3a00'; c.font = 'bold 7px Inter, sans-serif'; c.textAlign = 'left'; c.fillText('WEEKEND', px + 12, py - 83 + wv / 2); }
     }
     for (const e of this.enemies) this.drawBug(e.x - cam, e.y, e);
-    for (const g of (this.o.ghosts ? this.o.ghosts() : [])) if (g.lv === this.li && Math.abs(g.x - this.p.x) < W) { c.globalAlpha = 0.5; this.drawHero(g.x - cam, g.y, g.color, g.f, now / 90, false, false, g.avatar, g.name); c.globalAlpha = 1; }
-    const p = this.p; if (!(p.inv && Math.floor(p.inv / 4) % 2)) this.drawHero(p.x - cam, p.y, this.o.color, p.face, Math.abs(p.vx) > 0.3 && p.onGround ? p.t / 5 : 0, !p.onGround, p.dead, this.o.avatar, this.o.name, true);
+    const focus = this.o.watch ? this.o.watch() : null;
+    for (const g of (this.o.ghosts ? this.o.ghosts() : [])) if (g.lv === this.li && Math.abs(g.x - this.p.x) < W) { const f = focus && g.pid === focus.pid; c.globalAlpha = f ? 1 : 0.5; this.drawHero(g.x - cam, g.y, g.color, g.f, now / 90, false, !!g.d, g.avatar, g.name, f); c.globalAlpha = 1; }
+    const p = this.p; if (!this.o.watch && !(p.inv && Math.floor(p.inv / 4) % 2)) this.drawHero(p.x - cam, p.y, this.o.color, p.face, Math.abs(p.vx) > 0.3 && p.onGround ? p.t / 5 : 0, !p.onGround, p.dead, this.o.avatar, this.o.name, true);
     for (const q of this.parts) { c.fillStyle = q.c; c.globalAlpha = Math.max(0, q.life / 40); c.beginPath(); c.arc(q.x - cam, q.y, 1.8, 0, 7); c.fill(); c.globalAlpha = 1; }
     for (const q of this.pops || []) { q.life--; q.y -= 0.4; c.globalAlpha = Math.max(0, q.life / 70); c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 3; c.font = 'bold 9px Inter, sans-serif'; c.textAlign = 'left'; c.strokeText(q.text, q.x - cam, q.y); c.fillText(q.text, q.x - cam, q.y); c.globalAlpha = 1; }
     this.pops = (this.pops || []).filter((q) => q.life > 0);
     // HUD: glass bar with level, timer, chai, bugs fixed and points
     c.fillStyle = 'rgba(10,15,36,.6)'; c.fillRect(0, 0, W, 19); c.fillStyle = '#fff'; c.font = 'bold 9px Inter, sans-serif'; c.textAlign = 'left';
     const secs = this.levelStart != null && !this.paused ? Math.max(0, ((this.finished ? 0 : this.o.clock() - this.levelStart) / 1000)) : 0;
-    c.fillText(`L${this.li + 1}/${this.o.levels.length} ${lv.name}`, 6, 13); c.textAlign = 'center'; c.fillText(this.finished ? '' : `⏱ ${secs.toFixed(1)}s`, W / 2, 13);
-    c.textAlign = 'right'; c.fillStyle = '#ffc83d'; c.fillText(`⭐ ${this.score || 0}`, W - 6, 13); c.fillStyle = '#fff';
-    c.fillText(`☕ ${this.coinsTotal + this.coins}  🐞 ${this.stompsTotal + this.stomps}${this.power ? '  🥟×2' : ''}`, W - 46, 13);
+    c.fillText(`L${this.li + 1}/${this.o.levels.length} ${lv.name}`, 6, 13); c.textAlign = 'center';
+    if (this.o.watch) { c.fillText(focus ? `👁 Watching ${focus.name}` : '👁 Waiting for runners…', W / 2, 13); }
+    else {
+      c.fillText(this.finished ? '' : `⏱ ${secs.toFixed(1)}s`, W / 2, 13);
+      c.textAlign = 'right'; c.fillStyle = '#ffc83d'; c.fillText(`⭐ ${this.score || 0}`, W - 6, 13); c.fillStyle = '#fff';
+      c.fillText(`☕ ${this.coinsTotal + this.coins}  🐞 ${this.stompsTotal + this.stomps}${this.power ? '  🥟×2' : ''}`, W - 46, 13);
+    }
     const pr = Math.min(1, p.x / ((this.flagAt || this.W * T) || 1)); c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(0, 19, W, 2); c.fillStyle = this.o.color; c.fillRect(0, 19, W * pr, 2);
     for (const m of [this.msg, this.banner]) if (m && now < m.until) { this.rr(W / 2 - 130, VH / 2 - 24, 260, 36, 10); c.fillStyle = 'rgba(10,15,36,.8)'; c.fill(); c.fillStyle = m === this.banner ? '#ffc83d' : '#fff'; c.font = 'bold 13px Sora, Inter, sans-serif'; c.textAlign = 'center'; c.fillText(m.text, W / 2, VH / 2 - 1); }
   }

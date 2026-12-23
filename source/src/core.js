@@ -53,7 +53,7 @@ export function compute(script, logIn, now) {
   const S = {
     v: 4, gid: script.gid, room: script.room, title: script.title, teams, teamMode: script.teamMode, maxPlayers: script.maxPlayers,
     roster: script.roster.slice(), diffs: script.diffs, mix: script.mix, mode: script.mode || 'trivia', label: script.label,
-    players: {}, scores: {}, bonus: {}, rejects: {}, kicked: [], kickedNames: {}, ready: {}, feed: [], roundStats: {}, history: [], plan: [], queue: script.queue || null,
+    players: {}, scores: {}, bonus: {}, rejects: {}, kicked: [], kickedNames: {}, ready: {}, vmuted: {}, muteAll: false, pairs: {}, feed: [], roundStats: {}, history: [], plan: [], queue: script.queue || null,
     phase: 'lobby', q: null, intro: null, reveal: null, answered: {}, risked: {}, total: script.qs.length, i: -1, segEnd: null, now,
     hostKey: script.hostKey || null, revealMs: script.revealMs,
   };
@@ -86,7 +86,7 @@ export function compute(script, logIn, now) {
           for (const qa of Object.values(answers)) if (qa[holder[0]]) { qa[e.pid] = qa[holder[0]]; delete qa[holder[0]]; }
           feed(e.at, holder[1].placeholder ? `${entry.name} joined ${tName(S.players[e.pid].team)} 👋` : `${entry.name} is back 🔄`); return;
         }
-        if (p) { if (S.phase === 'lobby') p.name = entry.name; if (cleanAvatar(e.avatar)) p.avatar = cleanAvatar(e.avatar); return; }
+        if (p) { if (S.phase === 'lobby') p.name = entry.name; if (cleanAvatar(e.avatar)) p.avatar = cleanAvatar(e.avatar); if (p.spect && !p.specByHost) { p.spect = false; feed(e.at, `${p.name} is playing again 🎮`); } return; }
         const count = Object.values(S.players).filter((x) => !x.placeholder).length;
         if (count >= S.maxPlayers) { S.rejects[e.pid] = `The game is full (${S.maxPlayers} players).`; return; }
         let t = entry.team && teamIds().includes(entry.team) ? entry.team : null;
@@ -104,8 +104,35 @@ export function compute(script, logIn, now) {
         if (teamIds().includes(e.team) && members(e.team).length < cap()) p.team = e.team; return;
       }
       case 'ready': if (p && S.phase === 'lobby') S.ready[e.pid] = !!e.on; return;
+      // watch instead of play: answers stop counting, points so far stay with the team
+      case 'spec': {
+        const id = e.byHost ? e.target : e.pid, pl = S.players[id]; if (!pl || pl.spect) return;
+        pl.spect = true; pl.specByHost = !!e.byHost; delete S.ready[id]; feed(e.at, `${pl.name} is now watching 👁️`); return;
+      }
+      case 'admit': { const pl = S.players[e.target]; if (pl && pl.spect) { pl.spect = false; pl.specByHost = false; feed(e.at, `${pl.name} is back in the game ➕`); } return; }
+      case 'vmute': if (e.on) S.vmuted[e.target] = true; else delete S.vmuted[e.target]; return;
+      case 'vmuteAll': S.muteAll = !!e.on; if (!e.on) S.vmuted = {}; feed(e.at, e.on ? 'The organiser muted everyone 🔇' : 'Voice is open again 🎙️'); return;
+      // team up: ask a teammate, they accept, and both land on the same team (lobby, choose-your-team games)
+      case 'pair': {
+        const to = S.players[e.to]; if (!p || !to || e.to === e.pid || S.phase !== 'lobby' || S.teamMode !== 'choose') return;
+        if (p.team && p.team === to.team) return;
+        S.pairs[e.pid] = e.to; return;
+      }
+      case 'pairNo': if (S.pairs[e.from] === e.pid) delete S.pairs[e.from]; return;
+      case 'pairOk': {
+        const from = S.players[e.from]; if (!p || !from || S.pairs[e.from] !== e.pid || S.phase !== 'lobby') return;
+        delete S.pairs[e.from];
+        const fixed = (pl) => { const r = rosterEntry(pl.name); return r && r.team; };
+        const room = (t, extra) => members(t).length + extra <= cap();
+        let t = null;
+        if (from.team && !fixed(p) && room(from.team, 1)) { p.team = from.team; t = from.team; }
+        else if (p.team && !fixed(from) && room(p.team, 1)) { from.team = p.team; t = p.team; }
+        else if (!fixed(p) && !fixed(from)) { t = teamIds().find((id) => members(id).filter(([pid]) => pid !== e.pid && pid !== e.from).length + 2 <= cap()) || null; if (t) { p.team = t; from.team = t; } }
+        feed(e.at, t ? `${from.name} and ${p.name} teamed up in ${tName(t)} 🤝` : `No team has room for ${from.name} and ${p.name} together`);
+        return;
+      }
       case 'ans': {
-        if (!p || !p.team) return;
+        if (!p || !p.team || p.spect) return;
         (answers[e.qid] = answers[e.qid] || {});
         if (!answers[e.qid][e.pid]) answers[e.qid][e.pid] = { a: String(e.a == null ? '' : e.a).slice(0, 80), at: e.at, recv: e.recv || e.at, risk: !!e.risk };
         return;
@@ -144,7 +171,7 @@ export function compute(script, logIn, now) {
     const qa = answers[q.id] || {}; const dur = q.secs * 1000;
     const qStart = seg.start, qEnd = seg.end, correct = [], pts = {}, detail = {}, picks = {};
     for (const [pid, p] of Object.entries(S.players)) {
-      if (!p.team) continue;
+      if (!p.team || p.spect) continue;
       const a = qa[pid];
       const valid = a && a.at <= qEnd + LATE_GRACE && a.at >= qStart - 1000;
       if (valid) picks[a.a] = (picks[a.a] || 0) + 1;
@@ -162,13 +189,13 @@ export function compute(script, logIn, now) {
         if (valid || !p.placeholder) p.streak = 0;
       }
     }
-    const answeredIds = Object.keys(qa).filter((id) => S.players[id] && S.players[id].team);
+    const answeredIds = Object.keys(qa).filter((id) => S.players[id] && S.players[id].team && !S.players[id].spect);
     const bonus = {};
     for (const t of teamIds()) {
       const ans = answeredIds.filter((id) => S.players[id].team === t);
-      if (ans.length >= 2 && ans.every((id) => correct.includes(id)) && ans.length === members(t).filter(([, p]) => !p.placeholder).length) { bonus[t] = 50 * q.mult; S.bonus[t] = (S.bonus[t] || 0) + 50 * q.mult; }
+      if (ans.length >= 2 && ans.every((id) => correct.includes(id)) && ans.length === members(t).filter(([, p]) => !p.placeholder && !p.spect).length) { bonus[t] = 50 * q.mult; S.bonus[t] = (S.bonus[t] || 0) + 50 * q.mult; }
     }
-    const playing = Math.max(1, Object.values(S.players).filter((p) => p.team && !p.placeholder).length), ratio = correct.length / playing;
+    const playing = Math.max(1, Object.values(S.players).filter((p) => p.team && !p.placeholder && !p.spect).length), ratio = correct.length / playing;
     const fastest = correct.slice().sort((x, y) => qa[x].at - qa[y].at)[0] || null;
     const hot = correct.filter((id) => (S.players[id].streak || 0) >= 3).map((id) => ({ pid: id, streak: S.players[id].streak }));
     const risky = Object.entries(qa).filter(([, a]) => a.risk && q.risk).map(([id]) => id);
