@@ -1,7 +1,7 @@
 # M&C Trivia
 
 Live team games for the office: a quiz the organiser runs while everyone plays from their own phone, plus an
-Emoji Quiz, Ludo, Snakes & Ladders, Office Dash (a live platformer race) and Devil's Door (a troll platformer race).
+Emoji Quiz, Ludo, Snakes & Ladders, Office Dash (a live platformer race) and Devil's Door (a troll platformer race) and Tank Fire (a team tank arena).
 Every room has live voice chat, text chat and emoji reactions.
 
 **Play:** https://praveenricky1012.github.io/Trivia2026/
@@ -59,6 +59,33 @@ Every level is checked by an automatic solver so all 15 can be beaten.
 - **Chat and reactions:** 💬 opens room chat (unread count on the button); 😀 sends a reaction that floats across
   everyone's screen.
 
+## Tank Fire
+
+A top-down team tank battle for up to 4 teams of 2 (8 players). The organiser picks one of 8 arenas (Desert Outpost,
+Steel Factory, Mud Swamp, Crate Yard, Barrel Depot, Fortress, Storm Island, Neon Maze), 2 to 4 teams, 5 to 10 minutes,
+the shrinking storm and friendly fire. Players pick a team or ask a teammate with 🤝 in the lobby.
+
+- **Rules:** 100 HP; shells do 25 (5 per load, then a 1.6 s reload) and bounce twice off grey steel; missiles 60;
+  barrel blasts up to 70 and set off nearby barrels; crates break after 3 hits; mud slows; water blocks tanks, not
+  shells; green pads heal. Destroyed tanks are back in 3 s with a 2 s shield.
+- **Power-ups** every 18 s on the glowing rings: missiles, triple shot, shield, turbo, repair.
+- **Scoring:** kill 100, crate 10, barrel 25; most team kills wins (ties: fewer deaths). Friendly fire, when on,
+  costs 50. MVP and team podium at the end.
+- Spectators follow any tank; the organiser can mute, move to spectators, let in and remove players mid-battle.
+- Smooth play: each device drives its own tank at a fixed 60 steps a second and draws the others between their last
+  two updates; shots are shared with their send time so they line up on every screen.
+
+## Controls on computer and phone
+
+| Game | Computer | Phone |
+|---|---|---|
+| Quiz / Emoji Quiz | keys 1–4 or A–D, or click | tap |
+| Ludo / Snakes & Ladders | Space or Enter rolls, 1–4 moves a Ludo token, or click | tap |
+| Office Dash / Devil's Door | arrows or A D move, Space / ↑ / W jump | ◀ ▶ JUMP buttons |
+| Tank Fire | WASD or arrows move, mouse aims, Space / F / click fires, E special, R reload, M minimap; on-screen FIRE · ⭐ · ⟳ bar | left stick moves, right stick aims (push all the way to fire), FIRE · ⭐ · ⟳ |
+
+Tank Fire's ❓ How to play button shows these controls and the rules during the battle.
+
 ## Home page announcements, custom codes and invite links
 
 - **Announcements:** on the organiser dashboard, post a note and (optionally) a room code. Everyone on the home page sees
@@ -73,6 +100,8 @@ Every level is checked by an automatic solver so all 15 can be beaten.
 - Anyone can tap **👁️ Just watch** instead of joining, and players can tap **👁️ Spectate** to step out. Spectators see the
   live game, can chat and talk, and never count towards turns, answers, timers or wins.
 - In races, anyone who has finished automatically watches the others live (pick who to follow, with their death count).
+- On the home page, every live room on the board has **👁️ Watch** next to **Join**, and the code box has
+  **👁️ Watch live instead**, for anyone who can't join (game full or already running).
 - When your match ends, **👀 Watch other live games** lists the other rooms posted on the dashboard: one tap to watch.
 - The organiser can move any player to the spectators and back (**👁️** / **Let play** in 👥 Players), before, during
   or after a match. Someone arriving mid-game can **✋ Ask to join**; the organiser taps **Let in** (Ludo: if a seat is free).
@@ -120,7 +149,7 @@ skipped and everyone else's tokens stay where they are.
 ## Who can host
 
 Only the organiser. The home page is for players: they type a room code to join any Trivia, Emoji Quiz, Ludo,
-Snakes & Ladders, Office Dash or Devil's Door room. Rooms are created from the organiser dashboard after login. Each room carries a certificate
+Snakes & Ladders, Office Dash, Devil's Door or Tank Fire room. Rooms are created from the organiser dashboard after login. Each room carries a certificate
 signed with the organiser's key (which only the password unlocks), and players' devices refuse rooms without one.
 With the game server, the server also refuses rooms from anyone not logged in as the organiser.
 
@@ -133,6 +162,7 @@ Developed by Praveen😉
 
 ## Version history
 
+- **3.2.0** (23 Dec 2026): new game Tank Fire (team arena, 8 arenas, up to 4 teams of 2, power-ups, storm, spectate, organiser controls); keyboard controls for the quiz, Ludo and Snakes & Ladders; Watch buttons on the home page.
 - **3.1.0** (23 Dec 2026): home-page announcement board with one-tap join; custom room codes and `?room=` links; spectate mode in every game (watch live after your match, watch other live games); organiser mute / mute all; ask-to-join and let-in mid-game; quiz team-up requests; 6-player Ludo; HD Opus voice.
 - **3.0.0** (23 Dec 2026): voice chat, text chat and floating reactions in every game; the organiser can remove players (confirm, removed screen, no rejoin, Allow back) with live recalculation; QR invites and ready checks; new game Devil's Door (15 troll levels, multiplayer race, deaths board); glass look and mobile layout touches.
 - **2.1.0** (22 Dec 2026): the organiser picks a time limit per question for each Trivia round and for Emoji Quiz: 5, 10, 15 or 20 seconds (remembered for next time).

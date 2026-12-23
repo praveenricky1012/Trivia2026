@@ -427,6 +427,56 @@ li.watching{opacity:.7}
 .ludo6{max-width:min(100%,640px)}
 </style>
 <style>.livegames{margin-top:14px}.livegames a.b{text-decoration:none}.watchbar.mine{background:var(--okbg);border-color:var(--ok)}</style>
+<style>
+/* Tank Fire */
+.tankwrap{position:relative;padding:0}.tankstage{position:relative;border-radius:14px;overflow:hidden;background:#0a0f24;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.tankcanvas{display:block;width:100%;touch-action:none;cursor:crosshair;image-rendering:auto}
+.tankgrid{grid-template-columns:minmax(0,1fr) 300px}@media (max-width:980px){.tankgrid{grid-template-columns:1fr}}
+.tankpad{position:absolute;inset:auto 0 0 0;display:flex;justify-content:space-between;align-items:flex-end;padding:10px 12px;pointer-events:none}
+.stick{pointer-events:auto;position:relative;width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);touch-action:none;user-select:none;display:grid;place-items:center}
+.stick .knob{width:48px;height:48px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9fb0ff 60%,#5b6cd6);box-shadow:0 4px 14px rgba(0,0,0,.4);will-change:transform;transition:transform .04s linear}
+.stick.aim .knob{background:radial-gradient(circle at 35% 30%,#fff,#ffb3b3 60%,#e2484a)}
+.stick small{position:absolute;bottom:-18px;font-size:.62rem;font-weight:800;letter-spacing:.1em;color:rgba(255,255,255,.7)}
+.tankbtns{pointer-events:auto;display:grid;grid-template-columns:auto auto;gap:8px;margin-bottom:12px}
+.tb{touch-action:none;user-select:none;border:2px solid rgba(255,255,255,.3);border-radius:50%;width:54px;height:54px;font-weight:900;color:#fff;background:rgba(10,15,36,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);font-size:1rem}
+.tb.fire{grid-column:span 2;width:auto;border-radius:30px;height:56px;background:linear-gradient(180deg,#ff6b5a,#c62828);font-size:1.05rem;letter-spacing:.08em}
+.tb:active{transform:scale(.94)}
+.padhint{margin:6px 0}
+.tteams{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}
+.tteam{border:1px solid color-mix(in srgb,var(--tc) 60%,transparent);border-radius:14px;padding:10px;background:linear-gradient(160deg,color-mix(in srgb,var(--tc) 18%,transparent),rgba(10,15,36,.4));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.tteam h4{margin:0 0 6px;color:var(--tc);display:flex;gap:6px;align-items:baseline}.tteam h4 small{color:var(--mute);font-weight:600}.tteam h4 .tk{margin-left:auto;color:#fff}
+.tteam ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.tteam li{display:flex;align-items:center;gap:8px}.tteam li span{flex:1}.tteam .kd{color:var(--mute);font-weight:700}
+.tteam li.slot{opacity:.85}
+.tankpodium{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px}.tankpodium li{padding:10px 12px;border-radius:12px;border:1px solid var(--tc);background:color-mix(in srgb,var(--tc) 14%,transparent);font-weight:800;display:flex;gap:10px;align-items:center}
+.tankpodium li span{margin-left:auto;font-weight:600;color:var(--mute);font-size:.9rem}
+.chk{display:flex;gap:8px;align-items:center;margin-right:16px}
+.row .b.on{background:var(--gold);color:var(--goldink);border-color:var(--gold)}
+</style>
+<style>
+.tteam li .aface{flex:0 0 auto}
+/* phones sideways in a tank battle: give the arena the room, keep the talk bar off the controls */
+body:has(.tankpad) .dock{bottom:auto;top:8px;right:8px;padding:5px;gap:4px}
+body:has(.tankpad) .dock .dk.join span{display:none}
+@media (max-height:520px){
+  body:has(.tankcanvas) header.top,body:has(.tankcanvas) .foot,.tank-room .gen{display:none}
+  .tank-room .hbar{margin-bottom:4px}.tank-room .hbar .htitle,.tank-room .hbar .conn{display:none}
+  .stick{width:96px;height:96px}.stick .knob{width:42px;height:42px}
+}
+</style>
+<style>.postbtns{display:flex;flex-direction:column;gap:6px;align-items:stretch}.watchcode{white-space:nowrap}@media (max-width:520px){.post{flex-wrap:wrap}.postbtns{flex-direction:row;width:100%}.postbtns .b{flex:1}}</style>
+<style>
+.actionbar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0 0}.actionbar .tb.fire{width:auto;height:48px;border-radius:26px;padding:0 26px;grid-column:auto}
+kbd{display:inline-block;min-width:1.6em;padding:1px 6px;margin:0 2px;border-radius:6px;border:1px solid var(--line2);border-bottom-width:3px;background:var(--card2);font:700 .78em Inter,sans-serif;color:var(--ink);text-align:center}
+.howtotank h4{margin:10px 0 6px}.ctlcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.ctlcols>div{padding:10px 12px;border-radius:12px;background:rgba(10,15,36,.45);border:1px solid var(--line)}
+ul.keys{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:.92rem}
+</style>
+<style>@media (pointer:coarse){.keyhint{display:none}}.keyhint{margin:6px 0}</style>
+
+
+
+
+
 
 <script src="config.js"></script>
 <script src="quiz_bank.js"></script>

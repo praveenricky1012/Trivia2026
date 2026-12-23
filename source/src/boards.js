@@ -314,3 +314,108 @@ export const devilPoints = (ms, deaths) => Math.max(100, 300 + Math.max(0, Math.
 const DEVIL_LINES = { level: ['escaped', 'outsmarted', 'survived', 'trolled back'], done: ['found the REAL door! 😈🚪', 'beat all 15 traps! 🏆', 'out-deviled the devil! 🔥'] };
 export const devil = makeRace({ game: 'devil', defs: DEVIL_LEVELS, defaultLevels: DEVIL_LEVELS.map((l) => l.id), points: (ms, c, s, deaths) => devilPoints(ms, deaths), lines: DEVIL_LINES, startLine: 'The doors are open… good luck 😈',
   rank: (ra, rb) => rb.done.length - ra.done.length || rb.points - ra.points || ra.deaths - rb.deaths || ra.total - rb.total });
+
+/* ================= Tank Fire: team arena (up to 4 teams × 2) ================= */
+// Each player drives their own tank on their device and shares its position several times a second (not logged).
+// The log keeps what decides the match: who joined which team, kills (reported by the tank that was destroyed),
+// broken crates, exploded barrels and claimed power-ups. Most kills wins; ties go to fewer deaths.
+export const TANK_TYPES = ['join', 'leave', 'team', 'pair', 'pairOk', 'pairNo', 'ready', 'spec', 'emote', 'kill', 'crate', 'boom', 'pick'];
+export const TANK_TEAMS = [
+  { id: 'A', name: 'Red Rhinos', color: '#ff5c6c' }, { id: 'B', name: 'Blue Bolts', color: '#3ab0ff' },
+  { id: 'C', name: 'Green Geckos', color: '#34d399' }, { id: 'D', name: 'Gold Griffins', color: '#ffc83d' },
+];
+export const TANK_PER_TEAM = 2, TANK_COUNTDOWN = 3500, PICK_FIRST = 6000, PICK_EVERY = 18000;
+export const TANK_ITEMS = ['missile', 'triple', 'shield', 'speed', 'repair'];
+export const tankItem = (seed, k, n) => TANK_ITEMS[hash(`${seed}:${k}:${n}`) % TANK_ITEMS.length];
+const KILL_LINES = { 2: 'double kill! 💥💥', 3: 'is on a rampage! 🔥', 5: 'is UNSTOPPABLE! 👑' };
+export function tank(script, logIn, now) {
+  const teamCount = Math.max(2, Math.min(4, Number(script.teams) || 2));
+  const teams = TANK_TEAMS.slice(0, teamCount);
+  const S = { game: 'tank', gid: script.gid, room: script.room, seed: script.seed, arena: Number(script.arena) || 0, limitMs: Math.max(5, Math.min(10, Number(script.limitMin) || 6)) * 60000,
+    ff: !!script.ff, storm: script.storm !== false, teams, max: teamCount * TANK_PER_TEAM, players: [], phase: 'lobby', startAt: null, endAt: null, deadline: null, now, createdAt: script.createdAt,
+    kills: {}, deaths: {}, points: {}, streak: {}, teamKills: Object.fromEntries(teams.map((t) => [t.id, 0])), broken: {}, booms: {}, pickN: {}, pickAt: {}, got: {}, lastKill: {},
+    events: [], ready: {}, kicked: [], spect: {}, waiting: {}, vmuted: {}, pairs: {}, winner: null, rank: [] };
+  const log = sorted(logIn, script.gid);
+  const say = (at, text, kind) => { S.events.unshift({ at, text, kind }); if (S.events.length > 14) S.events.pop(); };
+  const members = (t) => S.players.filter((p) => p.team === t);
+  const smallest = () => teams.map((t) => t.id).filter((t) => members(t).length < TANK_PER_TEAM).sort((a, b) => members(a).length - members(b).length || (a < b ? -1 : 1))[0] || null;
+  const P = (pid) => S.players.find((p) => p.pid === pid);
+  const tName = (id) => (teams.find((t) => t.id === id) || { name: id }).name;
+  const live = () => S.startAt && S.phase !== 'over';
+  const add = (pid, name, avatar, want) => {
+    const team = teams.some((t) => t.id === want) && members(want).length < TANK_PER_TEAM ? want : smallest(); if (!team) return false;
+    S.players.push({ pid, name: String(name || 'Player').slice(0, 24), avatar: cleanAvatar(avatar), team });
+    S.kills[pid] ||= 0; S.deaths[pid] ||= 0; S.points[pid] ||= 0; return true;
+  };
+  for (const e of log) {
+    if (e.at > now) break;
+    if (S.startAt && e.at >= S.startAt && S.phase === 'countdown') S.phase = 'battle';
+    if (S.endAt && e.at >= S.endAt) S.phase = 'over';
+    if (moderate(S, e, { remove: () => {}, admit: (pid, entry) => S.phase !== 'over' && S.players.length < S.max && add(pid, entry.name, entry.avatar) })) continue;
+    if (e.t === 'join') {
+      if (isBlocked(S, e) || P(e.pid)) continue;
+      if (S.phase === 'lobby' && S.players.length < S.max && !(S.spect[e.pid] && S.spect[e.pid].byHost)) { delete S.spect[e.pid]; if (add(e.pid, e.name, e.avatar, e.team)) say(e.at, `${String(e.name).slice(0, 24)} joined ${tName(P(e.pid).team)} 👋`); continue; }
+      wantsIn(S, e); continue;
+    }
+    if (S.phase === 'lobby') {
+      const p = P(e.pid);
+      if (e.t === 'leave') { S.players = S.players.filter((x) => x.pid !== e.pid); continue; }
+      if (e.t === 'ready') { if (p) S.ready[e.pid] = !!e.on; continue; }
+      if (e.t === 'team') { if (p && teams.some((t) => t.id === e.team) && members(e.team).length < TANK_PER_TEAM) p.team = e.team; continue; }
+      if (e.t === 'pair') { if (p && P(e.to) && e.to !== e.pid && P(e.to).team !== p.team) S.pairs[e.pid] = e.to; continue; }
+      if (e.t === 'pairNo') { if (S.pairs[e.from] === e.pid) delete S.pairs[e.from]; continue; }
+      if (e.t === 'pairOk') {
+        const from = P(e.from); if (!p || !from || S.pairs[e.from] !== e.pid) continue; delete S.pairs[e.from];
+        if (members(from.team).length < TANK_PER_TEAM) p.team = from.team;
+        else if (members(p.team).length < TANK_PER_TEAM) from.team = p.team;
+        else { const t = teams.map((x) => x.id).find((id) => members(id).filter((m) => m.pid !== p.pid && m.pid !== from.pid).length === 0); if (t) { p.team = t; from.team = t; } }
+        say(e.at, from.team === p.team ? `${first(from.name)} and ${first(p.name)} teamed up in ${tName(p.team)} 🤝` : `No team has room for ${first(from.name)} and ${first(p.name)}`, 'pair');
+        continue;
+      }
+      if (e.t === 'start' && e.byHost && S.players.length >= 2) {
+        S.startAt = e.at + TANK_COUNTDOWN; S.endAt = S.startAt + S.limitMs; S.phase = 'countdown';
+        for (let k = 0; k < 4; k++) { S.pickN[k] = 0; S.pickAt[k] = S.startAt + PICK_FIRST; }
+        say(e.at, 'Tanks rolling out! 💥', 'start'); continue;
+      }
+    }
+    if (e.t === 'emote') { const p = P(e.pid); if (p) say(e.at, `${first(p.name)}: ${String(e.emoji).slice(0, 4)}`, 'emote'); continue; }
+    if (e.t === 'end' && e.byHost && live()) { S.endAt = Math.max(S.startAt, e.at); S.phase = 'over'; say(e.at, 'The organiser ended the match 🏁'); continue; }
+    if (S.phase !== 'battle') continue;
+    const p = P(e.pid); if (!p) continue;
+    if (e.t === 'kill') {   // reported by the tank that was destroyed
+      if (S.lastKill[e.pid] && e.at - S.lastKill[e.pid] < 2500) continue; S.lastKill[e.pid] = e.at;
+      S.deaths[e.pid]++; S.streak[e.pid] = 0;
+      const k = typeof e.by === 'string' && e.by !== e.pid ? P(e.by) : null;
+      const how = { missile: '🚀', boom: '🛢️', storm: '🌀' }[e.w] || '💥';
+      if (!k) { say(e.at, e.w === 'storm' ? `${first(p.name)} was caught by the storm 🌀` : `${first(p.name)} blew themselves up 🤦`, 'kill'); continue; }
+      if (k.team === p.team) { S.points[k.pid] -= 50; say(e.at, `${first(k.name)} ${how} ${first(p.name)} (friendly fire! −50)`, 'kill'); continue; }
+      S.kills[k.pid]++; S.points[k.pid] += 100; S.teamKills[k.team]++; S.streak[k.pid] = (S.streak[k.pid] || 0) + 1;
+      say(e.at, `${first(k.name)} ${how} ${first(p.name)}`, 'kill');
+      if (KILL_LINES[S.streak[k.pid]]) say(e.at, `${first(k.name)} ${KILL_LINES[S.streak[k.pid]]}`, 'streak');
+      continue;
+    }
+    if (e.t === 'crate') { const id = Number(e.id); if (Number.isInteger(id) && !S.broken[id]) { S.broken[id] = e.at; S.points[p.pid] += 10; } continue; }
+    if (e.t === 'boom') { const id = Number(e.id); if (Number.isInteger(id) && !S.booms[id]) { const by = typeof e.by === 'string' && P(e.by) ? e.by : p.pid; S.booms[id] = { at: e.at, by }; S.points[by] += 25; } continue; }
+    if (e.t === 'pick') {
+      const k = Number(e.k), n = Number(e.n); if (!(k >= 0 && k < 4) || n !== S.pickN[k] || e.at < S.pickAt[k]) continue;
+      const kind = tankItem(script.seed, k, n); S.pickN[k] = n + 1; S.pickAt[k] = e.at + PICK_EVERY;
+      (S.got[p.pid] ||= []).push({ kind, at: e.at, id: `${k}:${n}` }); continue;
+    }
+  }
+  if (!S.startAt) S.phase = 'lobby'; else if (now < S.startAt) S.phase = 'countdown'; else if (now >= S.endAt) S.phase = 'over'; else S.phase = 'battle';
+  S.deadline = S.phase === 'battle' ? S.endAt : null;
+  const tdeaths = (t) => members(t).reduce((a, m) => a + (S.deaths[m.pid] || 0), 0);
+  S.rank = teams.filter((t) => members(t.id).length).map((t) => ({ ...t, kills: S.teamKills[t.id], deaths: tdeaths(t.id), points: members(t.id).reduce((a, m) => a + (S.points[m.pid] || 0), 0) }))
+    .sort((a, b) => b.kills - a.kills || a.deaths - b.deaths || b.points - a.points);
+  const top = S.rank[0], next = S.rank[1];
+  S.winner = S.phase === 'over' && top && (!next || top.kills !== next.kills || top.deaths !== next.deaths) ? top.id : null;
+  S.mvp = S.players.slice().sort((a, b) => (S.points[b.pid] || 0) - (S.points[a.pid] || 0))[0] || null;
+  return S;
+}
+// the safe zone: shrinks from 40% of the match to its last 20 seconds (only when the storm is on)
+export function tankStorm(S, now, w, h) {
+  if (!S.storm || !S.startAt) return null;
+  const t0 = S.startAt + S.limitMs * 0.4, t1 = Math.max(t0 + 1, S.endAt - 20000), R0 = Math.hypot(w, h) / 2 + 20, R1 = 150;
+  const k = Math.max(0, Math.min(1, (now - t0) / (t1 - t0)));
+  return { x: w / 2, y: h / 2, r: R0 + (R1 - R0) * k, on: now > t0 };
+}
