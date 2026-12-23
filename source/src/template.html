@@ -2,7 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="M&amp;C Trivia">
 <meta name="theme-color" content="#0a0f24">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%23ffc83d%22/%3E%3Ctext x=%2250%22 y=%2264%22 font-size=%2238%22 font-weight=%22800%22 text-anchor=%22middle%22 font-family=%22Arial%22 fill=%22%231b1400%22%3EM%26amp;C%3C/text%3E%3C/svg%3E">
 <title>M&amp;C Trivia</title>
@@ -491,6 +497,19 @@ ul.keys{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:.92rem
 .laptable tr.me td{background:rgba(255,200,61,.08)}.laptable .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--tc);margin-right:6px}.laptable td.fl{color:#c084fc;font-weight:800}.laptable td.sec{color:var(--mute);font-variant-numeric:tabular-nums}
 @media (max-height:520px){.turbopad .steer{width:150px;height:56px}}
 </style>
+<style>
+/* installed app + notches */
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+header.top{padding-top:max(10px,env(safe-area-inset-top))}
+.dock{bottom:calc(14px + env(safe-area-inset-bottom))}
+.getapp{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;margin-top:14px}
+.getapp img{border-radius:14px;box-shadow:0 6px 16px rgba(0,0,0,.35)}.getapp h3{margin:0 0 4px}.getapp p{margin:0}
+@media (max-width:560px){.getapp{grid-template-columns:auto 1fr}.getapp .b{grid-column:span 2}}
+.steps{margin:6px 0 10px;padding-left:20px;display:grid;gap:6px}.appnote{text-align:center}
+</style>
+<style>@media (max-width:520px){.postbtns .codebtn{white-space:normal;font-size:.92rem;line-height:1.15;padding:8px 10px}.postbtns .codebtn b{word-break:break-all}}</style>
+
+
 
 
 

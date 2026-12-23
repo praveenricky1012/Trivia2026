@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 const preview = process.env.PREVIEW === '1';
 const DATA = '../quiz-bank-tools/data';   // the quiz bank lives with the import tools
 const url = process.env.PUBLIC_URL || 'https://praveenricky1012.github.io/Trivia2026/';
@@ -16,5 +16,8 @@ const out = preview ? 'preview' : '..';   // the live site is index.html + quiz_
 mkdirSync(out, { recursive: true }); writeFileSync(out + '/index.html', html);
 writeFileSync(out + '/quiz_bank.js', readFileSync(DATA + '/quiz_bank.js', 'utf8'));
 if (!existsSync(out + '/config.js')) writeFileSync(out + '/config.js', "window.MCT_CONFIG = { server: null };\n");   // never overwrite your settings
+// the installable app: manifest, icons and the service worker (stamped with this build so phones pick up updates)
+const stamp = JSON.parse(readFileSync('package.json', 'utf8')).version + '-' + Date.now().toString(36);
+for (const f of readdirSync('pwa')) writeFileSync(out + '/' + f, f === 'sw.js' ? readFileSync('pwa/' + f, 'utf8').replace('__VERSION__', stamp) : readFileSync('pwa/' + f));
 const nq = JSON.parse(readFileSync(DATA + '/quiz_bank.json', 'utf8')).questions.length;
 console.log('built', out, (html.length / 1024).toFixed(0) + ' KB', '| quiz bank:', nq, 'questions (quiz_bank.js + built-in copy)');
