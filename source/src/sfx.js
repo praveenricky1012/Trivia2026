@@ -109,6 +109,26 @@ const PACKS = {
     storm: () => tone(80, 0.6, { type: 'sawtooth', vol: 0.05, vib: 6 }),
     win: () => { arp([60, 64, 67, 72, 76, 79, 84], 0.08, { type: 'square', vol: 0.11 }); tone(mtof(72), 1.2, { type: 'triangle', vol: 0.1, delay: 0.6 }); },
   },
+  turbo: {   // Turbo Drift: engines, tyres and gadgets
+    count: () => tone(392, 0.18, { type: 'square', vol: 0.12 }),
+    go: () => { tone(784, 0.35, { type: 'square', vol: 0.13 }); noise(0.4, { filter: 'lowpass', f: 900, fTo: 200, vol: 0.18 }); },
+    screech: () => noise(0.35, { f: 2400, q: 6, vol: 0.06 }),
+    boost: () => { noise(0.5, { filter: 'bandpass', f: 500, fTo: 3000, q: 1.5, vol: 0.16 }); tone(220, 0.4, { type: 'sawtooth', vol: 0.06, to: 660 }); },
+    nitro: () => noise(0.25, { filter: 'bandpass', f: 1200, fTo: 2600, vol: 0.08 }),
+    jump: () => tone(300, 0.3, { type: 'triangle', vol: 0.1, to: 600, slide: 0.25 }),
+    land: () => { noise(0.18, { filter: 'lowpass', f: 600, fTo: 120, vol: 0.22 }); tone(90, 0.15, { type: 'sine', vol: 0.2, to: 50 }); },
+    thud: () => { noise(0.14, { filter: 'lowpass', f: 900, fTo: 150, vol: 0.25 }); tone(120, 0.12, { type: 'square', vol: 0.08, to: 60 }); },
+    pickup: () => arp([72, 76, 79, 84], 0.045, { type: 'square', vol: 0.09 }),
+    missile: () => { noise(0.6, { filter: 'bandpass', f: 700, fTo: 2600, q: 2, vol: 0.16 }); tone(160, 0.4, { type: 'sawtooth', vol: 0.08, to: 90 }); },
+    explode: () => { noise(0.6, { filter: 'lowpass', f: 1000, fTo: 70, vol: 0.4 }); tone(70, 0.5, { type: 'sine', vol: 0.3, to: 30 }); },
+    trap: () => { tone(1800, 0.2, { type: 'square', vol: 0.06, vib: 30 }); noise(0.2, { f: 5000, vol: 0.1 }); },
+    shield: () => tone(330, 0.5, { type: 'sine', vol: 0.14, to: 990, slide: 0.4, vib: 10 }),
+    ram: () => { noise(0.2, { filter: 'lowpass', f: 1400, fTo: 200, vol: 0.3 }); tone(140, 0.2, { type: 'square', vol: 0.1, to: 50 }); },
+    spin: () => tone(700, 0.5, { type: 'triangle', vol: 0.08, to: 180, slide: 0.45, vib: 14 }),
+    lap: () => { tone(mtof(79), 0.1, { type: 'square', vol: 0.1 }); tone(mtof(86), 0.25, { type: 'square', vol: 0.1, delay: 0.1 }); },
+    best: () => arp([79, 83, 86, 91], 0.06, { type: 'triangle', vol: 0.11 }),
+    finish: () => { arp([60, 64, 67, 72, 76, 79, 84, 88], 0.07, { type: 'square', vol: 0.11 }); tone(mtof(72), 1.2, { type: 'triangle', vol: 0.1, delay: 0.6 }); },
+  },
   devil: {   // Devil's Door: crisp retro synth
     jump: () => tone(300, 0.11, { type: 'square', vol: 0.08, to: 700, slide: 0.09 }),
     spring: () => tone(180, 0.35, { type: 'triangle', vol: 0.2, to: 900, slide: 0.18, vib: 18 }),
@@ -127,6 +147,25 @@ export function sfx(pack, name) {
   if (!audio.settings.sfx) return;
   const fn = (PACKS[pack] || {})[name] || PACKS.ui[name]; if (!fn || !ac()) return;
   try { fn(); } catch { /* audio not available */ }
+}
+
+// a continuous engine note for racing games: set(speed 0..1, boosting) every frame; stop() when done
+export function engineSound() {
+  const c = ac(); if (!c) return { set() {}, stop() {} };
+  const o1 = c.createOscillator(), o2 = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+  o1.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 500; g.gain.value = 0.0001;
+  o1.connect(f); o2.connect(f); f.connect(g); g.connect(sfxBus); o1.start(); o2.start();
+  let last = -1;
+  return {
+    set(speed, boost) {
+      const t = c.currentTime, on = audio.settings.sfx ? 1 : 0, sp = Math.max(0, Math.min(1, speed)), key = Math.round(sp * 60) + (boost ? 100 : 0) + on * 1000;
+      if (key === last) return; last = key;
+      const fq = 48 + sp * 110 + (boost ? 25 : 0);
+      o1.frequency.setTargetAtTime(fq, t, 0.05); o2.frequency.setTargetAtTime(fq * 0.502, t, 0.05); f.frequency.setTargetAtTime(380 + sp * 1300 + (boost ? 500 : 0), t, 0.08);
+      g.gain.setTargetAtTime(on * (0.025 + sp * 0.035), t, 0.08);
+    },
+    stop() { try { g.gain.setTargetAtTime(0.0001, c.currentTime, 0.05); o1.stop(c.currentTime + 0.3); o2.stop(c.currentTime + 0.3); } catch { /* stopped */ } },
+  };
 }
 
 /* ---------- Office Dash soundtrack (original melody; square lead, triangle bass, noise drums) ---------- */

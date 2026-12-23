@@ -18,7 +18,9 @@ import { cleanCode, validCode, funCode, CODE_RE } from './board.js';
 import { AvatarPicker, savedAvatar } from './avatar.jsx';
 import { CommsDock, useComms } from './commsui.jsx';
 import { sfx } from './sfx.js';
-import { BoardView, anyReducer, ALL_PLAYER_TYPES, GAME_TYPES, DASH_TYPES, DEVIL_TYPES, TANK_TYPES, autoSkip, boardScript } from './games.jsx';
+import { BoardView, anyReducer, ALL_PLAYER_TYPES, GAME_TYPES, DASH_TYPES, DEVIL_TYPES, TANK_TYPES, TURBO_TYPES, autoSkip, boardScript } from './games.jsx';
+import { TurboView, CarArt } from './turboview.jsx';
+import { TRACKS } from './turbomaps.js';
 import { TankView } from './tankview.jsx';
 import { ARENAS } from './tankmaps.js';
 import { DashView, DevilView } from './dashview.jsx';
@@ -559,6 +561,7 @@ const HOSTABLE = [
   { id: 'dash', icon: '🏃', name: 'Office Dash', blurb: 'Live platformer race, up to 16 players, 3 levels' },
   { id: 'devil', icon: '😈', name: 'Devil’s Door', blurb: 'Troll platformer race: 15 levels of traps, up to 16 players' },
   { id: 'tank', icon: '💥', name: 'Tank Fire', blurb: 'Team tank arena: up to 4 teams of 2, 8 arenas, 5 to 10 minutes' },
+  { id: 'turbo', icon: '🏎️', name: 'Turbo Drift', blurb: 'Team racing + combat: drift, nitro, jumps and weapons, 6 tracks' },
 ];
 function DashSetup({ onCreate, onBack }) {
   const [levels, setLevels] = useState([0, 1, 2]); const [limit, setLimit] = useState(6);
@@ -616,6 +619,22 @@ function TankSetup({ onCreate, onBack }) {
     </div>
   );
 }
+function TurboSetup({ onCreate, onBack }) {
+  const [track, setTrack] = useState(0), [teams, setTeams] = useState(2), [laps, setLaps] = useState(5), [limit, setLimit] = useState(6), [weapons, setWeapons] = useState(true);
+  return (
+    <div className="setup"><p><button className="link" onClick={onBack}>← Back to dashboard</button></p>
+      <h2>🏎️ Turbo Drift race</h2>
+      <p className="small">Teams of 2 race top-down cars: drift for mini-turbos, jump ramps, grab weapons. Finishing places score for the team.</p>
+      <section><span className="lbl">Track</span><div className="modes">{TRACKS.map((t) => <button key={t.id} type="button" className={'modecard' + (track === t.id ? ' on' : '')} aria-pressed={track === t.id} onClick={() => setTrack(t.id)}><span className="mi">{t.icon}</span><b>{t.name}</b><small>{t.blurb}</small></button>)}</div></section>
+      <section><span className="lbl">Teams</span><div className="row">{[2, 3, 4].map((n) => <button key={n} type="button" className={'b' + (teams === n ? ' on' : '')} aria-pressed={teams === n} onClick={() => setTeams(n)}>{n} teams · up to {n * 2} drivers</button>)}</div></section>
+      <section><span className="lbl">Laps</span><div className="row">{[3, 5, 8, 12].map((n) => <button key={n} type="button" className={'b' + (laps === n ? ' on' : '')} aria-pressed={laps === n} onClick={() => setLaps(n)}>{n} laps · ~{Math.round(n * 0.35 + 0.5)} min</button>)}</div></section>
+      <section><label className="lbl" htmlFor="rl">Time limit</label><select id="rl" className="in" style={{ maxWidth: 220 }} value={limit} onChange={(e) => setLimit(Number(e.target.value))}>{[5, 6, 7, 8, 9, 10].map((n) => <option key={n} value={n}>{n} minutes</option>)}</select></section>
+      <section className="row"><label className="chk"><input type="checkbox" checked={weapons} onChange={(e) => setWeapons(e.target.checked)} /> 🎁 Weapon boxes (missiles, traps, shields, nitro)</label></section>
+      <div className="carcards mini">{['speed', 'drift', 'ram'].map((k) => <span key={k} className="carcard"><CarArt cls={k} /></span>)}</div>
+      <button className="b big go full" onClick={() => onCreate({ track, teams, laps, limitMin: limit, weapons })}>Create the race room ▶</button>
+    </div>
+  );
+}
 function Dashboard({ onPick, resumable, onResume, onDropResume, board, code, setCode }) {
   return (
     <div className="setup dash">
@@ -641,7 +660,7 @@ function RealHost({ onExit }) {
   const [sess, setSess] = useState(() => store.get('mct-session', null));
   const [nextCode, setNextCode] = useState('');
   const board = useBoard(unlocked ? bankSync.token() || '' : null, unlocked);
-  const NAMES = { trivia: 'Trivia Quiz', emoji: 'Emoji Quiz', ludo: 'Ludo', snakes: 'Snakes & Ladders', dash: 'Office Dash', devil: 'Devil’s Door', tank: 'Tank Fire' };
+  const NAMES = { trivia: 'Trivia Quiz', emoji: 'Emoji Quiz', ludo: 'Ludo', snakes: 'Snakes & Ladders', dash: 'Office Dash', devil: 'Devil’s Door', tank: 'Tank Fire', turbo: 'Turbo Drift' };
   const postRoom = (game, code) => async () => { if (!board) return false; try { await board.post({ text: `${NAMES[game] || 'A game'} is open. Tap to join! 🎉`, code, game }); return true; } catch { return false; } };
   const resumable = sess && sess.code && sess.cert && Date.now() - (sess.at || 0) < 12 * 3600 * 1000 ? sess : null;
   const s = useRoomView(live && live.kind !== 'board' ? live.room : null);
@@ -659,8 +678,8 @@ function RealHost({ onExit }) {
     const keys = resume ? resume.keys : await makeHostKeys();
     const cert = resume ? resume.cert : await makeCert(code, keys && keys.pub);   // proves the organiser created this room
     const net = openNet(code, { host: true, token: bankSync.token() }).start(setStatus);
-    const board = kind === 'ludo' || kind === 'snakes' || kind === 'dash' || kind === 'devil' || kind === 'tank';
-    const room = new LiveRoom({ net, room: code, pid: 'host-' + code, role: 'host', keys, cert, ...(board ? { reducer: anyReducer, playerTypes: kind === 'dash' ? DASH_TYPES : kind === 'devil' ? DEVIL_TYPES : kind === 'tank' ? TANK_TYPES : GAME_TYPES, autoAct: autoSkip } : {}) }).start();
+    const board = kind === 'ludo' || kind === 'snakes' || kind === 'dash' || kind === 'devil' || kind === 'tank' || kind === 'turbo';
+    const room = new LiveRoom({ net, room: code, pid: 'host-' + code, role: 'host', keys, cert, ...(board ? { reducer: anyReducer, playerTypes: kind === 'dash' ? DASH_TYPES : kind === 'devil' ? DEVIL_TYPES : kind === 'tank' ? TANK_TYPES : kind === 'turbo' ? TURBO_TYPES : GAME_TYPES, autoAct: autoSkip } : {}) }).start();
     if (/[?&]debug=1/.test(location.search)) window.__mct = { room };
     return { code, keys, cert, net, room, board };
   };
@@ -697,6 +716,7 @@ function RealHost({ onExit }) {
   );
   if (live && live.kind === 'board' && live.game === 'dash') return <DashView room={live.room} pid={live.room.pid} host status={status} link={linkOf(live.code)} onClose={close} onPost={postRoom('dash', live.code)} />;
   if (live && live.kind === 'board' && live.game === 'devil') return <DevilView room={live.room} pid={live.room.pid} host status={status} link={linkOf(live.code)} onClose={close} onPost={postRoom('devil', live.code)} />;
+  if (live && live.kind === 'board' && live.game === 'turbo') return <TurboView room={live.room} pid={live.room.pid} host status={status} link={linkOf(live.code)} onClose={close} onPost={postRoom('turbo', live.code)} />;
   if (live && live.kind === 'board' && live.game === 'tank') return <TankView room={live.room} pid={live.room.pid} host status={status} link={linkOf(live.code)} onClose={close} onPost={postRoom('tank', live.code)} />;
   if (live && live.kind === 'board') return <BoardView room={live.room} pid={live.room.pid} host status={status} link={linkOf(live.code)} onClose={close} onPost={postRoom(live.game, live.code)} />;
   if (live) {
@@ -705,12 +725,13 @@ function RealHost({ onExit }) {
   }
   if (pick === 'demo') return <Demo onExit={() => setPick(null)} />;
   if (pick === 'dash') return <DashSetup onBack={() => setPick(null)} onCreate={(extra) => { setPick(null); launchBoard('dash', null, extra); }} />;
+  if (pick === 'turbo') return <TurboSetup onBack={() => setPick(null)} onCreate={(extra) => { setPick(null); launchBoard('turbo', null, extra); }} />;
   if (pick === 'tank') return <TankSetup onBack={() => setPick(null)} onCreate={(extra) => { setPick(null); launchBoard('tank', null, extra); }} />;
   if (pick === 'devil') return <DevilSetup onBack={() => setPick(null)} onCreate={(extra) => { setPick(null); launchBoard('devil', null, extra); }} />;
   if (pick === 'trivia' || pick === 'emoji') return (<><p><button className="link" onClick={() => setPick(null)}>← Back to dashboard</button></p><HostSetup onOpen={(cfg) => launch(cfg, null)} presetMode={pick} key={pick} /></>);
   return <Dashboard resumable={resumable} board={board} code={nextCode} setCode={setNextCode}
     onPick={(k) => { if (k === 'ludo' || k === 'snakes') launchBoard(k, null); else setPick(k); }}
-    onResume={() => (resumable.kind === 'ludo' || resumable.kind === 'snakes' || resumable.kind === 'dash' || resumable.kind === 'devil' || resumable.kind === 'tank' ? launchBoard(resumable.kind, resumable) : launch(resumable.cfg, resumable))}
+    onResume={() => (resumable.kind === 'ludo' || resumable.kind === 'snakes' || resumable.kind === 'dash' || resumable.kind === 'devil' || resumable.kind === 'tank' || resumable.kind === 'turbo' ? launchBoard(resumable.kind, resumable) : launch(resumable.cfg, resumable))}
     onDropResume={() => { store.set('mct-session', null); setSess(null); }} />;
 }
 
@@ -780,7 +801,7 @@ function Landing({ go }) {
         <input id="rc" className="in code" placeholder="CODE" maxLength={12} value={code} autoComplete="off" onChange={(e) => setCode(cleanCode(e.target.value))} disabled={__PREVIEW__} />
         <button className="b big go full" disabled={!ok || __PREVIEW__}>Join ▶</button>
         <button type="button" className="b full watchbtn" disabled={!ok || __PREVIEW__} onClick={() => go('watch', code)}>👁️ Watch live instead</button>
-        <ul className="roundchips" aria-label="Games you can join"><li>🧠 Trivia</li><li>😜 Emoji Quiz</li><li>🎲 Ludo</li><li>🐍 Snakes &amp; Ladders</li><li>🏃 Office Dash</li><li>😈 Devil’s Door</li><li>💥 Tank Fire</li></ul>
+        <ul className="roundchips" aria-label="Games you can join"><li>🧠 Trivia</li><li>😜 Emoji Quiz</li><li>🎲 Ludo</li><li>🐍 Snakes &amp; Ladders</li><li>🏃 Office Dash</li><li>😈 Devil’s Door</li><li>💥 Tank Fire</li><li>🏎️ Turbo Drift</li></ul>
       </form>
       <BoardFeed board={board} onJoin={(c) => go('join', c)} onWatch={(c) => go('watch', c)} />
       {__PREVIEW__ && <p className="note">This is a preview. Joining live rooms works on the GitHub Pages site.</p>}
@@ -805,6 +826,7 @@ function JoinAny({ room: code, onExit, watch }) {
   const sc = live.room.script;
   if (!sc && live.room.rejected) return <div className="pcard center"><h2>This room isn't an official M&amp;C Trivia room 🚫</h2><p className="small">Only the organiser can create rooms. Check the code with your organiser.</p><button className="link" onClick={onExit}>Back</button></div>;
   if (sc && sc.type === 'dash') return <DashView room={live.room} pid={pid} status={status} onExit={onExit} watchStart={watch} />;
+  if (sc && sc.type === 'turbo') return <TurboView room={live.room} pid={pid} status={status} onExit={onExit} watchStart={watch} />;
   if (sc && sc.type === 'tank') return <TankView room={live.room} pid={pid} status={status} onExit={onExit} watchStart={watch} />;
   if (sc && sc.type === 'devil') return <DevilView room={live.room} pid={pid} status={status} onExit={onExit} watchStart={watch} />;
   if (sc && (sc.type === 'ludo' || sc.type === 'snakes')) return <BoardView room={live.room} pid={pid} status={status} onExit={onExit} watchStart={watch} />;

@@ -10,6 +10,8 @@ const COLS = 30;
 // f fake block (looks solid) · o greedy coin · H spike that appears when the coin is taken · J spring · i ice
 // d vanishing block · g gravity-flip zone · < reverse-controls zone · n "rule change" zone · t pulsing ceiling spike
 // p→q, r→s portals · X fake door
+// M magnet (pulls you up while it hums) · L laser emitter (beam below it, on a rhythm) · G gravity switch pad
+// k checkpoint (you come back here) · K fake checkpoint · B bridge that collapses behind you once you step on it
 const L = (name, hint, rows, extra = {}) => ({ name, hint, rows, ...extra });
 export const DEVIL_MAPS = [
   L('Floor Is Lying', 'Just walk to the door. Easy, right?', [
@@ -76,25 +78,51 @@ export const DEVIL_MAPS = [
     '..............................', '..............................', '..............................', '..............................', '..............................',
     '..............................', '..............................', '..............................', '..............................', '..............................',
     '..............................', '..P........h..^...X.........D.', '####ccccc############.d..#####', '####.....############....#####']),
+  // ---- Devil's Return: six new levels, each with a trap the first fifteen never used
+  L('Magnet Ceiling', 'Feeling… attracted? 🧲', [
+    '..............................', '..............................', '..............................', '..............................', '..............................', '..............................',
+    '..........MMMM....MMMM........', '..........vvvv....vvvv........', '..............................', '..............................',
+    '..............................', '..P........................D..', '##############################', '##############################'],
+  { magnet: { on: 70, off: 70, split: 16 } }),
+  L('Laser Rhythm', 'Dance to the beat. 🔦', [
+    '..............................', '..............................', '..............................', '..............................', '..............................', '..............................', '..............................',
+    '.......#...#...#...#...#......', '.......L...L...L...L...L......', '..............................',
+    '..............................', '..P........................D..', '##############################', '##############################'],
+  { laser: { period: 96, on: 42, shift: 9 } }),
+  L('Gravity Switch', 'Flip the script. 🔃', [
+    '..............................', '..............................', '##############################', '..............vv......G.......', '..............................', '..............................',
+    '..............................', '..............................', '..............................', '..............................',
+    '..............................', '..P...G..^^^^^^^^^^^^.......D.', '##############################', '##############################']),
+  L('Fake Checkpoint', 'Checkpoints save your progress. Mostly. 🚩', [
+    '..............................', '..............................', '..............................', '..............................', '..............................', '..............................', '..............................', '..............................', '..............................', '..............................',
+    '..................h...........', '..P...^..k....^...K...^^....D.', '##############################', '##############################']),
+  L('Bridge Collapse', "Don't look down. Don't slow down. 🌉", [
+    '..............................', '..............................', '..............................', '..............................', '..............................', '..............................', '..............................', '..............................', '..............................', '..............................',
+    '..............................', '..P........^.....^.........D..', '#####BBBBBBBBBBBBBBBBBBB######', '#####...................######']),
+  L('Shadow Chaser', 'Something is following you… 👤', [
+    '..............................', '..............................', '..............................', '..............................', '..............................', '..............................', '..............................', '..............................', '..............................', '..............................',
+    '..............................', '..P....^........^^......h..D..', '################..############', '################..############'],
+  { shadow: { delay: 75 } }),
 ];
 export const levelWidth = () => COLS * T;
 
-const SOLID = new Set(['#', 'c', 'C', 'i', 'd', 'J']);
+const SOLID = new Set(['#', 'c', 'C', 'i', 'd', 'J', 'M', 'L']);
 const SPIKE = new Set(['^']);
 const rect = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
 export class DevilSim {
   constructor(levelIdx) { this.load(levelIdx); }
   load(i) {
-    this.li = i; this.def = DEVIL_MAPS[i]; this.deaths = 0; this.frame = 0; this.won = false;
+    this.li = i; this.def = DEVIL_MAPS[i]; this.deaths = 0; this.frame = 0; this.won = false; this.cp = null;
     this.reset();
   }
   // everything a death puts back
   reset() {
     const d = this.def;
     this.grid = d.rows.map((r) => r.split(''));
-    this.st = { collapse: {}, fallen: {}, popped: {}, vanish: {}, gone: {}, coin: false, grav: 1, reverse: false, twist: false, doorIx: 0, portalCd: 0, inG: false, walls: (d.walls || []).map((w) => ({ ...w, cx: w.x, phase: 'idle', t: 0 })), saw: d.saw ? { x: -40, on: false } : null, t: 0, dead: 0, events: [] };
+    this.st = { collapse: {}, fallen: {}, popped: {}, vanish: {}, gone: {}, coin: false, grav: 1, reverse: false, twist: false, doorIx: 0, portalCd: 0, inG: false, walls: (d.walls || []).map((w) => ({ ...w, cx: w.x, phase: 'idle', t: 0 })), saw: d.saw ? { x: -40, on: false } : null, t: 0, dead: 0, events: [], gArm: true, bridge: null, bfall: {}, trail: [], shadow: null };
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (this.grid[y][x] === 'P') { this.spawn = { x: x * T + 3, y: y * T + 2 }; this.grid[y][x] = '.'; }
+    if (this.cp) this.spawn = { ...this.cp };   // a real checkpoint brings you back here
     this.p = { x: this.spawn.x, y: this.spawn.y, w: 10, h: 14, vx: 0, vy: 0, onGround: false, coyote: 0, buf: 0, jumps: 0, face: 1, held: false, t: 0, ice: false };
   }
   door() { const d = this.def; if (d.doors) { const [x, y] = d.doors[Math.min(this.st.doorIx, d.doors.length - 1)]; return { x: x * T + 2, y: y * T - 8, w: 12, h: 24 }; } for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (this.grid[y][x] === 'D') return { x: x * T + 2, y: y * T - 8, w: 12, h: 24 }; return null; }
@@ -105,6 +133,7 @@ export class DevilSim {
     const ch = this.tile(x, y), k = this.key(x, y);
     if (ch === 'c' || ch === 'C') return !this.st.fallen[k];
     if (ch === 'd') return !this.st.gone[k];
+    if (ch === 'B') return !this.st.bfall[k];
     return SOLID.has(ch);
   }
   solidRect(r) {
@@ -139,7 +168,9 @@ export class DevilSim {
       else { p.vy = -6.2 * g; this.event('jump2', p.x, p.y); }
     }
     if (!input.j && p.vy * g < -2.4) p.vy = -2.4 * g;   // let go early for a small hop
-    p.vy += 0.42 * g; p.vy = Math.max(-8, Math.min(8, p.vy));
+    p.vy += 0.42 * g;
+    if (this.magnetPull()) p.vy -= 0.95;   // a humming magnet overhead yanks you up
+    p.vy = Math.max(-8, Math.min(8, p.vy));
     // ---- move and collide (x then y)
     p.x += p.vx;
     if (this.solidRect(p)) { const step = Math.sign(p.vx) || 1; while (this.solidRect(p)) p.x -= step * 0.5; p.vx = 0; }
@@ -157,8 +188,13 @@ export class DevilSim {
       if ((ch === 'c' || ch === 'C') && st.collapse[k] == null) st.collapse[k] = ch === 'C' ? st.t - 11 : st.t;
       if (ch === 'd' && st.vanish[k] == null) st.vanish[k] = st.t;
       if (ch === 'J') { p.vy = -10.6 * g; p.onGround = false; this.event('spring', p.x, p.y); }
+      if (ch === 'B' && st.bridge == null) { st.bridge = st.t; this.event('trap', p.x, p.y, 'The bridge is going! 🌉'); }
     }
     for (const k in st.collapse) if (!st.fallen[k] && st.t - st.collapse[k] >= 14) { st.fallen[k] = st.t; const [x, y] = k.split(',').map(Number); this.event('crumble', x * T + 8, y * T + 8); }
+    if (st.bridge != null) {   // the bridge falls behind you, plank by plank, left to right
+      const bx = this.bridgeX0 ??= Math.min(...d.rows.map((r) => r.indexOf('B')).filter((i) => i >= 0));
+      for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (this.grid[y][x] === 'B') { const k = this.key(x, y); if (!st.bfall[k] && st.t >= st.bridge + 20 + (x - bx) * 10) { st.bfall[k] = st.t; this.event('crumble', x * T + 8, y * T + 8); } }
+    }
     for (const k in st.vanish) if (!st.gone[k] && st.t - st.vanish[k] >= 26) { st.gone[k] = st.t; const [x, y] = k.split(',').map(Number); this.event('vanish', x * T + 8, y * T + 8); }
     // sliding walls: wait for the trigger, slide in, hold, slide back
     for (const w of st.walls) {
@@ -170,7 +206,7 @@ export class DevilSim {
     }
     // ---- tiles the body touches
     const cx = p.x + p.w / 2, body = { x: p.x + 1.5, y: p.y + 1.5, w: p.w - 3, h: p.h - 3 };
-    let inG = false, inRev = false, inN = false;
+    let inG = false, inRev = false, inN = false, inSwitch = false;
     for (let y = Math.floor(p.y / T); y <= Math.floor((p.y + p.h) / T); y++) for (let x = Math.floor(p.x / T); x <= Math.floor((p.x + p.w) / T); x++) {
       const ch = this.tile(x, y), k = this.key(x, y), tr = { x: x * T, y: y * T, w: T, h: T };
       if (!rect(p, tr)) continue;
@@ -181,6 +217,10 @@ export class DevilSim {
       if (ch === 'H' && st.coin && rect(body, { x: x * T + 3, y: y * T + 7, w: 10, h: 9 })) return this.die('Greed is a trap 🪙');
       if (ch === 'o' && !st.coin) { st.coin = true; this.grid[y][x] = '.'; this.event('coin', x * T + 8, y * T + 8, 'Uh oh… 😈'); }
       if (ch === 'g') inG = true;
+      if (ch === 'G') inSwitch = true;
+      if (ch === 'K' && rect(body, { x: x * T + 4, y: y * T, w: 8, h: 16 })) return this.die('Fake checkpoint! 🚩😈');
+      if (ch === 'k' && !(this.cp && this.cp.k === k) && rect(body, tr)) { this.cp = { x: x * T + 3, y: y * T + 2, k }; this.event('rule', x * T, y * T, 'Checkpoint! ✅'); }
+      if (ch === 'L' || ch === 'M') continue;
       if (ch === '<') inRev = true;
       if (ch === 'n') inN = true;
       if ((ch === 'p' || ch === 'r') && !st.portalCd) {
@@ -190,6 +230,16 @@ export class DevilSim {
       }
     }
     if (st.portalCd) st.portalCd--;
+    if (inSwitch && st.gArm) { st.grav = -st.grav; p.vy = 0; st.gArm = false; this.event('flip', p.x, p.y, 'Gravity switched! 🔃'); }
+    if (!inSwitch) st.gArm = true;
+    // laser beams: on for part of every beat, each emitter a little later than the one before
+    if (d.laser) for (const b of this.beams()) if (this.laserOn(b.x) && rect(body, { x: b.x * T + 5, y: b.y0 * T, w: 6, h: (b.y1 - b.y0) * T })) return this.die('Zapped! 🔦');
+    // your shadow replays your path a moment later: stand still and it catches you
+    if (d.shadow) {
+      st.trail.push([p.x, p.y]); const i = st.trail.length - 1 - d.shadow.delay;
+      st.shadow = i >= 0 ? st.trail[i] : null;
+      if (st.shadow && Math.abs(st.shadow[0] - p.x) < 7 && Math.abs(st.shadow[1] - p.y) < 9) return this.die('Your shadow caught you 👤');
+    }
     if (inG && !st.inG) { st.grav = -st.grav; p.vy = 0; this.event('flip', p.x, p.y); }
     st.inG = inG;
     if (inRev && !st.reverse) { st.reverse = true; this.event('reverse', p.x, p.y, 'Controls reversed! 🔄'); }
@@ -207,8 +257,16 @@ export class DevilSim {
     const dr = this.door(); if (dr && rect(body, dr)) { this.won = true; this.event('win', p.x, p.y); }
   }
   pulseOn() { return (this.st.t % 100) < 50; }
+  magnetOn(x) { const m = this.def.magnet; if (!m) return false; const ph = x >= m.split ? m.on : 0; return ((this.st.t + ph) % (m.on + m.off)) < m.on; }
+  magnetPull() {
+    if (!this.def.magnet) return false; const p = this.p, x0 = Math.floor(p.x / T), x1 = Math.floor((p.x + p.w - 0.01) / T);
+    for (let x = x0; x <= x1; x++) for (let y = 0; y < Math.floor(p.y / T); y++) if (this.tile(x, y) === 'M' && this.magnetOn(x)) return true;
+    return false;
+  }
+  laserOn(x) { const L = this.def.laser; return !!L && ((this.st.t + 400 - x * L.shift) % L.period) < L.on; }
+  beams() { if (this._beams) return this._beams; const out = []; for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (this.def.rows[y][x] === 'L') { let y1 = y + 1; while (y1 < ROWS && !SOLID.has(this.def.rows[y1][x])) y1++; out.push({ x, y0: y + 1, y1 }); } this._beams = out; return out; }
   // for the level checker: copy the whole state
-  clone() { const s = Object.create(DevilSim.prototype); s.li = this.li; s.def = this.def; s.deaths = this.deaths; s.frame = this.frame; s.won = this.won; s.spawn = this.spawn; s.grid = this.grid.map((r) => r.slice()); s.st = structuredClone({ ...this.st, events: [] }); s.p = { ...this.p }; return s; }
+  clone() { const s = Object.create(DevilSim.prototype); s.li = this.li; s.def = this.def; s.deaths = this.deaths; s.frame = this.frame; s.won = this.won; s.spawn = this.spawn; s.cp = this.cp; s.bridgeX0 = this.bridgeX0; s._beams = this._beams; s.grid = this.grid.map((r) => r.slice()); s.st = structuredClone({ ...this.st, events: [] }); s.p = { ...this.p }; return s; }
 }
 
 /* ---------------- the playable game ---------------- */
@@ -310,8 +368,17 @@ export class DevilGame {
       else if (ch === 'J') { c.fillStyle = '#2b0b0f'; c.fillRect(px + 1, py + 10, 14, 6); c.strokeStyle = '#ffc83d'; c.lineWidth = 1.5; c.beginPath(); for (let i = 0; i < 4; i++) { c.moveTo(px + 3, py + 10 - i * 2); c.lineTo(px + 13, py + 9 - i * 2); } c.stroke(); c.fillStyle = '#ff6fa8'; c.fillRect(px, py + 2, 16, 3); }
       else if (ch === 'p' || ch === 'r' || ch === 'q' || ch === 's') { const inP = ch === 'p' || ch === 'r'; c.strokeStyle = ch === 'p' || ch === 'q' ? '#b69cff' : '#3ad1ff'; c.lineWidth = 2; c.globalAlpha = inP ? 1 : 0.45; c.beginPath(); c.ellipse(px + 8, py + 6, 6, 10 + Math.sin(now / 160) * 1, 0, 0, 7); c.stroke(); c.globalAlpha = 1; }
       else if (ch === 'X') this.door(px + 2, py - 8, true);
+      else if (ch === 'M') { const on = sim.magnetOn(x); c.fillStyle = '#3a3f4e'; c.fillRect(px, py, T, T); c.fillStyle = on ? '#ff4d4d' : '#8a3a3a'; c.fillRect(px + 2, py + 8, 5, 8); c.fillRect(px + 9, py + 8, 5, 8); c.fillStyle = '#d7dbe3'; c.fillRect(px + 2, py + 13, 5, 3); c.fillRect(px + 9, py + 13, 5, 3);
+        if (on) { c.strokeStyle = `rgba(255,120,120,${0.35 + Math.sin(now / 60) * 0.2})`; c.lineWidth = 1; for (let k = 1; k < 4; k++) { c.beginPath(); c.arc(px + 8, py + 16, 4 + k * 5 + (now / 40) % 5, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke(); } } }
+      else if (ch === 'L') { c.fillStyle = '#2b2f3a'; c.fillRect(px + 2, py, 12, 10); c.fillStyle = sim.laserOn(x) ? '#ff3b3b' : '#7a1f1f'; c.beginPath(); c.arc(px + 8, py + 10, 3, 0, 7); c.fill(); }
+      else if (ch === 'G') { c.fillStyle = 'rgba(182,156,255,.25)'; c.fillRect(px + 1, py + 1, 14, 14); c.strokeStyle = '#b69cff'; c.lineWidth = 1.5; c.beginPath(); c.arc(px + 8, py + 8, 5, 0.2, 2.9); c.stroke(); c.beginPath(); c.arc(px + 8, py + 8, 5, 3.3, 6.0); c.stroke(); c.fillStyle = '#b69cff'; c.fillRect(px + 12, py + 6, 2, 3); c.fillRect(px + 2, py + 7, 2, 3); }
+      else if (ch === 'k' || ch === 'K') { const got = ch === 'k' && sim.cp && sim.cp.k === sim.key(x, y); c.fillStyle = '#d7dbe3'; c.fillRect(px + 4, py + 1, 2, 15); c.fillStyle = got ? '#34d399' : '#ffc83d'; c.beginPath(); c.moveTo(px + 6, py + 2); c.lineTo(px + 15, py + 5); c.lineTo(px + 6, py + 8); c.fill(); }
+      else if (ch === 'B' && !st.bfall[k]) { let oy = 0; if (st.bridge != null) { const due = st.bridge + 20 + (x - (sim.bridgeX0 || 0)) * 10 - st.t; if (due < 12) oy = Math.sin(st.t * 1.6) * 1.2; } c.fillStyle = '#8a5a2b'; c.fillRect(px, py + oy, T, 6); c.fillStyle = '#b07a42'; c.fillRect(px + 1, py + 1 + oy, T - 2, 3); c.fillStyle = '#4a3018'; c.fillRect(px + 7, py + oy, 1.5, 6); }
+      else if (ch === 'B' && st.bfall[k]) { const fy = (st.t - st.bfall[k]) * 3; if (fy < 120) { c.fillStyle = '#8a5a2b'; c.fillRect(px, py + fy, T, 6); } }
     }
     for (const w of st.walls) { this.block(w.cx, w.y, false, w.w, w.h); }
+    if (sim.def.laser) for (const b of sim.beams()) { const on = sim.laserOn(b.x), bx = b.x * T + 8; if (on) { const g = c.createLinearGradient(bx - 4, 0, bx + 4, 0); g.addColorStop(0, 'rgba(255,40,40,0)'); g.addColorStop(0.5, 'rgba(255,90,90,.95)'); g.addColorStop(1, 'rgba(255,40,40,0)'); c.fillStyle = g; c.fillRect(bx - 4, b.y0 * T, 8, (b.y1 - b.y0) * T); c.fillStyle = '#fff'; c.fillRect(bx - 0.5, b.y0 * T, 1, (b.y1 - b.y0) * T); } else { c.strokeStyle = 'rgba(255,80,80,.25)'; c.setLineDash([2, 4]); c.beginPath(); c.moveTo(bx, b.y0 * T); c.lineTo(bx, b.y1 * T); c.stroke(); c.setLineDash([]); } }
+    if (st.shadow) { c.globalAlpha = 0.55; this.hero(st.shadow[0], st.shadow[1], '#120308', 1, st.grav, null, null, '👤'); c.globalAlpha = 1; }
     if (st.saw && st.saw.on) this.saw(st.saw.x, sim.def.saw.y, now);
     const dr = sim.door(); if (dr) this.door(dr.x, dr.y, false);
     // ghosts of the other players

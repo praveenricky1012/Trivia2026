@@ -308,10 +308,12 @@ export const DEVIL_LEVELS = [
   { id: 6, name: 'Shy Door', icon: '🚪' }, { id: 7, name: 'Boing Boing Ouch', icon: '🦘' }, { id: 8, name: 'Upside Down', icon: '🙃' },
   { id: 9, name: 'Vanishing Act', icon: '🫥' }, { id: 10, name: 'Saw You Coming', icon: '🪚' }, { id: 11, name: 'Slippery Slope', icon: '🧊' },
   { id: 12, name: 'Rule Change', icon: '📜' }, { id: 13, name: 'Portal Panic', icon: '🌀' }, { id: 14, name: 'The Real Door', icon: '😈' },
+  { id: 15, name: 'Magnet Ceiling', icon: '🧲' }, { id: 16, name: 'Laser Rhythm', icon: '🔦' }, { id: 17, name: 'Gravity Switch', icon: '🔃' },
+  { id: 18, name: 'Fake Checkpoint', icon: '🚩' }, { id: 19, name: 'Bridge Collapse', icon: '🌉' }, { id: 20, name: 'Shadow Chaser', icon: '👤' },
 ];
 // points per level: 300 for clearing + speed bonus (up to 300) - 15 per death, never below 100
 export const devilPoints = (ms, deaths) => Math.max(100, 300 + Math.max(0, Math.round(300 - ms / 100)) - deaths * 15);
-const DEVIL_LINES = { level: ['escaped', 'outsmarted', 'survived', 'trolled back'], done: ['found the REAL door! 😈🚪', 'beat all 15 traps! 🏆', 'out-deviled the devil! 🔥'] };
+const DEVIL_LINES = { level: ['escaped', 'outsmarted', 'survived', 'trolled back'], done: ['found the REAL door! 😈🚪', 'beat every trap! 🏆', 'out-deviled the devil! 🔥'] };
 export const devil = makeRace({ game: 'devil', defs: DEVIL_LEVELS, defaultLevels: DEVIL_LEVELS.map((l) => l.id), points: (ms, c, s, deaths) => devilPoints(ms, deaths), lines: DEVIL_LINES, startLine: 'The doors are open… good luck 😈',
   rank: (ra, rb) => rb.done.length - ra.done.length || rb.points - ra.points || ra.deaths - rb.deaths || ra.total - rb.total });
 
@@ -418,4 +420,101 @@ export function tankStorm(S, now, w, h) {
   const t0 = S.startAt + S.limitMs * 0.4, t1 = Math.max(t0 + 1, S.endAt - 20000), R0 = Math.hypot(w, h) / 2 + 20, R1 = 150;
   const k = Math.max(0, Math.min(1, (now - t0) / (t1 - t0)));
   return { x: w / 2, y: h / 2, r: R0 + (R1 - R0) * k, on: now > t0 };
+}
+
+/* ================= Turbo Drift Arena: team racing + combat (up to 4 teams × 2) ================= */
+// Each player drives their own car and shares its position several times a second (not logged). The log keeps the
+// race: teams and car classes, every finished lap (with its three sector times), weapon boxes taken, and hits taken
+// (reported by the car that was hit). Finishing places score for the team: 10, 8, 6, 5, 4, 3, 2, 1.
+export const TURBO_TYPES = ['join', 'leave', 'team', 'pair', 'pairOk', 'pairNo', 'ready', 'spec', 'emote', 'car', 'lap', 'pick', 'hit'];
+export const TURBO_CLASSES = ['speed', 'drift', 'ram'];
+export const TURBO_ITEMS = ['missile', 'trap', 'shield', 'nitro'];
+export const TURBO_PLACE_PTS = [10, 8, 6, 5, 4, 3, 2, 1];
+export const TURBO_COUNTDOWN = 3500, BOX_EVERY = 6000, MIN_LAP_MS = 9000;
+export const turboItem = (seed, k, n) => TURBO_ITEMS[hash(`${seed}:box:${k}:${n}`) % TURBO_ITEMS.length];
+export function turbo(script, logIn, now) {
+  const teamCount = Math.max(2, Math.min(4, Number(script.teams) || 2)), teams = TANK_TEAMS.slice(0, teamCount);
+  const S = { game: 'turbo', gid: script.gid, room: script.room, seed: script.seed, track: Number(script.track) || 0, laps: Math.max(1, Math.min(12, Number(script.laps) || 5)),
+    limitMs: Math.max(5, Math.min(10, Number(script.limitMin) || 6)) * 60000, weapons: script.weapons !== false, teams, max: teamCount * TANK_PER_TEAM,
+    players: [], phase: 'lobby', startAt: null, endAt: null, deadline: null, now, createdAt: script.createdAt, res: {}, order: [], pickN: {}, pickAt: {}, got: {}, lastHit: {},
+    events: [], ready: {}, kicked: [], spect: {}, waiting: {}, vmuted: {}, pairs: {}, rank: [], teamRank: [], winner: null };
+  const log = sorted(logIn, script.gid);
+  const say = (at, text, kind) => { S.events.unshift({ at, text, kind }); if (S.events.length > 14) S.events.pop(); };
+  const members = (t) => S.players.filter((p) => p.team === t);
+  const smallest = () => teams.map((t) => t.id).filter((t) => members(t).length < TANK_PER_TEAM).sort((a, b) => members(a).length - members(b).length || (a < b ? -1 : 1))[0] || null;
+  const P = (pid) => S.players.find((p) => p.pid === pid);
+  const tName = (id) => (teams.find((t) => t.id === id) || { name: id }).name;
+  const add = (pid, name, avatar, want, cls) => {
+    const team = teams.some((t) => t.id === want) && members(want).length < TANK_PER_TEAM ? want : smallest(); if (!team) return false;
+    S.players.push({ pid, name: String(name || 'Player').slice(0, 24), avatar: cleanAvatar(avatar), team, cls: TURBO_CLASSES.includes(cls) ? cls : 'speed' });
+    S.res[pid] ||= { laps: [], sectors: [], total: 0, best: null, finishedAt: null, hits: 0, hitBy: 0 }; return true;
+  };
+  const allDone = () => S.players.length > 0 && S.players.every((p) => S.res[p.pid].finishedAt);
+  for (const e of log) {
+    if (e.at > now) break;
+    if (S.phase === 'countdown' && e.at >= S.startAt) S.phase = 'racing';
+    if (S.endAt && e.at >= S.endAt) S.phase = 'over';
+    if (moderate(S, e, { remove: () => {}, admit: (pid, entry) => S.phase !== 'over' && S.players.length < S.max && add(pid, entry.name, entry.avatar) })) continue;
+    if (e.t === 'join') {
+      if (isBlocked(S, e) || P(e.pid)) continue;
+      if (S.phase === 'lobby' && S.players.length < S.max && !(S.spect[e.pid] && S.spect[e.pid].byHost)) { delete S.spect[e.pid]; if (add(e.pid, e.name, e.avatar, e.team, e.cls)) say(e.at, `${String(e.name).slice(0, 24)} joined ${tName(P(e.pid).team)} 👋`); continue; }
+      wantsIn(S, e); continue;
+    }
+    if (S.phase === 'lobby') {
+      const p = P(e.pid);
+      if (e.t === 'leave') { S.players = S.players.filter((x) => x.pid !== e.pid); continue; }
+      if (e.t === 'ready') { if (p) S.ready[e.pid] = !!e.on; continue; }
+      if (e.t === 'car') { if (p && TURBO_CLASSES.includes(e.cls)) p.cls = e.cls; continue; }
+      if (e.t === 'team') { if (p && teams.some((t) => t.id === e.team) && members(e.team).length < TANK_PER_TEAM) p.team = e.team; continue; }
+      if (e.t === 'pair') { if (p && P(e.to) && e.to !== e.pid && P(e.to).team !== p.team) S.pairs[e.pid] = e.to; continue; }
+      if (e.t === 'pairNo') { if (S.pairs[e.from] === e.pid) delete S.pairs[e.from]; continue; }
+      if (e.t === 'pairOk') {
+        const from = P(e.from); if (!p || !from || S.pairs[e.from] !== e.pid) continue; delete S.pairs[e.from];
+        if (members(from.team).length < TANK_PER_TEAM) p.team = from.team; else if (members(p.team).length < TANK_PER_TEAM) from.team = p.team;
+        else { const t = teams.map((x) => x.id).find((id) => members(id).filter((m) => m.pid !== p.pid && m.pid !== from.pid).length === 0); if (t) { p.team = t; from.team = t; } }
+        say(e.at, from.team === p.team ? `${first(from.name)} and ${first(p.name)} teamed up in ${tName(p.team)} 🤝` : `No team has room for ${first(from.name)} and ${first(p.name)}`, 'pair'); continue;
+      }
+      if (e.t === 'start' && e.byHost && S.players.length >= 1) { S.startAt = e.at + TURBO_COUNTDOWN; S.endAt = S.startAt + S.limitMs; S.phase = 'countdown'; say(e.at, 'Engines on… 🏎️💨', 'start'); continue; }
+    }
+    if (e.t === 'emote') { const p = P(e.pid); if (p) say(e.at, `${first(p.name)}: ${String(e.emoji).slice(0, 4)}`, 'emote'); continue; }
+    if (e.t === 'end' && e.byHost && S.startAt && S.phase !== 'over') { S.endAt = Math.max(S.startAt, e.at); S.phase = 'over'; say(e.at, 'The organiser ended the race 🏁'); continue; }
+    if (S.phase !== 'racing') continue;
+    const p = P(e.pid); if (!p) continue; const r = S.res[e.pid];
+    if (e.t === 'lap') {
+      if (r.finishedAt || Number(e.lap) !== r.laps.length + 1) continue;
+      const ms = Math.round(Number(e.ms) || 0); if (ms < MIN_LAP_MS || ms > S.limitMs) continue;
+      const sec = Array.isArray(e.sec) ? e.sec.slice(0, 3).map((x) => Math.max(0, Math.round(Number(x) || 0))) : [];
+      r.laps.push(ms); r.sectors.push(sec); r.total += ms; r.lastAt = e.at; const pb = r.best == null || ms < r.best; if (pb) r.best = ms;
+      if (r.laps.length === S.laps) { r.finishedAt = e.at; S.order.push(p.pid); say(e.at, `🏁 ${first(p.name)} finishes ${['1st', '2nd', '3rd'][S.order.length - 1] || S.order.length + 'th'}! (${(r.total / 1000).toFixed(1)}s)`, 'finish'); }
+      else say(e.at, `${first(p.name)} lap ${r.laps.length}: ${(ms / 1000).toFixed(2)}s${pb && r.laps.length > 1 ? ' ⚡ best' : ''}`, 'lap');
+      if (allDone()) { S.endAt = e.at; S.phase = 'over'; }
+      continue;
+    }
+    if (e.t === 'pick' && S.weapons) {
+      const k = Number(e.k), n = Number(e.n); if (!(k >= 0 && k < 32)) continue;
+      S.pickN[k] ??= 0; S.pickAt[k] ??= S.startAt; if (n !== S.pickN[k] || e.at < S.pickAt[k]) continue;
+      const kind = turboItem(script.seed, k, n); S.pickN[k] = n + 1; S.pickAt[k] = e.at + BOX_EVERY; (S.got[p.pid] ||= []).push({ kind, at: e.at, id: `${k}:${n}` }); continue;
+    }
+    if (e.t === 'hit') {   // reported by the car that was hit
+      const by = typeof e.by === 'string' && e.by !== e.pid ? P(e.by) : null; if (!by) continue;
+      const key = e.pid + '<' + by.pid; if (S.lastHit[key] && e.at - S.lastHit[key] < 1500) continue; S.lastHit[key] = e.at;
+      S.res[by.pid].hits++; r.hitBy++;
+      say(e.at, `${first(by.name)} ${{ missile: '🚀', trap: '⚡', ram: '💥' }[e.w] || '💥'} ${first(p.name)}`, 'hit'); continue;
+    }
+  }
+  if (!S.startAt) S.phase = 'lobby'; else if (now < S.startAt) S.phase = 'countdown'; else if (now >= S.endAt || allDone()) S.phase = 'over'; else S.phase = 'racing';
+  S.deadline = S.phase === 'racing' ? S.endAt : null;
+  // places: finishers by finishing time, then the rest by laps done, then who completed their last lap first
+  S.rank = S.players.slice().sort((a, b) => {
+    const ra = S.res[a.pid], rb = S.res[b.pid];
+    if (ra.finishedAt && rb.finishedAt) return ra.finishedAt - rb.finishedAt;
+    if (!!ra.finishedAt !== !!rb.finishedAt) return ra.finishedAt ? -1 : 1;
+    return rb.laps.length - ra.laps.length || (ra.lastAt || Infinity) - (rb.lastAt || Infinity) || rb.hits - ra.hits;
+  });
+  S.points = {}; S.rank.forEach((p, i) => { S.points[p.pid] = (S.res[p.pid].laps.length ? TURBO_PLACE_PTS[i] || 0 : 0) + S.res[p.pid].hits * 2; });
+  S.teamRank = teams.filter((t) => members(t.id).length).map((t) => ({ ...t, points: members(t.id).reduce((a, m) => a + S.points[m.pid], 0), best: Math.min(...members(t.id).map((m) => S.rank.indexOf(m))) }))
+    .sort((a, b) => b.points - a.points || a.best - b.best);
+  S.winner = S.phase === 'over' && S.teamRank.length && S.rank.some((p) => S.res[p.pid].laps.length) ? S.teamRank[0].id : null;
+  S.fastest = S.players.filter((p) => S.res[p.pid].best).sort((a, b) => S.res[a.pid].best - S.res[b.pid].best)[0] || null;
+  return S;
 }

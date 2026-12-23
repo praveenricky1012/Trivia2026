@@ -1,7 +1,7 @@
 # M&C Trivia
 
 Live team games for the office: a quiz the organiser runs while everyone plays from their own phone, plus an
-Emoji Quiz, Ludo, Snakes & Ladders, Office Dash (a live platformer race) and Devil's Door (a troll platformer race) and Tank Fire (a team tank arena).
+Emoji Quiz, Ludo, Snakes & Ladders, Office Dash (a live platformer race) and Devil's Door (a troll platformer race), Tank Fire (a team tank arena) and Turbo Drift (team racing with combat).
 Every room has live voice chat, text chat and emoji reactions.
 
 **Play:** https://praveenricky1012.github.io/Trivia2026/
@@ -75,6 +75,28 @@ the shrinking storm and friendly fire. Players pick a team or ask a teammate wit
 - Smooth play: each device drives its own tank at a fixed 60 steps a second and draws the others between their last
   two updates; shots are shared with their send time so they line up on every screen.
 
+## Turbo Drift Arena
+
+Top-down team racing with combat for up to 4 teams of 2 (8 drivers). The organiser picks one of 6 tracks (City Circuit,
+Desert Canyon, Harbour Sprint, Neon Night, Snow Peak, Grand Prix), 2 to 4 teams, 3 to 12 laps, a 5 to 10 minute limit
+and whether weapon boxes are on. Players pick a team, ask a teammate with 🤝, and choose a car:
+**Comet GT** (top speed), **Kitsune DR** (drifting builds nitro faster) or **Bulldog RX** (heavy rammer, spins less).
+
+- **Driving:** hold Drift while steering to slide through corners; the longer the slide, the bigger the mini-turbo
+  when you let go, and it fills your nitro. Asphalt grips, dirt slows, Snow Peak slides everywhere.
+- **Track:** boost pads, jump ramps (airborne with a shadow, small boost on landing), oil slicks (spin-out),
+  moving roadblocks, barriers you slide along.
+- **Weapons** (boxes refill every 6 s): homing missile at the car ahead, shock trap dropped behind, shield (blocks one
+  hit), nitro. **Ram dash** makes cars you hit spin out.
+- **Scoring:** places score 10, 8, 6, 5, 4, 3, 2, 1 for the team, +2 per hit on a rival; best team total wins.
+  Live board: position, lap, last and best lap, and the three sector splits (purple = your best). Fastest-lap award.
+- Finished drivers watch the others live; spectators switch cameras between cars.
+
+| Turbo Drift | Computer | Phone |
+|---|---|---|
+| Drive | W/↑ gas, S/↓ brake, A D or ← → steer | auto-gas, STEER slider, BRAKE |
+| Tricks | Space drift, Shift/N nitro, F/Enter fire, E ram, M minimap | DRIFT, 🔥 nitro, 🎯 fire, 💥 ram |
+
 ## Controls on computer and phone
 
 | Game | Computer | Phone |
@@ -82,6 +104,7 @@ the shrinking storm and friendly fire. Players pick a team or ask a teammate wit
 | Quiz / Emoji Quiz | keys 1–4 or A–D, or click | tap |
 | Ludo / Snakes & Ladders | Space or Enter rolls, 1–4 moves a Ludo token, or click | tap |
 | Office Dash / Devil's Door | arrows or A D move, Space / ↑ / W jump | ◀ ▶ JUMP buttons |
+| Turbo Drift | W/↑ gas, S/↓ brake, A D steer, Space drift, Shift nitro, F fire, E ram; on-screen bar | auto-gas, STEER slider, DRIFT · BRAKE · 🔥 · 🎯 · 💥 |
 | Tank Fire | WASD or arrows move, mouse aims, Space / F / click fires, E special, R reload, M minimap; on-screen FIRE · ⭐ · ⟳ bar | left stick moves, right stick aims (push all the way to fire), FIRE · ⭐ · ⟳ |
 
 Tank Fire's ❓ How to play button shows these controls and the rules during the battle.
@@ -149,7 +172,7 @@ skipped and everyone else's tokens stay where they are.
 ## Who can host
 
 Only the organiser. The home page is for players: they type a room code to join any Trivia, Emoji Quiz, Ludo,
-Snakes & Ladders, Office Dash, Devil's Door or Tank Fire room. Rooms are created from the organiser dashboard after login. Each room carries a certificate
+Snakes & Ladders, Office Dash, Devil's Door, Tank Fire or Turbo Drift room. Rooms are created from the organiser dashboard after login. Each room carries a certificate
 signed with the organiser's key (which only the password unlocks), and players' devices refuse rooms without one.
 With the game server, the server also refuses rooms from anyone not logged in as the organiser.
 
@@ -162,6 +185,7 @@ Developed by Praveen😉
 
 ## Version history
 
+- **3.3.0** (23 Dec 2026): new game Turbo Drift Arena (6 tracks, 3 car classes, drift mini-turbos, nitro, ramps, oil, boost pads, roadblocks, missiles, traps, shields, ram dash, team scoring, live lap and sector board, spectating); phone layout fixes for Tank Fire.
 - **3.2.0** (23 Dec 2026): new game Tank Fire (team arena, 8 arenas, up to 4 teams of 2, power-ups, storm, spectate, organiser controls); keyboard controls for the quiz, Ludo and Snakes & Ladders; Watch buttons on the home page.
 - **3.1.0** (23 Dec 2026): home-page announcement board with one-tap join; custom room codes and `?room=` links; spectate mode in every game (watch live after your match, watch other live games); organiser mute / mute all; ask-to-join and let-in mid-game; quiz team-up requests; 6-player Ludo; HD Opus voice.
 - **3.0.0** (23 Dec 2026): voice chat, text chat and floating reactions in every game; the organiser can remove players (confirm, removed screen, no rejoin, Allow back) with live recalculation; QR invites and ready checks; new game Devil's Door (15 troll levels, multiplayer race, deaths board); glass look and mobile layout touches.

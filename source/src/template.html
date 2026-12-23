@@ -472,6 +472,26 @@ kbd{display:inline-block;min-width:1.6em;padding:1px 6px;margin:0 2px;border-rad
 ul.keys{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:.92rem}
 </style>
 <style>@media (pointer:coarse){.keyhint{display:none}}.keyhint{margin:6px 0}</style>
+<style>
+/* Turbo Drift */
+.turbopad .steer{pointer-events:auto;position:relative;width:170px;height:64px;border-radius:34px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);touch-action:none;user-select:none;display:grid;place-items:center}
+.turbopad .steer .knob{width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9fb0ff 60%,#5b6cd6);box-shadow:0 4px 14px rgba(0,0,0,.4);will-change:transform}
+.turbopad .steer small{position:absolute;bottom:-18px;font-size:.62rem;font-weight:800;letter-spacing:.08em;color:rgba(255,255,255,.7)}
+.turbobtns{pointer-events:auto;display:grid;grid-template-columns:repeat(3,auto);gap:8px;margin-bottom:6px;justify-items:center}
+.turbobtns .tb.brake{width:auto;border-radius:28px;padding:0 14px;background:rgba(60,70,100,.7);font-size:.8rem}
+.turbobtns .tb.drift{grid-column:span 2;background:linear-gradient(180deg,#3ad1ff,#1f7fc4)}
+.carcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 14px}
+.carcard{display:grid;gap:4px;justify-items:center;padding:12px;border-radius:16px;border:1px solid var(--line2);background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(10,15,36,.5));color:var(--ink);text-align:center;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform .15s,border-color .15s}
+.carcard:hover{transform:translateY(-2px)}.carcard.on{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,200,61,.35),0 10px 24px rgba(0,0,0,.35)}
+.carcard small{color:var(--mute)}.carart{width:100%;max-width:140px;height:auto;filter:drop-shadow(0 6px 8px rgba(0,0,0,.4))}
+.carcard .stats{display:grid;gap:3px;width:100%;margin-top:4px}.carcard .stats>span{display:grid;grid-template-columns:70px 1fr;gap:6px;align-items:center;font-size:.7rem;color:var(--mute)}
+.carcard .stats i{font-style:normal;text-align:left}.carcard .stats em{display:block;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--gold),#ff8a3d)}
+.carcards.mini{grid-template-columns:repeat(3,1fr)}.carcards.mini .carcard{cursor:default;padding:6px}
+.laptable{width:100%;border-collapse:collapse;font-size:.82rem}.laptable th{color:var(--mute);font-weight:600;text-align:left;padding:4px}.laptable td{padding:5px 4px;border-top:1px solid var(--line)}
+.laptable tr.me td{background:rgba(255,200,61,.08)}.laptable .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--tc);margin-right:6px}.laptable td.fl{color:#c084fc;font-weight:800}.laptable td.sec{color:var(--mute);font-variant-numeric:tabular-nums}
+@media (max-height:520px){.turbopad .steer{width:150px;height:56px}}
+</style>
+
 
 
 
