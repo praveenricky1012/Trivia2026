@@ -1,8 +1,7 @@
 // The dashboard announcement board: the organiser posts room codes and notes; everyone on the home page sees
-// them live and joins a room with one tap. It lives in its own room on the same relays / game server.
-// Posts are signed with the organiser key, so nobody else can write to the board (fake copies are ignored).
+// them live and joins a room with one tap. It lives in its own room on the game server, which accepts posts
+// only from the signed-in organiser's connection and checks every post.
 import { openNet } from './net.js';
-import { signAsOrganiser, verifyOrganiser } from './auth.js';
 
 export const BOARD_ROOM = 'MCT-BOARD';
 export const RESERVED_CODES = new Set([BOARD_ROOM, 'DEMO26']);
@@ -25,8 +24,8 @@ export function cleanPost(p) {
 
 export class AnnounceBoard {
   constructor() { this.posts = []; this.at = 0; this.listeners = new Set(); this.status = null; this.ready = false; }
-  start(token) {   // token: the organiser's game-server login, needed to write when the game server is on
-    this.net = openNet(BOARD_ROOM, { topics: ['g'], host: !!token, token }).start((st) => { this.status = st; this.emit(); });
+  start() {   // the organiser is recognised by the server from the login cookie
+    this.net = openNet(BOARD_ROOM).start((st) => { this.status = st; this.emit(); });
     this.unsub = this.net.sub('g', (m) => this.onBoard(m));
     this.readyT = setTimeout(() => { this.ready = true; this.emit(); }, 3500);   // nothing posted yet
     return this;
@@ -38,19 +37,16 @@ export class AnnounceBoard {
     if (!m || !m.body) return;
     let b; try { b = JSON.parse(m.body); } catch { return; }
     if (!b || b.kind !== 'mct-board' || !(Number(b.at) > this.at)) return;   // keep the newest board only
-    if (!(await verifyOrganiser(m.body, m.sig))) return;                    // not written by the organiser
-    if (!(Number(b.at) > this.at)) return;
     this.at = Number(b.at); this.posts = (Array.isArray(b.posts) ? b.posts : []).map(cleanPost).filter(Boolean).slice(0, MAX_POSTS);
     this.ready = true; this.emit();
   }
   visible(now = Date.now()) { return this.posts.filter((p) => now - p.at < KEEP_MS).sort((a, b) => b.at - a.at); }
-  // organiser only: publish the whole board (newest first), signed
+  // organiser only: publish the whole board (newest first)
   async publish(posts) {
     const at = Math.max(Date.now(), this.at + 1);
     const clean = posts.map(cleanPost).filter(Boolean).filter((p) => at - p.at < KEEP_MS).slice(0, MAX_POSTS);
     const body = JSON.stringify({ kind: 'mct-board', room: BOARD_ROOM, at, posts: clean });
-    const sig = await signAsOrganiser(body);
-    const m = { id: rid(), body, sig };
+    const m = { id: rid(), body };
     this.net.pub('g', m, true);
     await this.onBoard(m);
   }

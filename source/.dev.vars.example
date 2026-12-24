@@ -1,0 +1,3 @@
+# Local development only (wrangler dev). Copy to .dev.vars, which git ignores.
+# Make the hash with:  ORGANISER_PASSWORD='your-dev-password' node scripts/hash-password.mjs
+ORGANISER_PASSWORD_HASH=pbkdf2-sha256$100000$REPLACE_SALT$REPLACE_HASH

@@ -1,27 +1,30 @@
-# M&C Trivia
+# Raxy-Gaming.PK (formerly M&C Trivia)
 
-Live team games for the office: a quiz the organiser runs while everyone plays from their own phone, plus an
+Free live team games: a quiz the organiser runs while everyone plays from their own phone, plus an
 Emoji Quiz, Ludo, Snakes & Ladders, Office Dash (a live platformer race) and Devil's Door (a troll platformer race), Tank Fire (a team tank arena) and Turbo Drift (team racing with combat).
 Every room has live voice chat, text chat and emoji reactions.
 
-**Play:** https://praveenricky1012.github.io/Trivia2026/
+**Play:** your Cloudflare address, `https://raxy-gaming.<your-account>.workers.dev` (see [DEPLOY.md](source/DEPLOY.md)).
+Everything runs free on Cloudflare: one Worker serves the site, the API and every game room.
 
 ## What's in this repo
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | The whole game (one file, works on GitHub Pages or opened from disk) |
-| `quiz_bank.js` | The quiz bank: 344 questions (162 India, 182 global), 8 round types, Easy / Moderate / Hard |
-| `config.js` | Settings. Leave `server: null` for the free relays, or add your game server address |
-| `quiz-bank-tools/` | Import new questions with duplicate checks (see its README) |
-| `source/` | Source code. `cd source && npm install && npm run build` rebuilds `index.html` |
-| `source/server/` | Optional always-on backend (Cloudflare). See `SETUP-BACKEND.md` |
+| `source/src/` | The app (React), built by `source/build.mjs` into `source/site/` |
+| `source/server/` | The game server: Worker router, organiser login (`auth.js`), game rooms (`room.js`), message checks (`schema.js`), security helpers |
+| `source/data/` | The question bank (344 questions, 8 round types) and the small public practice set |
+| `source/scripts/` | Import new questions with duplicate checks; password hashing; secret scan |
+| `source/test/` | Unit tests and the attack suite run before every deploy |
+| `source/wrangler.toml` | Cloudflare settings (free plan) |
+| `.github/workflows/ci-deploy.yml` | Audit, secret scan, lint, tests, attack suite, then deploy |
+| `SECURITY.md` | What protects the platform, and the known limits |
 
-## Always live
+## Always live, server-refereed
 
-The quiz runs on a shared schedule, not on the organiser's browser. If the organiser's tab sleeps or closes,
-every phone keeps moving through the questions, one phone takes over refereeing, and the final results appear
-automatically. With the optional game server, the answers also stay hidden on the server until each reveal.
+Each room runs on Cloudflare, not on anyone's browser. The server is the referee: it keeps the official record,
+times every answer, rolls the dice, hides each trivia answer until its question ends, skips idle turns and knows
+who is online. If the organiser's tab sleeps or closes, the game carries on and the results appear on time.
 
 ## Questions
 
@@ -198,23 +201,30 @@ skipped and everyone else's tokens stay where they are.
 
 ## Who can host
 
-Only the organiser. The home page is for players: they type a room code to join any Trivia, Emoji Quiz, Ludo,
-Snakes & Ladders, Office Dash, Devil's Door, Tank Fire or Turbo Drift room. Rooms are created from the organiser dashboard after login. Each room carries a certificate
-signed with the organiser's key (which only the password unlocks), and players' devices refuse rooms without one.
-With the game server, the server also refuses rooms from anyone not logged in as the organiser.
+Only the organiser. The home page is for players: they type a room code (or tap a link) to join any Trivia, Emoji
+Quiz, Ludo, Snakes & Ladders, Office Dash, Devil's Door, Tank Fire or Turbo Drift room, with no account. The
+organiser logs in with a password; the server accepts new rooms, organiser actions and answer keys only from that
+signed-in session (an HttpOnly cookie). Each player's device proves its player id with a private key it keeps, so
+nobody can play as someone else.
 
-See [SECURITY.md](SECURITY.md) for what protects the games and data, what was checked, and what the organiser should
-do (use a strong organiser password; turn on the game server for private chat).
+See [SECURITY.md](SECURITY.md) for what protects the games and data and the known limits.
 
 ## Organiser controls
 
 Shuffle Questions, Fetch New Questions Online, and Add Player / Team (works mid-game). To change the organiser
-password: `cd source && node organiser-key.mjs NEWPASSWORD && npm run build` (see SETUP-BACKEND.md for the server).
+password, update the `ORGANISER_PASSWORD` secret in GitHub and run the deploy workflow (see
+[DEPLOY.md](source/DEPLOY.md)); every old session ends at once.
 
 Developed by Praveen😉
 
 ## Version history
 
+- **4.0.0** (24 Dec 2026), Phase 2 of the Raxy-Gaming.PK upgrade: zero-trust core. One Cloudflare Worker serves
+  site, API and rooms (free plan). Server-authoritative rooms (official time, server dice, answers hidden on the
+  server, schema check on every message, private player keys). Organiser login with a hashed password, HttpOnly
+  SameSite=Strict session cookie, CSRF tokens and lockout. Question bank no longer on the website. Strict CSP with
+  no inline scripts, frame and permissions headers. Public relays retired. CI with npm audit, secret scan, lint,
+  unit tests and an attack suite before every deploy. Online question fetch goes through the server.
 - **3.6.0** (23 Dec 2026): security hardening: only the organiser's signed "room closed" ends a game; the game
   server locks out password guessing (8 tries, 15 minutes), drops oversized and flooding messages, and lets each
   connection act for one player only; the site blocks outside scripts (Content Security Policy). New SECURITY.md.

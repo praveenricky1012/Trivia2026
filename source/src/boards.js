@@ -70,6 +70,8 @@ function afterTurnKick(S, i, at, resetTurn) {
 export const GAME_TYPES = ['join', 'leave', 'roll', 'move', 'skip', 'emote', 'ready', 'spec'];   // 'start' is organiser-only (signed)
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h; }
 const die = (seed, n) => 1 + (hash(seed + ':' + n) % 6);
+// The game server rolls the dice (e.r) so nobody can predict a roll; the seeded roll is only for the offline demo.
+const rollOf = (e, script, n) => (Number.isInteger(e.r) && e.r >= 1 && e.r <= 6 ? e.r : die(script.seed, n));
 const sorted = (log, gid) => log.filter((e) => e.gid === gid).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
 export const LINES = {
   six: ['Chhakka! 🏏 Roll again', 'SIX! The crowd goes wild 🙌', 'Six! Lucky charm activated 🍀'],
@@ -147,7 +149,7 @@ export function ludo(script, logIn, now) {
       if (e.t === 'skip' && e.turnNo === S.rolls + ':' + S.turn && e.at >= S.deadline) { say(e.at, `${first(p.name)}: ${pickOne(LINES.skip, e.id)}`, 'skip'); nextTurn(e.at); S.rolls++; continue; }
       if (e.pid !== p.pid) continue;
       if (e.t === 'roll' && S.phase === 'roll') {
-        const r = die(script.seed, S.rolls++); S.roll = r; S.last = { pid: p.pid, roll: r, at: e.at, n: S.rolls };
+        const r = rollOf(e, script, S.rolls++); S.roll = r; S.last = { pid: p.pid, roll: r, at: e.at, n: S.rolls };
         const moves = ludoMoves(S, p.color, r);
         if (r === 6) { S.sixes++; if (S.sixes === 3) { say(e.at, `${first(p.name)} rolled three sixes. Turn over! 😵`); nextTurn(e.at); continue; } }
         if (!moves.length) { say(e.at, `${first(p.name)} rolled ${r}. No moves 🤷`); nextTurn(e.at, false); continue; }
@@ -208,7 +210,7 @@ export function snakes(script, logIn, now) {
     const p = cur();
     if (e.t === 'skip' && e.turnNo === S.rolls + ':' + S.turn && e.at >= S.deadline) { say(e.at, `${first(p.name)}: ${pickOne(LINES.skip, e.id)}`, 'skip'); S.turn = (S.turn + 1) % S.players.length; S.rolls++; S.deadline = e.at + TURN_MS; continue; }
     if (e.t !== 'roll' || e.pid !== p.pid) continue;
-    const r = die(script.seed, S.rolls++); const from = S.pos[p.pid]; let to = from + r; let via = null;
+    const r = rollOf(e, script, S.rolls++); const from = S.pos[p.pid]; let to = from + r; let via = null;
     if (to > 100) { to = from; say(e.at, `${first(p.name)} rolled ${r}. ${pickOne(LINES.overshoot, e.id)}`, 'over'); }
     else if (SNAKES[to]) { via = { kind: 'snake', at: to }; say(e.at, `${first(p.name)} hit a snake at ${to}! ${pickOne(LINES.snake, e.id)}`, 'snake'); to = SNAKES[to]; }
     else if (LADDERS[to]) { via = { kind: 'ladder', at: to }; say(e.at, `${first(p.name)} found a ladder at ${to}! ${pickOne(LINES.ladder, e.id)}`, 'ladder'); to = LADDERS[to]; }

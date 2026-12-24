@@ -1,3 +1,9 @@
 node_modules/
+.wrangler/
+.dev.vars
+.env
+.env.*
+!.env.example
+site/
 preview/
-server/.dev.vars
+test/shots*/

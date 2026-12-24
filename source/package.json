@@ -1,22 +1,25 @@
 {
-  "name": "mc-trivia",
-  "version": "3.6.0",
-  "description": "M&C Trivia: live team quiz and board games",
+  "name": "raxy-gaming",
+  "version": "4.0.0",
+  "description": "Raxy-Gaming.PK: free multiplayer party games. One Cloudflare Worker serves the site, the API and every game room.",
   "scripts": {
-    "build": "node build.mjs && PREVIEW=1 node build.mjs",
-    "lint": "eslint src build.mjs",
-    "test": "node test/rules.mjs",
-    "server:dev": "cd server && wrangler dev",
-    "server:deploy": "cd server && wrangler deploy"
+    "build": "node build.mjs",
+    "build:preview": "PREVIEW=1 node build.mjs",
+    "dev": "node build.mjs && wrangler dev",
+    "lint": "eslint src server scripts build.mjs",
+    "test": "node test/rules3.mjs && node test/points10.mjs",
+    "test:attack": "node test/attack.mjs",
+    "deploy": "node build.mjs && wrangler deploy"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "UNLICENSED",
   "dependencies": {
+    "@fontsource/baloo-2": "^5.3.1",
     "@fontsource/inter": "^5.3.2",
+    "@fontsource/nunito": "^5.3.1",
     "@fontsource/sora": "^5.3.1",
-    "esbuild": "^0.24.0",
-    "mqtt": "^5.10.1",
+    "esbuild": "^0.25.12",
     "qrcode-generator": "^1.4.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
@@ -27,5 +30,6 @@
     "eslint-plugin-react-hooks": "^5.2.0",
     "globals": "^17.15.0",
     "wrangler": "^4.176.1"
-  }
+  },
+  "private": true
 }

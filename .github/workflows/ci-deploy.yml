@@ -1,0 +1,106 @@
+name: Verify and deploy (Raxy-Gaming.PK)
+
+# verify: install from the lockfile, audit dependencies, scan for secrets, lint, unit tests, then start the real
+#         Worker locally and run the attack suite against it. Runs on every push and pull request.
+# deploy: only on main, only after verify passes, only if the Cloudflare secrets exist. Stores a PBKDF2 hash of
+#         the organiser password on Cloudflare (never the password) and deploys the Worker + site.
+on:
+  push:
+    paths: ['source/**', '.github/workflows/**']
+  pull_request:
+    paths: ['source/**', '.github/workflows/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444   # v5.0.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - name: Install exactly what the lockfile says
+        run: npm ci --ignore-scripts
+      - name: Dependency audit (fails on high or critical)
+        run: npm audit --audit-level=high
+      - name: Secret scan
+        run: node scripts/secret-scan.mjs
+      - name: Lint
+        run: npx eslint src server
+      - name: Unit tests
+        run: node test/rules3.mjs && node test/points10.mjs
+      - name: Build
+        run: node build.mjs
+      - name: Attack suite against the real Worker (local)
+        env:
+          PW: ci-only-test-password
+        run: |
+          echo "ORGANISER_PASSWORD_HASH=$(ORGANISER_PASSWORD="$PW" node scripts/hash-password.mjs)" > .dev.vars
+          npx wrangler dev --port 8787 --ip 127.0.0.1 > /tmp/wrangler.log 2>&1 &
+          for i in $(seq 1 60); do curl -s -m 2 http://127.0.0.1:8787/ > /dev/null && break; sleep 2; done
+          BASE=http://localhost:8787 node test/attack.mjs
+          rm -f .dev.vars
+
+  deploy:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444   # v5.0.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - name: Check Cloudflare secrets
+        id: check
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PW: ${{ secrets.ORGANISER_PASSWORD }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$ACCOUNT" ] || [ -z "$PW" ]; then
+            echo "::notice::Add CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and ORGANISER_PASSWORD as repository secrets to deploy. See DEPLOY.md."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install
+        if: steps.check.outputs.skip != 'true'
+        run: npm ci --ignore-scripts
+      - name: Build
+        if: steps.check.outputs.skip != 'true'
+        run: node build.mjs
+      - name: Deploy Worker and site
+        if: steps.check.outputs.skip != 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy
+      - name: Store the organiser password hash (never the password)
+        if: steps.check.outputs.skip != 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ORGANISER_PASSWORD: ${{ secrets.ORGANISER_PASSWORD }}
+        run: node scripts/hash-password.mjs | npx wrangler secret put ORGANISER_PASSWORD_HASH

@@ -1,6 +1,11 @@
 // M&C Trivia: rounds, quiz bank access, play history and game building.
-// The bank = quiz_bank.js (window.QUIZ_BANK, or the copy built into index.html) + questions the organiser fetched online.
-import EMBEDDED from '../../quiz-bank-tools/data/quiz_bank.json';
+// The real question bank is downloaded from the game server only after the organiser logs in (setBank), so
+// players' browsers never hold the answers. The practice demo uses its own small public set (demo_bank.json),
+// which the server leaves out of real games. Plus questions the organiser fetched online.
+import DEMO from '../data/demo_bank.json';
+let LOADED = null;
+export function setBank(b) { if (b && Array.isArray(b.questions) && b.questions.length) LOADED = b; }
+export const bankLoaded = () => !!LOADED;
 
 // Each round draws from its own pool (roundType). Double-or-Nothing draws from every pool, hardest first.
 export const THEMES = [
@@ -51,8 +56,7 @@ export const retired = {
 };
 
 export function getBank() {
-  const ext = typeof window !== 'undefined' ? window.QUIZ_BANK : null;
-  const src = okBank(ext) ? { ...ext, from: 'quiz_bank.js' } : { ...EMBEDDED, from: 'built-in copy' };
+  const src = okBank(LOADED) ? { ...LOADED, from: 'game server' } : { ...DEMO, from: 'practice set' };
   const gone = retired.get();
   const base = src.questions.filter((q) => usable(q) && !gone.has(q.id)).map((q) => ({ ...q, difficulty: fixDiff(q.difficulty), region: q.region === 'india' ? 'india' : 'global' }));
   const ids = new Set(base.map((q) => q.id));

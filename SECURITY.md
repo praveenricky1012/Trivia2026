@@ -1,44 +1,50 @@
-# Security in M&C Trivia
+# Security in Raxy-Gaming.PK
 
-What protects the games, what was checked, and what you (the organiser) should do.
+Zero trust: every browser is treated as possibly hostile. The game server on Cloudflare is the referee and the
+only writer of every game's record. Phase 2 (version 4.0.0) built this; `test/attack.mjs` attacks each row below
+before every deploy.
 
-## What is protected
+## How it is built
 
-| Risk | Protection |
+- **One origin.** One Cloudflare Worker serves the site, the API (`/api/*`) and game sockets (`/ws/room/CODE`).
+- **Server-authoritative rooms.** Each room is a Durable Object. Only it writes the event log. It stamps the
+  official time on every move, fills in who sent it, rolls the dice, keeps trivia answers until each question
+  ends, skips idle turns and knows who is online. Browsers show only what the server accepted.
+- **Organiser-only accounts.** Players never log in. The organiser password is stored on Cloudflare only as a
+  PBKDF2-SHA-256 hash (100,000 rounds, the maximum Workers allow, random salt).
+
+## Threats and controls
+
+| Threat | Control |
 |---|---|
-| Someone else creating or hosting rooms | Every room carries a certificate signed with the organiser key; players' devices refuse rooms without a valid one. |
-| Faking organiser actions (start, end, kick, mute, spectate, let in, scores) | Every organiser action is signed (ECDSA P-256) with the room's key; unsigned or wrongly signed actions are ignored on every device. |
-| Ending someone's game by sending a fake "room closed" | Only the organiser's signed close notice ends a game; blank or forged notices are ignored. |
-| Faking dashboard announcements | Board posts are signed with the organiser key; forged posts are ignored. |
-| Stealing the organiser password from the site | The site holds only an encrypted organiser key (AES-GCM, key derived from the password with PBKDF2-SHA-256, 600,000 rounds). The password itself is never stored anywhere public. |
-| Guessing the password on the game server | 8 wrong tries from one address lock it out for 15 minutes. Logins give a 12-hour signed token. |
-| Flooding the game server | Messages over 48 KB are dropped; a connection sending more than ~60 messages a second is throttled; a room's log is capped. |
-| One connection pretending to be several players (game server) | A connection may act only for the first player it speaks as. |
-| Players faking organiser flags inside snapshots or messages | Organiser flags are stripped from anything a player sends. |
-| Code injection through names, chat, avatars, posts | All text is shown as text (React escapes it); avatars must be small JPEG/PNG/WebP images; names, chat and posts are length-limited. |
-| Scripts from other sites | The live site runs under a Content Security Policy: only its own scripts run; no plugins, outside frames or form targets. |
-| Listening in on voice | Voice is WebRTC, encrypted end to end between players (DTLS-SRTP). |
-| Secrets in the repository | Checked on every release: no passwords, tokens or account IDs are committed. Cloudflare secrets live in GitHub Actions secrets. |
-| The app | The installable app is the same site; its service worker only stores the site's own files and never touches live game traffic. |
+| A player sends moves as someone else | Each device has a private player key (made in the browser, never shown). The server ties the player id to that key on first use and rejects anyone else using the id. The server sets the sender on every message. |
+| Faked scores, timers, winners or dice | Only the server's log counts. It replaces any timestamp with its own clock and rolls every die itself (secure random). Player-sent turn skips are ignored. |
+| Reading trivia answers | The question bank is not on the website. The organiser downloads it after login (`/api/qbank`). Game scripts carry no answers; the server reveals each answer only when its question ends. The practice demo uses its own small public set, which real games never use. |
+| Guessing the organiser password | Hash compare in constant time; 8 wrong tries from one address lock it for 15 minutes (kept in the database, so restarts don't reset it). |
+| Stolen organiser session | `__Host-` cookie, `HttpOnly`, `Secure`, `SameSite=Strict`, 2-hour sliding sessions (12 h maximum), stored on the server as a hash. Logout ends it on the server. Changing the password ends every session. Page scripts never see the session. |
+| Cross-site request forgery | `SameSite=Strict`, an Origin check on every API call and socket, and a CSRF token (kept only in memory) on every organiser change. |
+| Script injection (XSS) | React escapes all text. No inline scripts or event handlers on the page; the CSP sends `script-src 'self'`. Avatars must be small JPEG, PNG or WebP images; names, chat and posts are length-limited. |
+| Malformed or malicious messages | Every socket message passes a schema: allowed types per game, plain field names only (no `__proto__`), no nested objects except fixed voice shapes, size and range limits. Database queries use bound parameters only. |
+| Players faking organiser actions | Only sockets with a valid organiser session may publish a game script, organiser events or the answer key. Chat can't be marked as the organiser's. |
+| Clickjacking | `X-Frame-Options: DENY` and `frame-ancestors 'none'`. |
+| Microphone or camera misuse | `Permissions-Policy: microphone=(self), camera=()`; the mic opens only after the player taps Join voice. |
+| Flooding and denial of service | 16 KB message cap; ~40 messages a second per socket (bursts to 120); 150 sockets per room and 80 per network; 30,000 events per game; silent sockets closed after 75 s; keep-alives answered without waking the room. |
+| Other sites using the API | No CORS headers at all; Origin must be this site. |
+| Secrets in git | Secrets live only in GitHub Actions secrets and on Cloudflare. A secret scan runs before every deploy. `.dev.vars` and `.env` are ignored by git. |
+| A poisoned npm package | `npm ci` from the lockfile, `npm audit --audit-level=high` in CI, actions pinned to commits, Dependabot alerts. Runtime dependencies: React and a QR library only. |
+| Eavesdropping on voice | WebRTC voice is encrypted end to end between players (DTLS-SRTP). Voice set-up messages go only to their one recipient. |
+| Cached private data | The installable app's offline cache never stores `/api/` or `/ws/` traffic. |
 
-## Things to know
+## Known limits
 
-- **Free relays are public.** Without the game server, room traffic (names, moves, chat text) goes through free public
-  MQTT relays. Anyone who knows a room code could read that room's chat. They still can't fake organiser actions,
-  create rooms, close games or post announcements. For private chat, turn on the always-on game server (Option A);
-  its traffic is encrypted (TLS) and stays on your Cloudflare account.
-- **Players are not individually signed in.** A determined person on the free relays could send moves pretending to
-  be another player in the same room. That is a fair-play risk in a game, not a data risk. The game server limits it
-  to one player per connection.
-- **Someone could blank the dashboard board on the free relays** (they can't fake posts). Post again to restore it.
-- The one `npm audit` warning is for esbuild's development server, which this project never runs; it is not part
-  of the site.
+- **Movement in action games** (Turbo Drift, Tank Fire, Office Dash, Devil's Door) is still reported by each
+  player's device; the server checks message shape and rate, not physics. Hits are reported by the player who
+  was hit. Phase 4 adds server-side plausibility checks per game.
+- **Public repository.** The question bank (with answers) is in this repository. Once the Cloudflare site is live,
+  make the repository private so the answers aren't public on GitHub.
+- **Old organiser key in git history.** Versions before 4.0.0 shipped an encrypted organiser key. It is unused
+  now, but use a new, long organiser password so the old copy is worthless.
 
-## What you should do
+## Reporting a problem
 
-1. **Use a strong organiser password.** The encrypted organiser key is in the public site, so a weak password could
-   be guessed offline. Use four or more random words, e.g. `mango-river-tulip-engine`. To change it:
-   `cd source && node organiser-key.mjs "your new passphrase" && npm run build`, commit, and update the
-   `ORGANISER_PASSWORD` secret in GitHub (Settings → Secrets → Actions), then run the deploy workflow.
-2. **Turn on the game server** (see SETUP-BACKEND.md) for private chat and the strongest protection.
-3. If you add a TURN server for voice, use one with a usage cap or short-lived credentials (`config.js` is public).
+Open a private security advisory on the repository (Security → Report a vulnerability).

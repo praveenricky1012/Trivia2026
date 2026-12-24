@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import { LocalBus, LocalNet, newRoomCode, openNet, serverInfo } from './net.js';
-import { LiveRoom, makeHostKeys } from './live.js';
+import { LocalBus, LocalNet, newRoomCode, openNet } from './net.js';
+import { LiveRoom } from './live.js';
 import { HostController } from './host.js';
 import { TEAM_IDS } from './core.js';
 import { THEMES, DEFAULT_PLAN, MAX_PER_ROUND, TIME_CHOICES, secsFor, MIX_PRESETS, DEFAULT_MIX, mixLabel, getBank, history as playHistory, freshStats, buildGame, online, retired, PLAYED_KEY } from './questions.js';
 import { fetchNewQuestions } from './online.js';
 import { bankSync } from './serverbank.js';
 import {
-  APP, DEFAULT_ROSTER, FUN_NAMES, ALL_DIFFS, store, myPid, first, teamOf, copyText, fx, confetti,
+  APP, DEFAULT_ROSTER, FUN_NAMES, ALL_DIFFS, store, myPid, myKey, first, teamOf, copyText, fx, confetti,
   Av, Scoreboard, Countdown, NextIn, Conn, Answered, RoundProgress, Leaderboard, RoundIntro, QMeta, QBody, Fact, Feed, Podium, DiffPicker,
   FetchPanel, HostTools, QueueBox, WITTY, pickOne, Generating, AwayNote, emojiBurst, winnerOf, SoundToggle, FullscreenButton,
   KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, forcedOf,
@@ -27,7 +27,7 @@ import { ARENAS } from './tankmaps.js';
 import { DashView, DevilView } from './dashview.jsx';
 import { DEVIL_LEVELS } from './boards.js';
 import { DASH_LEVELS } from './boards.js';
-import { unlock, makeCert } from './auth.js';
+import { login as orgLogin, resume as orgResume, logout as orgLogout } from './auth.js';
 
 /* global __PREVIEW__, __PUBLIC_URL__ */
 
@@ -644,7 +644,7 @@ function TurboSetup({ onCreate, onBack }) {
     </div>
   );
 }
-function Dashboard({ onPick, resumable, onResume, onDropResume, board, code, setCode }) {
+function Dashboard({ onPick, resumable, onResume, onDropResume, board, code, setCode, onLogout }) {
   return (
     <div className="setup dash">
       <p className="kick">Organiser dashboard</p>
@@ -656,54 +656,56 @@ function Dashboard({ onPick, resumable, onResume, onDropResume, board, code, set
         <button type="button" className="hostcard demo" onClick={() => onPick('demo')}><span className="mi">▶️</span><b>Practice demo</b><small>Try the quiz with 9 bot players. Nothing is sent anywhere.</small></button>
       </div>
       {__PREVIEW__ && <p className="note">This preview can't host live rooms. The demo works here.</p>}
-      <p className="small">Only you can create rooms: every room carries your organiser certificate, and players' devices refuse rooms without one.</p>
+      <p className="small">Only you can create rooms: the game server accepts new rooms only from your signed-in session. <button type="button" className="link" onClick={onLogout}>Log out</button></p>
       <BoardEditor board={board} />
     </div>
   );
 }
 function RealHost({ onExit }) {
-  const [unlocked, setUnlocked] = useState(false); const [pw, setPw] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  // the preview can't host live rooms: it opens straight to the dashboard for the practice demo
+  const [unlocked, setUnlocked] = useState(__PREVIEW__); const [checking, setChecking] = useState(!__PREVIEW__); const [pw, setPw] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const [pick, setPick] = useState(null);
   const [live, setLive] = useState(null); const [status, setStatus] = useState(null);
   const hooks = useMemo(() => makeHooks(PLAYED_KEY), []);
   const [sess, setSess] = useState(() => store.get('mct-session', null));
   const [nextCode, setNextCode] = useState('');
-  const board = useBoard(unlocked ? bankSync.token() || '' : null, unlocked);
+  const board = useBoard(unlocked ? 'organiser' : null, unlocked);
   const NAMES = { trivia: 'Trivia Quiz', emoji: 'Emoji Quiz', ludo: 'Ludo', snakes: 'Snakes & Ladders', dash: 'Office Dash', devil: 'Devil’s Door', tank: 'Tank Fire', turbo: 'Turbo Drift' };
   const postRoom = (game, code) => async () => { if (!board) return false; try { await board.post({ text: `${NAMES[game] || 'A game'} is open. Tap to join! 🎉`, code, game }); return true; } catch { return false; } };
-  const resumable = sess && sess.code && sess.cert && Date.now() - (sess.at || 0) < 12 * 3600 * 1000 ? sess : null;
+  const resumable = sess && sess.code && Date.now() - (sess.at || 0) < 12 * 3600 * 1000 ? sess : null;
   const s = useRoomView(live && live.kind !== 'board' ? live.room : null);
   const [freshTxt, bump] = useFresh(PLAYED_KEY, s);
+  // a still-valid login cookie (same browser, within its time) skips the password screen
+  useEffect(() => { if (__PREVIEW__) return undefined; let on = true; orgResume().then(async (ok) => { if (ok && on && (await bankSync.load())) { setUnlocked(true); bump(); } if (on) setChecking(false); }); return () => { on = false; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const login = async (e) => {
     e.preventDefault(); setBusy(true);
-    const ok = await unlock(pw.trim());
-    if (!ok) { setBusy(false); setErr('Wrong organiser password.'); setPw(''); return; }
-    if (bankSync.enabled() && !(await bankSync.login(pw.trim()))) { setBusy(false); setErr("Couldn't reach the game server. Check your connection, or open the page with ?server=off to use the free relays."); return; }
+    const r = await orgLogin(pw.trim()); setPw('');
+    if (!r.ok) { setBusy(false); setErr(r.error); return; }
+    if (!(await bankSync.load())) { setBusy(false); setErr("Logged in, but the question bank didn't load. Reload the page."); return; }
     setBusy(false); setUnlocked(true); bump();
   };
+  const logout = async () => { await orgLogout(); setUnlocked(false); setLive(null); setPick(null); };
   const openRoom = async (kind, resume) => {
     const code = resume ? resume.code : validCode(nextCode) ? nextCode : newRoomCode();
     if (!resume) setNextCode('');
-    const keys = resume ? resume.keys : await makeHostKeys();
-    const cert = resume ? resume.cert : await makeCert(code, keys && keys.pub);   // proves the organiser created this room
-    const net = openNet(code, { host: true, token: bankSync.token() }).start(setStatus);
+    const net = openNet(code).start(setStatus);   // the server knows the organiser by the login cookie
     const board = kind === 'ludo' || kind === 'snakes' || kind === 'dash' || kind === 'devil' || kind === 'tank' || kind === 'turbo';
-    const room = new LiveRoom({ net, room: code, pid: 'host-' + code, role: 'host', keys, cert, ...(board ? { reducer: anyReducer, playerTypes: kind === 'dash' ? DASH_TYPES : kind === 'devil' ? DEVIL_TYPES : kind === 'tank' ? TANK_TYPES : kind === 'turbo' ? TURBO_TYPES : GAME_TYPES, autoAct: autoSkip } : {}) }).start();
+    const room = new LiveRoom({ net, room: code, pid: 'host-' + code, role: 'host', ...(board ? { reducer: anyReducer, playerTypes: kind === 'dash' ? DASH_TYPES : kind === 'devil' ? DEVIL_TYPES : kind === 'tank' ? TANK_TYPES : kind === 'turbo' ? TURBO_TYPES : GAME_TYPES, autoAct: autoSkip } : {}) }).start();
     if (/[?&]debug=1/.test(location.search)) window.__mct = { room };
-    return { code, keys, cert, net, room, board };
+    return { code, net, room, board };
   };
   const launch = async (cfg, resume) => {
     const r = await openRoom(cfg.mode || 'trivia', resume);
     const ctl = new HostController(r.room, { ...cfg, room: r.code }, hooks);
     if (window.__mct) window.__mct.ctl = ctl;
-    const ss = { code: r.code, keys: r.keys, cert: r.cert, cfg, kind: cfg.mode || 'trivia', at: Date.now() }; store.set('mct-session', ss); setSess(ss);
+    const ss = { code: r.code, cfg, kind: cfg.mode || 'trivia', at: Date.now() }; store.set('mct-session', ss); setSess(ss);
     setLive({ ...r, ctl, kind: 'trivia' });
     if (!resume) await ctl.openLobby();
     else setTimeout(() => { if (!r.room.script) ctl.openLobby(); }, 5000);
   };
   const launchBoard = async (game, resume, extra) => {
     const r = await openRoom(game, resume);
-    const ss = { code: r.code, keys: r.keys, cert: r.cert, kind: game, at: Date.now() }; store.set('mct-session', ss); setSess(ss);
+    const ss = { code: r.code, kind: game, at: Date.now() }; store.set('mct-session', ss); setSess(ss);
     setLive({ ...r, kind: 'board', game });
     if (!resume) await r.room.publishScript(boardScript(game, r.code, extra));
   };
@@ -712,6 +714,7 @@ function RealHost({ onExit }) {
     const lr = live; lr.room.clearRoom().finally(() => setTimeout(() => { lr.room.stop(); lr.net.close(false); }, 700)); store.set('mct-session', null); setSess(null); setLive(null); setPick(null);
   };
   const linkOf = (code) => siteBase() + '?room=' + encodeURIComponent(code);
+  if (!unlocked && checking) return <div className="pcard login" aria-busy="true"><p className="kick">{APP}</p><h2>Checking your login…</h2></div>;
   if (!unlocked) return (
     <form className="pcard login" onSubmit={login}>
       <p className="kick">{APP}</p>
@@ -741,14 +744,14 @@ function RealHost({ onExit }) {
   return <Dashboard resumable={resumable} board={board} code={nextCode} setCode={setNextCode}
     onPick={(k) => { if (k === 'ludo' || k === 'snakes') launchBoard(k, null); else setPick(k); }}
     onResume={() => (resumable.kind === 'ludo' || resumable.kind === 'snakes' || resumable.kind === 'dash' || resumable.kind === 'devil' || resumable.kind === 'tank' || resumable.kind === 'turbo' ? launchBoard(resumable.kind, resumable) : launch(resumable.cfg, resumable))}
-    onDropResume={() => { store.set('mct-session', null); setSess(null); }} />;
+    onDropResume={() => { store.set('mct-session', null); setSess(null); }} onLogout={logout} />;
 }
 
 /* ---------- demo with bots ---------- */
 function startBots(bus, code, hostRoom, names) {
   const timers = [], rooms = [];
   names.forEach((name, k) => {
-    const r = new LiveRoom({ net: new LocalNet(bus, code), room: code, pid: 'bot' + k, role: 'player', requireCert: false }).start(); rooms.push(r);
+    const r = new LiveRoom({ net: new LocalNet(bus, code), room: code, pid: 'bot' + k, role: 'player' }).start(); rooms.push(r);
     const skill = 0.45 + Math.random() * 0.4; let lastQ = -1;
     timers.push(setTimeout(() => { const ts = hostRoom.script ? hostRoom.script.teams : [{ id: 'A' }]; r.join(name, ts[k % ts.length].id); }, 900 + k * 900 + Math.random() * 500));
     timers.push(setInterval(() => {
@@ -766,10 +769,10 @@ function Demo({ onExit }) {
   const hooks = useMemo(() => makeHooks(PLAYED_KEY + '-demo'), []);
   const s = useRoomView(live && live.room);
   const [freshTxt, bump] = useFresh(hooks.key, s);
-  const viewer = useMemo(() => new LiveRoom({ net: new LocalNet(bus, code), room: code, pid: 'viewer', role: 'player', requireCert: false }).start(), [bus]);
+  const viewer = useMemo(() => new LiveRoom({ net: new LocalNet(bus, code), room: code, pid: 'viewer', role: 'player' }).start(), [bus]);
   useEffect(() => () => viewer.stop(), [viewer]);
   const open = async (cfg) => {
-    const room = new LiveRoom({ net: new LocalNet(bus, code), room: code, pid: 'host-demo', role: 'host', keys: null, requireCert: false }).start();
+    const room = new LiveRoom({ net: new LocalNet(bus, code), room: code, pid: 'host-demo', role: 'host', keys: null }).start();
     const ctl = new HostController(room, { ...cfg, room: code }, hooks);
     if (/[?&]debug=1/.test(location.search)) window.__mct = { room, ctl, viewer };
     await ctl.openLobby();
@@ -794,7 +797,6 @@ function Demo({ onExit }) {
 /* ---------- landing + routing ---------- */
 function Landing({ go }) {
   const [code, setCode] = useState('');
-  const srv = serverInfo();
   const board = useBoard(null);
   const ok = CODE_RE.test(code);
   return (
@@ -815,7 +817,6 @@ function Landing({ go }) {
       <BoardFeed board={board} onJoin={(c) => go('join', c)} onWatch={(c) => go('watch', c)} />
       <InstallApp />
       {__PREVIEW__ && <p className="note">This is a preview. Joining live rooms works on the GitHub Pages site.</p>}
-      {srv && <p className="note">⚡ Connected to the always-on game server.</p>}
       <p className="orglink"><button className="link" onClick={() => go('host')}>Organiser login</button></p>
     </div>
   );
@@ -825,7 +826,7 @@ function JoinAny({ room: code, onExit, watch }) {
   const [status, setStatus] = useState(null);
   const pid = useMemo(() => myPid(), []);
   const live = useMemo(() => {
-    const net = openNet(code).start(setStatus);
+    const net = openNet(code, { who: { pid, pk: myKey() } }).start(setStatus);   // this device's private key proves the id
     const room = new LiveRoom({ net, room: code, pid, role: 'player', reducer: anyReducer, playerTypes: ALL_PLAYER_TYPES, autoAct: autoSkip }).start();
     if (/[?&]debug=1/.test(location.search)) window.__mctp = room;
     return { net, room };

@@ -1,11 +1,10 @@
-// LiveRoom: keeps a copy of the game (script + event log) on every device and in sync over the relays.
-// - Every device computes the game itself from the shared schedule, so it never waits for the organiser's tab.
-// - One device acts as referee: the organiser when online, otherwise the online player with the lowest id.
-//   The referee publishes a retained snapshot (so late joiners catch up) and ends a question early when
-//   everyone has answered. If it disappears, the next device takes over within seconds.
-// - Organiser actions are signed with the organiser's private key; players can't fake them.
+// LiveRoom: keeps a copy of the game (script + event log) on every device.
+// - With the game server (every live room): the server is the referee and the only writer of the log. Devices
+//   show what the server accepted: nothing is applied until the server echoes it back with its official time
+//   (and, for dice, its roll). Only the signed-in organiser's connection can publish the script or organiser
+//   events, so devices trust the server's copy. Who is online comes from the server too.
+// - In the practice demo (LocalNet, nothing leaves the page) the organiser's tab referees, as before.
 import { compute, scramble, unscramble } from './core.js';
-import { checkCert } from './auth.js';
 
 const rid = () => Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
 const HOST_GONE_MS = 9000, PLAYER_GONE_MS = 13000, HB_MS = 3000, SNAP_EVERY = 2500;
@@ -39,9 +38,7 @@ export class LiveRoom {
   // role: 'host' | 'player'; keys: { priv, pub } for the host
   // reducer(script, log, now) → view (defaults to the trivia core); playerTypes: event types players may send;
   // autoAct(view, room) → an event the referee should send (e.g. skip an idle player's turn)
-  // requireCert: only accept rooms whose script carries a valid organiser certificate (off for the local demo)
-  constructor({ net, room, pid, role, keys, mode, reducer, playerTypes, autoAct, cert, requireCert = true }) {
-    this.cert = cert || null; this.requireCert = requireCert;
+  constructor({ net, room, pid, role, keys, mode, reducer, playerTypes, autoAct }) {
     this.reducer = reducer || compute; this.playerTypes = new Set(playerTypes || TRIVIA_PLAYER_TYPES); this.autoAct = autoAct || null;
     this.net = net; this.room = room; this.pid = pid; this.role = role; this.keys = keys || null; this.mode = mode || 'relay';
     this.script = null; this.scriptRaw = null; this.scriptV = -1; this.events = new Map(); this.wraps = new Map();
@@ -53,9 +50,10 @@ export class LiveRoom {
     this.subs.push(this.net.sub('x', (m) => m && this.onSnapshot(m)));
     this.subs.push(this.net.sub('e', (m) => m && this.onHostMsg(m)));
     this.subs.push(this.net.sub('a', (m) => m && this.onPlayerMsg(m)));
-    if (this.net.server) {   // Option A: the backend keeps time, holds the answers and referees
+    if (this.net.server) {   // the game server keeps time, holds the answers, referees and tracks who is online
       this.net.onTime = (st) => this.serverClock(st);
       this.subs.push(this.net.sub('k', (m) => m && this.onKey(m)));
+      this.subs.push(this.net.sub('p', (m) => m && this.onPresence(m)));
     }
     this.timer = setInterval(() => this.tick(), 1000);
     this.hb(); this.hbTimer = setInterval(() => this.hb(), HB_MS);
@@ -69,7 +67,13 @@ export class LiveRoom {
   bump() { this.version++; this.snapDirty = true; this.listeners.forEach((fn) => fn(this.version)); }
   now() { return Date.now() + this.offset; }
   send(topic, obj, retain) { this.net.pub(topic, { id: rid(), ...obj }, retain); }
+  onPresence(m) {
+    this.srvOnline = new Set(Array.isArray(m.pids) ? m.pids : []);
+    if (m.host) this.hostSeen = Date.now();
+    this.srvHost = !!m.host; this.version++; this.listeners.forEach((fn) => fn(this.version));
+  }
   hb() {
+    if (this.net.server) return;                    // the server sees connections itself: no heartbeat traffic
     const m = { t: 'hb', pid: this.pid, hat: this.now() };
     if (this.role === 'host') this.send('e', { ...m, host: 1 }); else this.send('a', { ...m, ref: this.isReferee ? 1 : 0 });
     this.presence.set(this.pid, Date.now());
@@ -94,17 +98,11 @@ export class LiveRoom {
     if (sc.room !== this.room) return;
     if (sc.closed) {   // the organiser closed the room: believe it only with the organiser's signature for this game
       if (!this.script || sc.gid !== this.script.gid) return;
-      if (this.script.hostPub && !(await verifyStr(this.script.hostPub, m.body, m.sig))) return;
+      if (!this.net.server && this.script.hostPub && !(await verifyStr(this.script.hostPub, m.body, m.sig))) return;
       this.onClosed(); return;
     }
     if (this.script && sc.gid === this.script.gid && sc.v <= this.scriptV) return;
-    // pin the organiser's key for this room (first one seen wins)
-    const pinKey = 'mct-pin-' + this.room; let pin = null; try { pin = JSON.parse(sessionStorage.getItem(pinKey) || 'null'); } catch { /* no storage */ }
-    if (this.role === 'host' && this.keys) pin = this.keys.pub;
-    if (pin && sc.hostPub && JSON.stringify(pin) !== JSON.stringify(sc.hostPub)) return;
-    if (!(await verifyStr(sc.hostPub, m.body, m.sig))) return;
-    if (this.requireCert && !(await checkCert(sc))) { this.rejected = true; this.bump(); return; }   // not created by the organiser
-    if (!pin && sc.hostPub) try { sessionStorage.setItem(pinKey, JSON.stringify(sc.hostPub)); } catch { /* no storage */ }
+    if (!this.net.server && !(await verifyStr(sc.hostPub, m.body, m.sig))) return;   // demo: same-page organiser
     if (this.script && sc.gid !== this.script.gid && sc.createdAt < this.script.createdAt) return;  // older game
     if (sc.keyS) sc.key = unscramble(sc.keyS, sc.gid + this.room);
     if (this.ownKey && this.ownKey.gid === sc.gid) sc.key = this.ownKey.key;          // the organiser always knows the answers
@@ -125,7 +123,7 @@ export class LiveRoom {
     if (!HOST_EVENTS.has(ev.t)) return;
     const pub = this.script ? this.script.hostPub : null;
     if (!this.script) { this.pending = [...(this.pending || []), w].slice(-200); return; }
-    if (!(await verifyStr(pub, w.body, w.sig))) return;
+    if (!this.net.server && !(await verifyStr(pub, w.body, w.sig))) return;   // with the server, only the organiser can send these
     this.wraps.set(w.id, w); this.addEvent({ ...ev, id: w.id, byHost: true });
   }
   onPlayerMsg(m, local) {
@@ -138,7 +136,7 @@ export class LiveRoom {
   }
   addEvent(e, replace) {
     if (!e.id) return;
-    if (this.events.has(e.id)) { if (replace && this.events.get(e.id).at !== e.at) { this.events.set(e.id, e); this.bump(); } return; }
+    if (this.events.has(e.id)) { const o = this.events.get(e.id); if (replace && (o.at !== e.at || o.r !== e.r)) { this.events.set(e.id, e); this.bump(); } return; }
     if (e.t === 'adv' && e.ref && !String(e.seg).startsWith('q')) return;     // referees may only end questions early
     this.events.set(e.id, e); this.bump();
   }
@@ -155,8 +153,8 @@ export class LiveRoom {
   // ---- state
   log() { return [...this.events.values()]; }
   view() { return this.script ? this.reducer(this.script, this.log(), this.now()) : null; }
-  online(pid) { const t = this.presence.get(pid); return !!t && Date.now() - t < PLAYER_GONE_MS; }
-  hostOnline() { return this.role === 'host' || Date.now() - this.hostSeen < HOST_GONE_MS; }
+  online(pid) { if (this.net.server) return !!(this.srvOnline && this.srvOnline.has(pid)); const t = this.presence.get(pid); return !!t && Date.now() - t < PLAYER_GONE_MS; }
+  hostOnline() { if (this.net.server) return this.role === 'host' || !!this.srvHost; return this.role === 'host' || Date.now() - this.hostSeen < HOST_GONE_MS; }
 
   // ---- referee duties
   tick() {
@@ -188,17 +186,17 @@ export class LiveRoom {
   }
 
   // ---- player actions
-  act(t, data = {}) { const m = { id: rid(), t, pid: this.pid, at: this.now(), gid: this.script && this.script.gid, ...data }; this.net.pub('a', m); this.onPlayerMsg(m, true); return m.id; }
+  act(t, data = {}) { const m = { id: rid(), t, pid: this.pid, at: this.now(), gid: this.script && this.script.gid, ...data }; this.net.pub('a', m); if (!this.net.server) this.onPlayerMsg(m, true); return m.id; }
   join(name, team, avatar) { this.send('a', { t: 'join', pid: this.pid, name, team, avatar, at: this.now(), gid: this.script && this.script.gid }); }
   chooseTeam(team) { this.send('a', { t: 'team', pid: this.pid, team, at: this.now(), gid: this.script && this.script.gid }); }
   answer(qid, a, risk) {
     const m = { id: rid(), t: 'ans', pid: this.pid, qid, a, risk: !!risk, at: this.now(), gid: this.script && this.script.gid };
-    this.net.pub('a', m); this.onPlayerMsg(m, true);
+    this.net.pub('a', m); if (!this.net.server) this.onPlayerMsg(m, true);
   }
 
   // ---- organiser actions
   async publishScript(script) {
-    const sc = { ...script, hostPub: this.keys ? this.keys.pub : null, cert: this.cert };
+    const sc = { ...script, hostPub: this.keys ? this.keys.pub : null };
     if (sc.key) {
       this.ownKey = { gid: sc.gid, key: sc.key };
       if (this.net.server) this.net.sendKey(sc.gid, sc.key);      // answers stay on the server until each reveal
