@@ -1,0 +1,36 @@
+# Time limit per round (5/10/15/20 s) for Trivia rounds and Emoji Quiz
+import time
+from playwright.sync_api import sync_playwright
+res=[]; errs=[]
+def ok(c,m): res.append(('PASS ' if c else 'FAIL ')+m); print(res[-1], flush=True)
+with sync_playwright() as pw:
+    b=pw.chromium.launch(**({'executable_path': __import__('os').environ['CHROME']} if __import__('os').environ.get('CHROME') else {}),args=['--no-sandbox']); p=b.new_page(bypass_csp=True, viewport={'width':1440,'height':950})
+    p.on('pageerror',lambda e: errs.append(str(e)))
+    p.goto('http://localhost:8771/index.html?debug=1'); p.click('text=Organiser login'); p.wait_for_selector('.hostcard', timeout=30000)
+    p.click('.hostcard:has-text("Practice demo")'); p.wait_for_selector('text=Set up the game')
+    for t in ['Emoji, Meme & Pop-Culture Decode','Office Survival & Workplace Scenarios','Brain Teasers, Logic & Lateral Thinking','Fact or Fiction: Work & Tech MythBusters','Double-or-Nothing Risk Round']: p.select_option(f'select[aria-label="Questions in {t}"]','0')
+    p.select_option('select[aria-label="Questions in Funny Trivia & Weird Facts"]','1'); p.select_option('select[aria-label="Questions in Rapid Fire Lightning Round"]','1')
+    ok(p.locator('.timepick').count()==2, 'time picker shown for each chosen round')
+    ok(p.locator('[aria-label="Time limit for Funny Trivia & Weird Facts"] .tpk.on').inner_text()=='20s', 'Weird Facts defaults to 20s')
+    p.click('[aria-label="Time limit for Funny Trivia & Weird Facts"] .tpk:has-text("15s")')
+    p.click('[aria-label="Time limit for Rapid Fire Lightning Round"] .tpk:has-text("5s")')
+    p.screenshot(path='/tmp/raxy-shots/6/12_timer_setup.png', clip={'x':0,'y':0,'width':1440,'height':950}, full_page=False)
+    p.locator('.themes').screenshot(path='/tmp/raxy-shots/6/12_timer_rounds.png')
+    p.select_option('#rv','5'); p.click('button:has-text("Start the demo lobby")'); p.wait_for_selector('.dhost .lobby', timeout=15000)
+    secs=p.evaluate("Object.fromEntries(window.__mct.room.script.qs.map(q=>[q.round,q.secs]))"); ok(secs=={'weird':15,'rapid':5}, f'questions carry the chosen limits {secs}')
+    p.click('.dhost button:has-text("Start the game")'); p.wait_for_selector('.dhost .intro', timeout=10000)
+    ok('15s each' in p.inner_text('.dhost .intro'), 'round intro shows "15s each"')
+    p.wait_for_function("window.__mct.room.view().phase==='question'", timeout=30000)
+    v=p.evaluate("(()=>{const v=window.__mct.room.view();return {left:v.segEnd-window.__mct.room.now(), r:v.q.round}})()"); ok(v['r']=='weird' and 13000<v['left']<=15100, f'Weird Facts question runs 15 s ({v})')
+    p.wait_for_function("window.__mct.room.view().phase==='question' && window.__mct.room.view().q.round==='rapid'", timeout=60000)
+    v=p.evaluate("(()=>{const v=window.__mct.room.view();return v.segEnd-window.__mct.room.now()})()"); ok(3000<v<=5100, f'Rapid Fire question runs 5 s ({int(v)} ms left)')
+    # settings remembered; emoji mode
+    p.goto('http://localhost:8771/index.html?debug=1'); p.click('text=Organiser login'); p.wait_for_selector('.hostcard', timeout=30000)
+    p.click('.hostcard:has-text("Practice demo")'); p.wait_for_selector('text=Set up the game')
+    ok(p.locator('[aria-label="Time limit for Rapid Fire Lightning Round"] .tpk.on').inner_text()=='5s', 'choices are remembered for next time')
+    p.click('.modecard:has-text("Emoji Quiz")'); p.click('[aria-label="Time limit for Emoji Quiz"] .tpk:has-text("10s")')
+    ok('10s each' in p.inner_text('.th.on'), 'Emoji Quiz shows 10s each')
+    p.select_option('#rv','5'); p.click('button:has-text("Start the demo lobby")'); p.wait_for_selector('.dhost .lobby', timeout=15000)
+    s2=set(p.evaluate("window.__mct.room.script.qs.map(q=>q.secs)")); ok(s2=={10}, f'Emoji Quiz questions all 10 s {s2}')
+    b.close()
+print('page errors:', errs or 'none'); print(sum(r.startswith('PASS') for r in res),'passed,',sum(r.startswith('FAIL') for r in res),'failed')
