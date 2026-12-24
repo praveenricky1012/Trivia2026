@@ -1,4 +1,3 @@
-// One-time seed for the organiser's question store. After the first deploy has copied these questions into
-// Cloudflare storage, this file becomes `export default null;` and the bank leaves the repository.
-import BANK from '../data/quiz_bank.json';
-export default BANK;
+// The question bank lives in Cloudflare storage (the Auth Durable Object). The first release copied it there
+// from the repo; the repo no longer carries it. Organisers add questions from the dashboard and download backups.
+export default null;

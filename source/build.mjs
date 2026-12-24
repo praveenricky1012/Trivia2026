@@ -5,13 +5,13 @@
 // from the game server after logging in.
 // Preview (preview/, PREVIEW=1): one self-contained index.html for the practice demo.
 import { build } from 'esbuild';
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, copyFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, copyFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 
 const preview = process.env.PREVIEW === '1';
 const url = process.env.PUBLIC_URL || '';
-execFileSync(process.execPath, ['scripts/make-demo-bank.mjs'], { stdio: 'inherit' });   // keep the demo set in step with the bank
+if (existsSync('data/quiz_bank.json')) execFileSync(process.execPath, ['scripts/make-demo-bank.mjs'], { stdio: 'inherit' });   // a local bank copy refreshes the demo set; otherwise the committed demo set is used
 
 const r = await build({ entryPoints: ['src/main.jsx'], bundle: true, minify: true, write: false, format: 'iife', target: 'es2020', platform: 'browser', jsx: 'automatic', legalComments: 'none',
   define: { 'process.env.NODE_ENV': '"production"', __PREVIEW__: JSON.stringify(preview), __PUBLIC_URL__: JSON.stringify(url), global: 'globalThis' } });
