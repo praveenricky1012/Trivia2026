@@ -15,7 +15,11 @@ export const FUN_NAMES = ['Chai Champions', 'Samosa Squad', 'Deadline Dodgers', 
   'Meeting Mutineers', 'Pani Puri Pirates', 'Vada Pav Vikings', 'Tadka Titans', 'Jalebi Jugglers'];
 export const ALL_DIFFS = DIFFS.map((d) => d.id);
 export const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* off */ } } };
-export const myPid = () => { let p = store.get('tm-pid'); if (!p) { p = 'p' + Math.random().toString(36).slice(2, 10); store.set('tm-pid', p); } return p; };
+export const myPid = () => { let p = store.get('tm-pid'); if (!p || !/^[A-Za-z0-9][A-Za-z0-9_-]{3,39}$/.test(p)) { p = 'p' + randKey(9).replace(/[^A-Za-z0-9]/g, 'x'); store.set('tm-pid', p); } return p; };
+// This device's private player key: never shown, sent only to the game server, which ties the player id to it
+// so nobody else can play as you. Players need no account.
+function randKey(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); return btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+export const myKey = () => { let k = store.get('tm-pk'); if (!k || !/^[A-Za-z0-9_-]{22,64}$/.test(k)) { k = randKey(24); store.set('tm-pk', k); } return k; };
 export const initials = (n) => String(n).replace(/\(.*?\)/g, '').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
 export const first = (n) => String(n).split(/\s+/)[0];
 export const teamOf = (s, id) => (s.teams || []).find((t) => t.id === id) || { id, name: 'Team ' + id };

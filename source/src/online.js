@@ -19,7 +19,8 @@ const okLen = (q, short) => q.question.length <= (short ? 110 : 190) && q.option
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function getJSON(url, signal) {
-  const r = await fetch(url, { signal, cache: 'no-store' });
+  // through this site's game server (organiser only), so the page's security policy can stay locked to this site
+  const r = await fetch('/api/fetchq?u=' + encodeURIComponent(url), { signal, cache: 'no-store', credentials: 'same-origin' });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
 }

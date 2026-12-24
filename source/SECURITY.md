@@ -1,0 +1,50 @@
+# Security in Raxy-Gaming.PK
+
+Zero trust: every browser is treated as possibly hostile. The game server on Cloudflare is the referee and the
+only writer of every game's record. Phase 2 (version 4.0.0) built this; `test/attack.mjs` attacks each row below
+before every deploy.
+
+## How it is built
+
+- **One origin.** One Cloudflare Worker serves the site, the API (`/api/*`) and game sockets (`/ws/room/CODE`).
+- **Server-authoritative rooms.** Each room is a Durable Object. Only it writes the event log. It stamps the
+  official time on every move, fills in who sent it, rolls the dice, keeps trivia answers until each question
+  ends, skips idle turns and knows who is online. Browsers show only what the server accepted.
+- **Organiser-only accounts.** Players never log in. The organiser password is stored on Cloudflare only as a
+  PBKDF2-SHA-256 hash (100,000 rounds, the maximum Workers allow, random salt).
+
+## Threats and controls
+
+| Threat | Control |
+|---|---|
+| A player sends moves as someone else | Each device has a private player key (made in the browser, never shown). The server ties the player id to that key on first use and rejects anyone else using the id. The server sets the sender on every message. |
+| Faked scores, timers, winners or dice | Only the server's log counts. It replaces any timestamp with its own clock and rolls every die itself (secure random). Player-sent turn skips are ignored. |
+| Reading trivia answers | The question bank is not on the website. The organiser downloads it after login (`/api/qbank`). Game scripts carry no answers; the server reveals each answer only when its question ends. The practice demo uses its own small public set, which real games never use. |
+| Guessing the organiser password | Hash compare in constant time; 8 wrong tries from one address lock it for 15 minutes (kept in the database, so restarts don't reset it). |
+| Stolen organiser session | `__Host-` cookie, `HttpOnly`, `Secure`, `SameSite=Strict`, 2-hour sliding sessions (12 h maximum), stored on the server as a hash. Logout ends it on the server. Changing the password ends every session. Page scripts never see the session. |
+| Cross-site request forgery | `SameSite=Strict`, an Origin check on every API call and socket, and a CSRF token (kept only in memory) on every organiser change. |
+| Script injection (XSS) | React escapes all text. No inline scripts or event handlers on the page; the CSP sends `script-src 'self'`. Avatars must be small JPEG, PNG or WebP images; names, chat and posts are length-limited. |
+| Malformed or malicious messages | Every socket message passes a schema: allowed types per game, plain field names only (no `__proto__`), no nested objects except fixed voice shapes, size and range limits. Database queries use bound parameters only. |
+| Players faking organiser actions | Only sockets with a valid organiser session may publish a game script, organiser events or the answer key. Chat can't be marked as the organiser's. |
+| Clickjacking | `X-Frame-Options: DENY` and `frame-ancestors 'none'`. |
+| Microphone or camera misuse | `Permissions-Policy: microphone=(self), camera=()`; the mic opens only after the player taps Join voice. |
+| Flooding and denial of service | 16 KB message cap; ~40 messages a second per socket (bursts to 120); 150 sockets per room and 80 per network; 30,000 events per game; silent sockets closed after 75 s; keep-alives answered without waking the room. |
+| Other sites using the API | No CORS headers at all; Origin must be this site. |
+| Secrets in git | Secrets live only in GitHub Actions secrets and on Cloudflare. A secret scan runs before every deploy. `.dev.vars` and `.env` are ignored by git. |
+| A poisoned npm package | `npm ci` from the lockfile, `npm audit --audit-level=high` in CI, actions pinned to commits, Dependabot alerts. Runtime dependencies: React and a QR library only. |
+| Eavesdropping on voice | WebRTC voice is encrypted end to end between players (DTLS-SRTP). Voice set-up messages go only to their one recipient. |
+| Cached private data | The installable app's offline cache never stores `/api/` or `/ws/` traffic. |
+
+## Known limits
+
+- **Movement in action games** (Turbo Drift, Tank Fire, Office Dash, Devil's Door) is still reported by each
+  player's device; the server checks message shape and rate, not physics. Hits are reported by the player who
+  was hit. Phase 4 adds server-side plausibility checks per game.
+- **Public repository.** The question bank (with answers) is in this repository. Once the Cloudflare site is live,
+  make the repository private so the answers aren't public on GitHub.
+- **Old organiser key in git history.** Versions before 4.0.0 shipped an encrypted organiser key. It is unused
+  now, but use a new, long organiser password so the old copy is worthless.
+
+## Reporting a problem
+
+Open a private security advisory on the repository (Security → Report a vulnerability).
