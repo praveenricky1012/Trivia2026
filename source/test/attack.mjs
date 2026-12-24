@@ -49,11 +49,11 @@ const code = () => 'ATK' + Math.random().toString(36).slice(2, 7).toUpperCase().
     await call('/api/qbank/import', { method: 'POST', body: { questions: fx }, cookie: L.cookie, csrf: L.csrf });
     qs = (await (await call('/api/qbank', { cookie: L.cookie })).json()).questions || [];
   }
-  const demo = new Set(JSON.parse(readFileSync('data/demo_bank.json', 'utf8')).questions.map((q) => q.id));
-  const real = qs.filter((q) => !demo.has(q.id) && q.question.length > 30).slice(0, 25);
+  const demoQs = JSON.parse(readFileSync('data/demo_bank.json', 'utf8')).questions, demo = new Set(demoQs.map((q) => q.id)), shared = new Set(demoQs.map((q) => q.question));
+  const real = qs.filter((q) => !demo.has(q.id) && !shared.has(q.question) && q.question.length > 40).slice(0, 25);   // generic prompts like "Decode the emojis" are shared with the public practice set
   ok(real.length >= 20, `the organiser's bank answers from storage (${qs.length} questions)`);
   const files = readdirSync('site').filter((f) => /\.(js|html|css)$/.test(f)); const all = files.map((f) => readFileSync('site/' + f, 'utf8')).join('\n');
-  ok(real.every((q) => !all.includes(q.question.slice(0, 30))), `none of ${real.length} sampled real questions appear in the site's files`);
+  ok(real.every((q) => !all.includes(q.question.slice(0, 40))), `none of ${real.length} sampled real questions appear in the site's files`);
 }
 // ---- 3. organiser login: lockout, cookie flags
 {

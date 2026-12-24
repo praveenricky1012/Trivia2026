@@ -9,8 +9,10 @@ import { compute, timeline } from '../src/core.js';
 import { ludo, snakes, dash, devil, tank, turbo, autoSkip, GAME_TYPES, DASH_TYPES, DEVIL_TYPES, TANK_TYPES, TURBO_TYPES } from '../src/boards.js';
 import { cleanPlayerMsg, cleanHostEvent, cleanScript, validPid, validKey, LOGGED } from './schema.js';
 import { sha256, json } from './security.js';
+import { crowdOpen, crowdOptions, isPlayer } from '../src/crowd.js';
+import { implausible } from '../src/plausible.js';
 
-const TRIVIA_TYPES = new Set(['join', 'team', 'ans', 'ready', 'spec', 'pair', 'pairOk', 'pairNo']);
+const TRIVIA_TYPES = new Set(['join', 'team', 'ans', 'ready', 'spec', 'pair', 'pairOk', 'pairNo', 'crowd']);
 const KIND_TYPES = { trivia: TRIVIA_TYPES, ludo: new Set(GAME_TYPES), snakes: new Set(GAME_TYPES), dash: new Set(DASH_TYPES), devil: new Set(DEVIL_TYPES), tank: new Set(TANK_TYPES), turbo: new Set(TURBO_TYPES) };
 const MAX_SOCKETS = 150, MAX_PER_IP = 80, MAX_MSG = 16 * 1024, MAX_EVENTS = 30000;
 const IDLE_MS = 75000, SWEEP_MS = 30000, RATE = 40, BURST = 120;
@@ -153,10 +155,20 @@ export class Room extends DurableObject {
       const e = cleanPlayerMsg(msg, { pid: att.pid, host: att.host, now: this.now(), die });
       if (!e) return;
       if (e.t === 'hb') return;                                    // presence comes from the connection itself
+      if (e.t === 'dc') { for (const s of this.sockets()) if (this.att(s).pid === e.to) this.send(s, 'a', e); return; }   // link set-up goes to its one recipient
       if (e.t === 'rtc' && e.to && e.to !== '*') { for (const s of this.sockets()) if (this.att(s).pid === e.to) this.send(s, 'a', e); return; }   // voice set-up goes to its one recipient
       if (LOGGED.has(e.t)) {
         const types = KIND_TYPES[this.kind()] || new Set();
         if (!types.has(e.t) || e.t === 'skip') return;             // skips are the server's job
+        if (e.t === 'fin' || e.t === 'lap') {                      // results phones report: can't beat the physics or the clock
+          const why = implausible(this.kind(), this.view(), this.script, e);
+          if (why) { console.log('refused', e.t, e.pid, why); this.sendOp(ws, { op: 'refused', t: e.t, why }); return; }
+        }
+        if (e.t === 'crowd') {                                     // Crowd Mode: spectators only, before the window closes, a real option
+          const S = this.view();
+          if (att.host || !S || isPlayer(S, att.pid) || !crowdOpen(S, this.now()) || !crowdOptions(S).some((o) => o.id === e.pick)) return;
+          if (this.events.filter((x) => x.t === 'crowd' && x.pid === att.pid && x.gid === e.gid).length >= 10) return;   // ten changes of mind per game is plenty
+        }
         if (!(await this.addEvent(e))) return;
         this.broadcast('a', e);
         if (e.t === 'ans') await this.checkAllIn();

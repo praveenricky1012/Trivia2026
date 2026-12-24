@@ -38,10 +38,13 @@ export function serverInfo() {
   return { http, ws: http.replace(/^http/, 'ws') };
 }
 
+import { DataMesh, MESH_TYPES, ACTION_GAMES } from './mesh.js';
+
 const PING_MS = 25000;
+const meshAllowed = () => { try { return !/[?&]mesh=0/.test(location.search); } catch { return true; } };
 export class ServerNet {
   // who: { pid, pk } — this device's player id and private key (players); the organiser is known by its cookie
-  constructor(srv, room, who) { this.server = true; this.srv = srv; this.room = room; this.who = who || null; this.handlers = {}; this.seen = new Map(); this.out = []; this.closed = false; this.retry = 0; this.isHost = false; }
+  constructor(srv, room, who) { this.server = true; this.srv = srv; this.room = room; this.who = who || null; this.meshPid = (who && who.pid) || null; this.mesh = null; this.presence = null; this.handlers = {}; this.seen = new Map(); this.out = []; this.closed = false; this.retry = 0; this.isHost = false; }
   start(onStatus) { this.onStatus = onStatus || (() => {}); this.connect(); return this; }
   connect() {
     if (this.closed) return;
@@ -62,6 +65,9 @@ export class ServerNet {
       if (m.op === 'hello') { this.hello = m; if (!m.ok && this.onRefused) this.onRefused(m.error || 'refused'); return; }
       if (m.op !== 'msg') return;
       const msg = m.msg;
+      if (m.topic === 'g' && msg && typeof msg.body === 'string' && !this.mesh) { try { if (ACTION_GAMES.has(JSON.parse(msg.body).type)) this.enableMesh(); } catch { /* not a game script */ } }
+      if (m.topic === 'p' && msg) { this.presence = msg; if (this.mesh) this.mesh.setPresence(msg); }
+      if (m.topic === 'a' && msg && msg.t === 'dc') { if (this.mesh) this.mesh.signal(msg); return; }
       if (msg && msg.id) { const k = m.topic + ':' + msg.id; if (this.seen.has(k)) return; this.seen.set(k, 1); if (this.seen.size > 4000) this.seen.delete(this.seen.keys().next().value); }
       (this.handlers[m.topic] || []).forEach((fn) => fn(msg == null ? null : msg));
     };
@@ -71,9 +77,24 @@ export class ServerNet {
   later() { if (this.closed) return; clearTimeout(this.rt); this.rt = setTimeout(() => this.connect(), Math.min(8000, 800 * 2 ** this.retry++)); }
   send(obj) { const s = JSON.stringify(obj); if (this.ws && this.ws.readyState === 1) this.ws.send(s); else this.out = [...this.out.slice(-60), s]; }
   sub(topic, fn) { (this.handlers[topic] = this.handlers[topic] || []).push(fn); return () => { this.handlers[topic] = this.handlers[topic].filter((f) => f !== fn); }; }
-  pub(topic, obj, retain = false) { if (obj == null && topic !== 'a') return; this.send({ op: 'pub', topic, msg: obj == null ? null : obj, retain }); }
+  pub(topic, obj, retain = false) {
+    if (obj == null && topic !== 'a') return;
+    if (topic === 'a' && obj && this.mesh && MESH_TYPES.has(obj.t) && this.mesh.sendAll(obj)) return;   // every phone got it directly
+    this.send({ op: 'pub', topic, msg: obj == null ? null : obj, retain });
+  }
+  // a message that arrived phone to phone (already checked by the mesh) is handled like one from the server
+  inject(topic, msg) {
+    const k = topic + ':' + msg.id; if (this.seen.has(k)) return; this.seen.set(k, 1); if (this.seen.size > 4000) this.seen.delete(this.seen.keys().next().value);
+    (this.handlers[topic] || []).forEach((fn) => fn(msg));
+  }
+  enableMesh() {
+    if (this.mesh || !this.meshPid || !meshAllowed() || typeof RTCPeerConnection === 'undefined') return;
+    this.mesh = new DataMesh(this, this.meshPid);
+    if (!this.who) this.send({ op: 'pub', topic: 'a', msg: { id: Math.random().toString(36).slice(2, 12), t: 'hb', pid: this.meshPid } });   // the organiser's screen: tell the server its id
+    if (this.presence) this.mesh.setPresence(this.presence);
+  }
   sendKey(gid, key) { this.send({ op: 'key', gid, key }); }
-  close() { this.closed = true; clearInterval(this.pinger); clearTimeout(this.rt); try { this.ws && this.ws.close(); } catch { /* closed */ } }
+  close() { this.closed = true; if (this.mesh) this.mesh.close(); clearInterval(this.pinger); clearTimeout(this.rt); try { this.ws && this.ws.close(); } catch { /* closed */ } }
 }
 
 // Every live room goes through this site's game server.

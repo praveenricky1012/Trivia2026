@@ -397,6 +397,7 @@ export function FullscreenButton({ target, label = 'Full screen', landscape = fa
 // Remove-player button with a one-click confirmation dialog
 export function KickButton({ name, onKick, label }) {
   const [ask, setAsk] = useState(false);
+  useEffect(() => { if (!ask) return undefined; const key = (e) => { if (e.key === 'Escape') setAsk(false); }; addEventListener('keydown', key); return () => removeEventListener('keydown', key); }, [ask]);
   return (<>
     <button type="button" className={label ? 'b sm red' : 'ib kickbtn'} title={`Remove ${name}`} aria-label={`Remove ${name}`} onClick={() => setAsk(true)}>{label || '✕'}</button>
     {ask && (
@@ -421,6 +422,7 @@ export function ManagePlayers({ players, watching = [], waiting = [], kicked = [
   const removed = kicked.filter((id) => kickedNames[id]);
   const muted = (id) => muteAll || !!vmuted[id];
   const badge = waiting.length ? ` · ${waiting.length} waiting` : '';
+  useEffect(() => { if (!open) return undefined; const key = (e) => { if (e.key === 'Escape' && !document.querySelector('.modal[aria-label$="?"]')) setOpen(false); }; addEventListener('keydown', key); return () => removeEventListener('keydown', key); }, [open]);
   return (<>
     <button type="button" className={'b sm' + (waiting.length ? ' attn' : '')} onClick={() => setOpen(true)} aria-haspopup="dialog">👥 Players ({players.length}){badge}</button>
     {open && (

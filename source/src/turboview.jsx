@@ -5,6 +5,8 @@ import { TurboGame, TURBO_VIEW, CLASSES, ITEM_ICON, fmtLap } from './turbo.js';
 import { TRACKS } from './turbomaps.js';
 import { TANK_PER_TEAM } from './boards.js';
 import { store, first, confetti, emojiBurst, Conn, SoundToggle, FullscreenButton, isFull, fullCanvasH, setFull, upgradeFull, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, poolList, forcedOf, CornerCode } from './ui.jsx';
+import { RunItBack, useRunItBack } from './rematch.jsx';
+import { CrowdPanel } from './crowdui.jsx';
 import { CommsDock, useComms } from './commsui.jsx';
 import { AvatarPicker, AvatarFace, savedAvatar } from './avatar.jsx';
 import { LiveGames } from './boardui.jsx';
@@ -133,6 +135,7 @@ export function TurboView({ room, pid, host, status, link, onExit, onClose, onPo
   useEffect(() => { if (racing) { sfx('turbo', 'go'); startMusic(150); } else stopMusic(); }, [racing]);
   useEffect(() => () => stopMusic(), []);
   useEffect(() => { if (S && S.phase === 'over') { confetti(null, 200); if (me && S.winner === me.team) emojiBurst(['🏆', '🏎️', '🎉', '👑'], null); } }, [S && S.phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  useRunItBack(room, S, pid);
   if (!S) return null;
   if (!host && (S.kicked || []).includes(pid)) return <Removed onExit={onExit} />;
   const track = TRACKS[S.track] || TRACKS[0];
@@ -174,6 +177,7 @@ export function TurboView({ room, pid, host, status, link, onExit, onClose, onPo
           {host && onClose ? <button className="b sm" onClick={onClose}>Close room</button> : <button className="b sm" onClick={onExit}>Leave</button>}
         </div></div>
       <p className="gen"><span className="genpulse" aria-hidden="true" />{track.icon} <b>{track.name}</b> · {S.laps} laps · {S.limitMs / 60000} min · {S.teams.length} teams of {TANK_PER_TEAM}{S.weapons ? ' · 🎁 weapons' : ' · no weapons'}</p>
+      <CrowdPanel room={room} S={S} pid={pid} host={host} />
       {host && S.phase !== 'lobby' && <CornerCode code={S.room} />}
       {S.phase === 'lobby' && (
         <div className="gamegrid">
@@ -238,7 +242,7 @@ export function TurboView({ room, pid, host, status, link, onExit, onClose, onPo
             <ol className="tankpodium">{S.teamRank.map((t, i) => <li key={t.id} style={{ '--tc': t.color }}><b>{['🥇', '🥈', '🥉', '4'][i]}</b> {t.name}<span>{t.points} pts</span></li>)}</ol>
             {S.fastest && <p className="small">⚡ Fastest lap: <b>{S.fastest.name}</b> · {fmtLap(S.res[S.fastest.pid].best)}</p>}
             {board}
-            {!host && <LiveGames except={S.room} />}
+            {host ? <RunItBack room={room} /> : <><p className="small">If the organiser runs it back, you join the new game by yourself.</p><LiveGames except={S.room} /></>}
           </div>
           <div className="side"><div className="panel"><h3>Teams</h3>{roster}</div></div>
         </div>

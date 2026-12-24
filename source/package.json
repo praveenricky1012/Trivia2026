@@ -1,6 +1,6 @@
 {
   "name": "raxy-gaming",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "Raxy-Gaming.PK: free multiplayer party games. One Cloudflare Worker serves the site, the API and every game room.",
   "scripts": {
     "build": "node build.mjs",

@@ -219,6 +219,7 @@ export function compute(script, logIn, now) {
   for (const [pid] of Object.entries(S.players)) S.players[pid].score = S.players[pid].score || 0;
 
   // where are we now?
+  S.startAt = tl ? tl.startAt : null;
   if (!tl || now < tl.startAt) { S.phase = 'lobby'; }
   else if (now >= tl.finalAt || !tl.segs.length) { S.phase = 'final'; S.i = script.qs.length; S.finalAt = tl.finalAt; }
   else {

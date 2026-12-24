@@ -5,6 +5,8 @@ import { TankGame, TANK_VIEW, ITEM_ICON } from './tank.js';
 import { ARENAS } from './tankmaps.js';
 import { TANK_PER_TEAM } from './boards.js';
 import { store, first, confetti, emojiBurst, Conn, SoundToggle, FullscreenButton, isFull, fullCanvasH, setFull, upgradeFull, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, poolList, forcedOf, CornerCode } from './ui.jsx';
+import { RunItBack, useRunItBack } from './rematch.jsx';
+import { CrowdPanel } from './crowdui.jsx';
 import { CommsDock, useComms } from './commsui.jsx';
 import { AvatarPicker, AvatarFace, savedAvatar } from './avatar.jsx';
 import { LiveGames } from './boardui.jsx';
@@ -129,6 +131,7 @@ export function TankView({ room, pid, host, status, link, onExit, onClose, onPos
   const kills = me ? S.kills[pid] : 0;
   useEffect(() => { if (kills) sfx('tank', 'kill'); }, [kills]);
   useEffect(() => { if (S && S.phase === 'over') { confetti(null, 200); if (me && S.winner === me.team) { sfx('tank', 'win'); emojiBurst(['🏆', '💥', '🎉', '👑'], null); } } }, [S && S.phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  useRunItBack(room, S, pid);
   if (!S) return null;
   if (!host && (S.kicked || []).includes(pid)) return <Removed onExit={onExit} />;
   const arena = ARENAS[S.arena] || ARENAS[0];
@@ -160,6 +163,7 @@ export function TankView({ room, pid, host, status, link, onExit, onClose, onPos
           {host && onClose ? <button className="b sm" onClick={onClose}>Close room</button> : <button className="b sm" onClick={onExit}>Leave</button>}
         </div></div>
       <p className="gen"><span className="genpulse" aria-hidden="true" />{arena.icon} <b>{arena.name}</b> · {S.limitMs / 60000} min · {S.teams.length} teams of {TANK_PER_TEAM}{S.ff ? ' · friendly fire ON' : ''}{S.storm ? ' · 🌀 storm' : ''}</p>
+      <CrowdPanel room={room} S={S} pid={pid} host={host} />
       {host && S.phase !== 'lobby' && <CornerCode code={S.room} />}
       {S.phase === 'lobby' && (
         <div className="gamegrid">
@@ -216,7 +220,7 @@ export function TankView({ room, pid, host, status, link, onExit, onClose, onPos
             {me && <p className={'verdict ' + (S.winner === me.team ? 'win' : 'lose')}>{S.winner === me.team ? 'Victory! Your team ruled the arena 💥' : S.winner ? 'Good fight! Rematch? 🔁' : 'Evenly matched!'}</p>}
             <ol className="tankpodium">{S.rank.map((t, i) => <li key={t.id} style={{ '--tc': t.color }}><b>{['🥇', '🥈', '🥉', '4'][i]}</b> {t.name}<span>{t.kills} kills · {t.deaths} deaths · {t.points} pts</span></li>)}</ol>
             {S.mvp && <p className="small">⭐ MVP: <b>{S.mvp.name}</b> · {S.kills[S.mvp.pid]} kills · {S.points[S.mvp.pid]} pts</p>}
-            {!host && <LiveGames except={S.room} />}
+            {host ? <RunItBack room={room} /> : <><p className="small">If the organiser runs it back, you join the new game by yourself.</p><LiveGames except={S.room} /></>}
           </div>
           <div className="side"><div className="panel"><h3>Teams</h3>{roster}</div></div>
         </div>

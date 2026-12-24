@@ -20,6 +20,8 @@ import { AvatarPicker, savedAvatar } from './avatar.jsx';
 import { CommsDock, useComms } from './commsui.jsx';
 import { sfx, brandChime } from './sfx.js';
 import { LobbyChat } from './lobbychat.jsx';
+import { CrowdPanel } from './crowdui.jsx';
+import { DailyCard, DailyView } from './daily.jsx';
 import { BoardView, anyReducer, ALL_PLAYER_TYPES, GAME_TYPES, DASH_TYPES, DEVIL_TYPES, TANK_TYPES, TURBO_TYPES, autoSkip, boardScript } from './games.jsx';
 import { TurboView, CarArt } from './turboview.jsx';
 import { TRACKS } from './turbomaps.js';
@@ -77,6 +79,7 @@ function HostScreen({ ctl, room, s, link, status, demo, onClose, fresh, onBank, 
         </div>
       </div>
       <Generating s={s} />
+      {!demo && <CrowdPanel room={room} S={s} pid={room.pid} host />}
       {s.phase !== 'final' && <HostTools ctl={ctl} s={s} onBank={onBank} />}
       {s.phase !== 'lobby' && s.phase !== 'final' && <p className="livenote">⏱️ The quiz runs on its own schedule. You can switch tabs or close this one: it keeps going for everyone, and results appear automatically.</p>}
 
@@ -200,6 +203,7 @@ function WatchView({ s, room, banner }) {
   return (
     <div className="pcard watchcard">
       <div className="watchbar"><span>👁️ Spectating</span>{banner}</div>
+      <CrowdPanel room={room} S={s} pid={room.pid} />
       {s.phase === 'lobby' && (<><h2>Waiting for the organiser to start ⏳</h2>
         <div className="pteams">{(s.teams || []).map((t) => <div key={t.id} className={'pteam t' + t.id}><h3>{t.name}</h3><div className="avs">{Object.entries(s.players).filter(([, p]) => p.team === t.id && !p.spect).map(([id, p]) => <span key={id} className="chip"><Av avatar={p.avatar} name={p.name} team={t.id} online={p.online} size={24} />{first(p.name)}</span>)}</div></div>)}</div></>)}
       {s.phase === 'intro' && s.intro && <><RoundProgress s={s} compact /><RoundIntro intro={s.intro} /></>}
@@ -883,6 +887,7 @@ function Landing({ go }) {
         </form>
       </section>
       <BoardFeed board={board} onJoin={(c) => go('join', c)} onWatch={(c) => go('watch', c)} />
+      <DailyCard go={go} />
       <LobbyChat />
       <GameShelf board={board} go={go} />
       <InstallApp />
@@ -913,7 +918,7 @@ function JoinAny({ room: code, onExit, watch }) {
   if (sc && (sc.type === 'ludo' || sc.type === 'snakes')) return <BoardView room={live.room} pid={pid} status={status} onExit={onExit} watchStart={watch} />;
   return <><PlayerScreen room={live.room} pid={pid} status={status} watchStart={watch} /><p className="center"><button className="link" onClick={onExit}>Leave</button></p></>;
 }
-const VIEW_TITLE = { home: APP, join: APP + ' · Play', host: APP + ' · Organiser' };
+const VIEW_TITLE = { home: APP, join: APP + ' · Play', host: APP + ' · Organiser', daily: APP + ' · Daily Challenge' };
 function App() {
   const parse = () => {
     // invite links: ?room=CODE (turned into #join-CODE so the address bar stays tidy)
@@ -921,13 +926,14 @@ function App() {
       const q = new URLSearchParams(location.search), rq = cleanCode(q.get('room'));
       if (q.has('room')) { q.delete('room'); const rest = q.toString(); window.history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + (CODE_RE.test(rq) ? '#join-' + rq : location.hash)); }
     } catch { /* old browser */ }
+    if (location.hash === '#daily') return { v: 'daily' };
     const m = location.hash.match(/^#(join|ludo|snakes|watch)-([A-Za-z0-9-]{4,12})$/); if (m && CODE_RE.test(m[2].toUpperCase())) return { v: 'join', room: m[2].toUpperCase(), watch: m[1] === 'watch' };
     return { v: 'home' };
   };
   const [route, setRoute] = useState(parse);
   useEffect(() => { const on = () => setRoute(parse()); addEventListener('hashchange', on); return () => removeEventListener('hashchange', on); }, []);
   useEffect(() => { document.title = VIEW_TITLE[route.v] || APP; }, [route.v]);
-  const go = (v, arg) => { if (v === 'join' || v === 'watch') { location.hash = v + '-' + arg; return; } setRoute({ v }); };
+  const go = (v, arg) => { if (v === 'join' || v === 'watch') { location.hash = v + '-' + arg; return; } if (v === 'daily') { location.hash = 'daily'; return; } setRoute({ v }); };
   const home = () => { if (location.hash) window.history.replaceState(null, '', location.pathname + location.search); setRoute({ v: 'home' }); };
   return (
     <>
@@ -940,6 +946,7 @@ function App() {
         {route.v === 'home' && <Landing go={go} />}
         {route.v === 'join' && !__PREVIEW__ && <div className="joinwrap"><JoinAny room={route.room} watch={!!route.watch} onExit={home} key={route.room + (route.watch ? '-w' : '')} /></div>}
         {route.v === 'host' && <RealHost onExit={home} />}
+        {route.v === 'daily' && !__PREVIEW__ && <DailyView onExit={home} />}
       </main>
       <footer className="foot">Developed by Praveen😉</footer>
       <canvas ref={(c) => { fx.canvas = c; }} className="confetti" aria-hidden="true" />

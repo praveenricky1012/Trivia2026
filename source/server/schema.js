@@ -11,9 +11,9 @@ const MAX_STR = 300, MAX_ARR = 64, MAX_KEYS = 28;
 
 // Event types that go into a room's permanent log (the game rules read these).
 export const LOGGED = new Set(['join', 'leave', 'team', 'ans', 'ready', 'spec', 'pair', 'pairOk', 'pairNo', 'roll', 'move', 'skip',
-  'emote', 'fin', 'kill', 'crate', 'boom', 'pick', 'car', 'lap', 'hit']);
+  'emote', 'fin', 'kill', 'crate', 'boom', 'pick', 'car', 'lap', 'hit', 'crowd']);
 // Messages that are only passed on (movement, shots, chat, voice set-up, reactions, presence).
-export const RELAYED = new Set(['pos', 'tc', 'tk', 'sm', 'st', 'stx', 'sh', 'chat', 'react', 'rtc', 'bye']);
+export const RELAYED = new Set(['pos', 'tc', 'tk', 'sm', 'st', 'stx', 'sh', 'chat', 'react', 'rtc', 'dc', 'bye']);
 // Organiser-only events (arrive on the organiser channel, wrapped).
 export const HOST_EVENTS = new Set(['start', 'end', 'adv', 'add', 'addTeam', 'move', 'kick', 'unkick', 'shuffleTeams', 'shuffleQs', 'spec', 'admit', 'vmute', 'vmuteAll']);
 
@@ -40,6 +40,7 @@ function plain(src, skip) {
 
 // Fields with stricter rules than "plain", per event type. Each returns the cleaned value or undefined (= reject).
 const RULES = {
+  crowd: { pick: (v) => (typeof v === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(v) ? v : undefined), name: (v) => (typeof v === 'string' && v.length <= 200 ? v.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 24) || 'Spectator' : undefined) },
   join: { name: (v) => { const s = str(v, 30); return s && s.trim() ? s.trim() : undefined; }, avatar: (v) => (v == null ? null : str(v, 16) !== undefined && !String(v).startsWith('data:') ? v : (str(v, 12000) && AVATAR.test(v) ? v : undefined)), team: (v) => (v == null ? null : str(v, 24)), cls: (v) => (v == null ? null : str(v, 24)) },
   ans: { qid: (v) => str(v, 64), a: (v) => (typeof v === 'string' ? str(v, 200) : int(v, 0, 9)), risk: bool },
   move: { token: (v) => int(v, 0, 5) },
@@ -51,7 +52,7 @@ const RULES = {
   lap: { lap: (v) => int(v, 0, 99), ms: (v) => num(v, 0, 3.6e6), sec: (v) => (Array.isArray(v) && v.length <= 3 && v.every((x) => num(x, -1, 3.6e6) !== undefined) ? v.slice() : undefined) },
   fin: { level: (v) => int(v, 0, 99), ms: (v) => num(v, 0, 3.6e6), coins: (v) => int(v, 0, 9999), stomps: (v) => int(v, 0, 9999), deaths: (v) => int(v, 0, 99999) },
 };
-const REQUIRED = { join: ['name'], ans: ['qid', 'a'], move: ['token'], team: ['team'], chat: ['text'], react: ['e'] };
+const REQUIRED = { crowd: ['pick'], join: ['name'], ans: ['qid', 'a'], move: ['token'], team: ['team'], chat: ['text'], react: ['e'] };
 
 // Voice set-up messages carry a session description or a network candidate: fixed shapes only.
 function rtcParts(m, out) {
@@ -85,6 +86,7 @@ export function cleanPlayerMsg(m, ctx) {
     const v = fn(m[k]); if (v === undefined) return null; out[k] = v;
   }
   for (const k of REQUIRED[t] || []) if (out[k] === undefined || out[k] === null) return null;
+  if (t === 'dc') { if (!['offer', 'answer', 'ice'].includes(out.k) || !rtcParts(m, out) || !PID.test(String(out.to || ''))) return null; }   // phone-to-phone link set-up: always to one phone
   if (t === 'rtc') { if (!['offer', 'answer', 'ice', 'hello', 'bye', 'state'].includes(out.k) && out.k !== undefined) return null; if (!rtcParts(m, out)) return null; if (out.to !== undefined && out.to !== '*' && !PID.test(String(out.to))) return null; }
   // the server, not the sender, decides these
   out.id = m.id; out.t = t;

@@ -67,7 +67,7 @@ function afterTurnKick(S, i, at, resetTurn) {
   else if (i === turnIdx) { S.turn = turnIdx % S.players.length; resetTurn(); S.deadline = at + TURN_MS; }
   else S.turn = turnIdx;
 }
-export const GAME_TYPES = ['join', 'leave', 'roll', 'move', 'skip', 'emote', 'ready', 'spec'];   // 'start' is organiser-only (signed)
+export const GAME_TYPES = ['join', 'leave', 'roll', 'move', 'skip', 'emote', 'ready', 'spec', 'crowd'];   // 'start' is organiser-only (signed)
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h; }
 const die = (seed, n) => 1 + (hash(seed + ':' + n) % 6);
 // The game server rolls the dice (e.r) so nobody can predict a roll; the seeded roll is only for the offline demo.
@@ -233,7 +233,7 @@ export const autoSkip = (S, room) => (S.deadline && (S.phase === 'roll' || S.pha
 /* ================= Office Dash: live platformer race ================= */
 // Each player runs the levels on their own device; this only keeps the race: who joined, when it started,
 // who finished which level in what time. Ranking: most levels finished, then lowest total time.
-export const DASH_TYPES = ['join', 'leave', 'fin', 'emote', 'ready', 'spec'];
+export const DASH_TYPES = ['join', 'leave', 'fin', 'emote', 'ready', 'spec', 'crowd'];
 export const DASH_LEVELS = [
   { id: 0, name: 'Monday Morning', icon: '☕' },
   { id: 1, name: 'Deadline Rush', icon: '⏰' },
@@ -303,7 +303,7 @@ export const dash = makeRace({ game: 'dash', defs: DASH_LEVELS, defaultLevels: [
   rank: (ra, rb) => rb.done.length - ra.done.length || rb.points - ra.points || ra.total - rb.total });
 
 /* ================= Devil's Door: troll platformer race (15 levels) ================= */
-export const DEVIL_TYPES = ['join', 'leave', 'fin', 'emote', 'ready', 'spec'];
+export const DEVIL_TYPES = ['join', 'leave', 'fin', 'emote', 'ready', 'spec', 'crowd'];
 export const DEVIL_LEVELS = [
   { id: 0, name: 'Floor Is Lying', icon: '🕳️' }, { id: 1, name: 'Surprise Spikes', icon: '📌' }, { id: 2, name: 'Wall Ambush', icon: '🧱' },
   { id: 3, name: 'Greedy Coin', icon: '🪙' }, { id: 4, name: 'Backwards Day', icon: '🔄' }, { id: 5, name: 'Trust Issues', icon: '👻' },
@@ -323,7 +323,7 @@ export const devil = makeRace({ game: 'devil', defs: DEVIL_LEVELS, defaultLevels
 // Each player drives their own tank on their device and shares its position several times a second (not logged).
 // The log keeps what decides the match: who joined which team, kills (reported by the tank that was destroyed),
 // broken crates, exploded barrels and claimed power-ups. Most kills wins; ties go to fewer deaths.
-export const TANK_TYPES = ['join', 'leave', 'team', 'pair', 'pairOk', 'pairNo', 'ready', 'spec', 'emote', 'kill', 'crate', 'boom', 'pick'];
+export const TANK_TYPES = ['join', 'leave', 'team', 'pair', 'pairOk', 'pairNo', 'ready', 'spec', 'emote', 'kill', 'crate', 'boom', 'pick', 'crowd'];
 export const TANK_TEAMS = [
   { id: 'A', name: 'Red Rhinos', color: '#ff5c6c' }, { id: 'B', name: 'Blue Bolts', color: '#3ab0ff' },
   { id: 'C', name: 'Green Geckos', color: '#34d399' }, { id: 'D', name: 'Gold Griffins', color: '#ffc83d' },
@@ -428,7 +428,7 @@ export function tankStorm(S, now, w, h) {
 // Each player drives their own car and shares its position several times a second (not logged). The log keeps the
 // race: teams and car classes, every finished lap (with its three sector times), weapon boxes taken, and hits taken
 // (reported by the car that was hit). Finishing places score for the team: 10, 8, 6, 5, 4, 3, 2, 1.
-export const TURBO_TYPES = ['join', 'leave', 'team', 'pair', 'pairOk', 'pairNo', 'ready', 'spec', 'emote', 'car', 'lap', 'pick', 'hit'];
+export const TURBO_TYPES = ['join', 'leave', 'team', 'pair', 'pairOk', 'pairNo', 'ready', 'spec', 'emote', 'car', 'lap', 'pick', 'hit', 'crowd'];
 export const TURBO_CLASSES = ['speed', 'drift', 'ram'];
 export const TURBO_ITEMS = ['missile', 'trap', 'shield', 'nitro'];
 export const TURBO_PLACE_PTS = [10, 8, 6, 5, 4, 3, 2, 1];

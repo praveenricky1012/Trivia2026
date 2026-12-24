@@ -4,6 +4,8 @@ import { DashGame, DASH_VIEW, levelWidth } from './dash.js';
 import { DevilGame, DEVIL_VIEW, levelWidth as devilWidth } from './devil.js';
 import { DASH_LEVELS, dashPoints, DEVIL_LEVELS, devilPoints } from './boards.js';
 import { store, first, confetti, emojiBurst, pickOne, Conn, WITTY, SoundToggle, FullscreenButton, isFull, setFull, upgradeFull, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, poolList, forcedOf, CornerCode } from './ui.jsx';
+import { RunItBack, useRunItBack } from './rematch.jsx';
+import { CrowdPanel } from './crowdui.jsx';
 import { CommsDock, useComms } from './commsui.jsx';
 import { LiveGames } from './boardui.jsx';
 import { Removed } from './games.jsx';
@@ -152,6 +154,7 @@ function RaceView({ kind, room, pid, host, status, link, onExit, onClose, onPost
   useEffect(() => { if (S && S.phase === 'over' && S.winner) { confetti(null, 220); if (S.winner === pid) { sfx(cfg.pack, 'finish'); emojiBurst(['🏆', '🥳', '👑', '🎉'], null); } else if (S.players.some((p) => p.pid === pid)) sfx('trivia', 'lose'); } }, [S && S.phase]); // eslint-disable-line react-hooks/exhaustive-deps
   const count = S && S.phase === 'countdown' ? Math.max(1, Math.ceil((S.startAt - room.now()) / 1000)) : null;
   useEffect(() => { if (count != null) sfx(cfg.pack, 'count'); }, [count]); // eslint-disable-line react-hooks/exhaustive-deps
+  useRunItBack(room, S, pid);
   if (!S) return null;
   if (!host && (S.kicked || []).includes(pid)) return <Removed onExit={onExit} />;
   const left = S.deadline ? Math.max(0, Math.ceil((S.deadline - room.now()) / 1000)) : null;
@@ -170,6 +173,7 @@ function RaceView({ kind, room, pid, host, status, link, onExit, onClose, onPost
           {host && onClose ? <button className="b sm" onClick={onClose}>Close room</button> : <button className="b sm" onClick={onExit}>Leave</button>}
         </div></div>
       <p className="gen"><span className="genpulse" aria-hidden="true" />Levels: <b>{S.levels.length > 5 ? `${S.levels.length} levels: ${cfg.defs[S.levels[0]].icon} ${cfg.defs[S.levels[0]].name} → … → ${cfg.defs[S.levels[S.levels.length - 1]].icon} ${cfg.defs[S.levels[S.levels.length - 1]].name}` : S.levels.map((i) => `${cfg.defs[i].icon} ${cfg.defs[i].name}`).join('  →  ')}</b> · {S.limitMs / 60000} min limit</p>
+      <CrowdPanel room={room} S={S} pid={pid} host={host} />
       {host && S.phase !== 'lobby' && <CornerCode code={S.room} />}
       {S.phase === 'lobby' && (
         <div className="gamegrid">
@@ -219,7 +223,7 @@ function RaceView({ kind, room, pid, host, status, link, onExit, onClose, onPost
                 <p className="kick">Final result</p>
                 <h2>{winner ? `🏆 ${winner.name} wins the race!` : 'Race over'}</h2>
                 {me && <p className={'verdict ' + (S.winner === pid ? 'win' : 'lose')}>{pickOne(S.winner === pid ? WITTY.win : WITTY.lose, pid + S.gid)}</p>}
-                {!host && <LiveGames except={S.room} />}
+                {host ? <RunItBack room={room} /> : <><p className="small">If the organiser runs it back, you join the new game by yourself.</p><LiveGames except={S.room} /></>}
               </>) : me ? (<><h2>You finished! 🎉</h2><p className="small">⭐ {r.points} points · {fmt(r.total)} · {kind === 'devil' ? `💀 ${r.deaths}` : `☕ ${r.coins}`}. Watch the others finish…</p></>)
                 : <><h2>Live race 🏁</h2><p className="small">{host ? 'Your racers are on their way. The board updates live.' : 'The race is on!'}</p></>}
               {count != null && <div className="countdown big" key={count}>{count}</div>}

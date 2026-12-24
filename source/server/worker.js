@@ -8,13 +8,14 @@
 import { Auth } from './auth.js';
 import { Room } from './room.js';
 import { Lobby } from './lobby.js';
+import { Daily } from './daily.js';
 import { json, originOk, readCookie, sessionCookie, clearCookie, clientIp, SECURITY_HEADERS } from './security.js';
 import DEMO_BANK from '../data/demo_bank.json';
 
 // the practice demo's questions are public, so real games never use them
 const DEMO_IDS = new Set(DEMO_BANK.questions.map((q) => q.id));
 
-export { Auth, Room, Lobby };
+export { Auth, Room, Lobby, Daily };
 
 const CODE = /^[A-Z0-9][A-Z0-9-]{2,10}[A-Z0-9]$/;
 const auth = (env) => env.AUTH.get(env.AUTH.idFromName('organiser'));
@@ -48,6 +49,17 @@ async function api(req, env, url) {
     const s = await auth(env).check(token, req.headers.get('x-csrf-token') || '');
     if (s.ok) await auth(env).logout(token);
     return json({ ok: true }, 200, { 'set-cookie': clearCookie() });
+  }
+  // Daily Challenge: guests, no login (the Daily object checks each player's device key)
+  if (path.startsWith('/api/daily')) {
+    const sub = path.slice('/api/daily'.length) || '/info';
+    if (!['/info', '/start', '/answer', '/next'].includes(sub) || (sub === '/info') !== (method === 'GET')) return json({ error: 'not found' }, 404);
+    const headers = { 'x-raxy-ip': clientIp(req), 'content-type': 'application/json' };
+    let bodyText;
+    if (method === 'POST') { const b = await body(req); if (!b) return json({ error: 'bad request' }, 400); bodyText = JSON.stringify({ pid: b.pid, pk: b.pk, name: b.name, i: b.i, a: b.a }); if (bodyText.length > 2000) return json({ error: 'too big' }, 413); }
+    const stub = env.DAILY.get(env.DAILY.idFromName('daily'));
+    const r = await stub.fetch(new Request('https://daily' + sub + (sub === '/info' ? '?pid=' + encodeURIComponent(url.searchParams.get('pid') || '') : ''), { method, headers, body: bodyText }));
+    return new Response(await r.text(), { status: r.status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...SECURITY_HEADERS } });
   }
   // everything below: organiser only
   const csrf = method === 'GET' ? undefined : req.headers.get('x-csrf-token') || '';

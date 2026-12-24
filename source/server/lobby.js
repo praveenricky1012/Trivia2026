@@ -18,6 +18,13 @@ const NAME_OK = /^[\p{L}\p{N}][\p{L}\p{N} ._'-]{0,22}[\p{L}\p{N}.]?$/u;
 const RESERVED = /\b(organi[sz]er|admin|moderator|host|raxy|system|official)\b/i;
 
 export const cleanText = (s) => (typeof s === 'string' ? s.replace(BAD_CHARS, '').replace(/\s+/g, ' ').trim() : '');
+// a guest's display name: 2 to 24 letters or numbers, nothing posing as the organiser
+export function checkName(name) {
+  const n = cleanText(name);
+  if (n.length < 2 || n.length > 24 || !NAME_OK.test(n)) return { error: 'Pick a name of 2 to 24 letters or numbers.' };
+  if (RESERVED.test(n)) return { error: 'That name is reserved. Pick another.' };
+  return { name: n };
+}
 export function checkLine(name, text, host) {
   const n = cleanText(name), t = cleanText(text);
   if (!t) return { error: 'Type a message first.' };

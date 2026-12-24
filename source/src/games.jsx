@@ -4,6 +4,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { compute } from './core.js';
 import { store, first, confetti, emojiBurst, pickOne, Conn, FullscreenButton, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, poolList, forcedOf, CornerCode } from './ui.jsx';
+import { RunItBack, useRunItBack } from './rematch.jsx';
+import { CrowdPanel } from './crowdui.jsx';
 import { CommsDock, useComms } from './commsui.jsx';
 import { LiveGames } from './boardui.jsx';
 import { AvatarPicker, AvatarFace, savedAvatar } from './avatar.jsx';
@@ -248,6 +250,7 @@ export function BoardView({ room, pid, host, status, link, onExit, onClose, onPo
     else if (ev.kind === 'capture' || ev.kind === 'ladder' || ev.kind === 'six') emojiBurst(ev.kind === 'capture' ? ['😈', '💥', '👋'] : ev.kind === 'ladder' ? ['🪜', '🚀', '✨'] : ['🎲', '6️⃣', '🔥'], boardRef.current);
     else if (ev.kind === 'snake') emojiBurst(['🐍', '😱', '💨'], boardRef.current);
   }, [lastN]); // eslint-disable-line react-hooks/exhaustive-deps
+  useRunItBack(room, S, pid);
   if (!S) return null;
   if (!host && (S.kicked || []).includes(pid)) return <Removed onExit={onExit} />;
   const code = S.room, title = game === 'ludo' ? '🎲 Ludo' : '🐍 Snakes & Ladders';
@@ -321,7 +324,8 @@ export function BoardView({ room, pid, host, status, link, onExit, onClose, onPo
               {joined && <div className="emotes" role="group" aria-label="Send a reaction">{['😂', '😱', '🔥', '👏', '😈', '🙏'].map((e) => <button key={e} type="button" onClick={() => room.act('emote', { emoji: e })} aria-label={'Send ' + e}>{e}</button>)}</div>}
             </div>
           )}
-          {S.phase === 'over' && !host && <LiveGames except={S.room} />}
+          {S.phase === 'over' && (host ? <RunItBack room={room} /> : <><p className="small">If the organiser runs it back, you join the new game by yourself.</p><LiveGames except={S.room} /></>)}
+          <CrowdPanel room={room} S={S} pid={pid} host={host} />
           <ul className="feed gfeed">{S.events.map((e, i) => <li key={e.at + '-' + i} className={'k-' + (e.kind || '')}>{e.text}</li>)}</ul>
         </div>
       </div>

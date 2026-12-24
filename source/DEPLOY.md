@@ -6,8 +6,8 @@ Your address will be `https://raxy-gaming.<your-account>.workers.dev`. No card, 
 ## One-time setup (about 10 minutes)
 
 1. **Create a free Cloudflare account** at dash.cloudflare.com/sign-up.
-2. **Pick your workers.dev name.** In the dashboard open *Workers & Pages*. The first time, Cloudflare asks you to
-   choose a subdomain (for example `raxy`). Your site will then be `raxy-gaming.raxy.workers.dev`.
+2. **Note your workers.dev name.** Cloudflare gives every account a free `<name>.workers.dev` address
+   automatically; it shows in *Workers & Pages*. Your site will be `raxy-gaming.<name>.workers.dev`.
 3. **Copy your Account ID.** It is on the right side of *Workers & Pages* (or any domain's overview page).
 4. **Make an API token.** *My Profile → API Tokens → Create Token →* use the **"Edit Cloudflare Workers"**
    template → *Continue → Create Token*. Copy it once; Cloudflare won't show it again.
@@ -43,6 +43,8 @@ out every organiser session on every device at once.
 - lint and unit tests
 - starts the real Worker and runs the attack suite (`test/attack.mjs`): forged moves, stolen ids, cross-site
   requests, CSRF, floods, oversized and malformed messages, hidden answers, security headers
+- runs the Crowd Mode, Daily Challenge and plausibility checks (`test/crowd40.mjs`, `test/daily42.mjs`,
+  `test/plausible44.mjs`)
 - runs the lobby chat attack suite (`test/lobby37.mjs`): links, impersonation, hidden characters, slow mode,
   mutes, guests trying organiser controls, floods and per-network limits
 
@@ -56,9 +58,36 @@ The questions live in Cloudflare storage, not in this repo. On the organiser das
 
 - 100,000 requests a day for Worker code and 100,000 for game rooms (messages players send count); static files
   are free and unlimited. Limits reset at 05:30 India time.
+- Action games send movement phone to phone when every screen is linked, so a race costs the server only its
+  results. Strict networks that block direct links fall back to the server automatically.
+- The Daily Challenge costs about 21 requests per player per day; its questions are fetched once a day.
 - The lobby chat opens its connection only when a guest taps Open chat, and idle connections sleep for free.
 - A 30-player trivia game uses a few thousand requests. Fast action games (Turbo Drift, Tank Fire) send many
   movement messages; Phase 4 moves those to direct phone-to-phone links so they don't count.
+
+## Running it day to day
+
+| Task | How |
+|---|---|
+| See if it's healthy | Open `/api/health` on your address: it shows `{"ok":true,"questions":N}` (a count only). |
+| Watch errors and refused results | Cloudflare dashboard → *Workers & Pages → raxy-gaming → Logs* (observability is on). Refused race results show as `refused fin …` or `refused lap …`. |
+| Undo a bad release | Cloudflare dashboard → *raxy-gaming → Deployments* → pick the previous version → *Rollback* (instant). Then fix forward with a new commit. |
+| Back up the questions | Organiser dashboard → Trivia setup → **Download a backup**. Do it after every big import. |
+| Restore questions | **Add questions from a file** with a backup; duplicates are skipped, so it is safe to re-import. |
+| Rotate the organiser password | Change the `ORGANISER_PASSWORD` secret in GitHub and re-run the workflow. Every session ends. |
+| Rotate the Cloudflare token | Make a new token (same template), update `CLOUDFLARE_API_TOKEN`, then delete the old token in Cloudflare. |
+| Something is being abused | The organiser can mute or remove people in the lobby chat and in rooms. For a flood, every socket is rate-limited and capped per network automatically. |
+| Free plan running out | Daily limits reset at 05:30 India time. The dashboard's *Metrics* tab shows requests and Durable Object usage. |
+
+## What the stress test showed
+
+`test/stress46.mjs` runs several races with every racer sending positions through the server (the worst case,
+when phones can't link directly), a busy lobby chat, Daily Challenge traffic and one client flooding a room.
+Results are in the Phase 5 report of the blueprint doc. Run it against your local copy:
+
+```
+BASE=http://localhost:8787 PW=your-local-password ROOMS=4 PLAYERS=8 SECS=30 node test/stress46.mjs
+```
 
 ## Running it on your own computer
 

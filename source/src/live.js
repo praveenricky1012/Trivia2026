@@ -31,7 +31,7 @@ async function verifyStr(pubJwk, str, sig) {
   const ck = sig + str.length; if (verifyCache.has(ck)) return verifyCache.get(ck);
   try { const k = await subtle().importKey('jwk', pubJwk, ALG, false, ['verify']); const ok = await subtle().verify(SIG, k, unb64(sig), new TextEncoder().encode(str)); verifyCache.set(ck, ok); return ok; } catch { return false; }
 }
-export const TRIVIA_PLAYER_TYPES = ['join', 'team', 'ans', 'ready', 'spec', 'pair', 'pairOk', 'pairNo'];
+export const TRIVIA_PLAYER_TYPES = ['join', 'team', 'ans', 'ready', 'spec', 'pair', 'pairOk', 'pairNo', 'crowd'];
 const HOST_EVENTS = new Set(['start', 'end', 'adv', 'add', 'addTeam', 'move', 'kick', 'unkick', 'shuffleTeams', 'shuffleQs', 'spec', 'admit', 'vmute', 'vmuteAll']);
 
 export class LiveRoom {
@@ -39,6 +39,7 @@ export class LiveRoom {
   // reducer(script, log, now) → view (defaults to the trivia core); playerTypes: event types players may send;
   // autoAct(view, room) → an event the referee should send (e.g. skip an idle player's turn)
   constructor({ net, room, pid, role, keys, mode, reducer, playerTypes, autoAct }) {
+    if (net && net.server && !net.meshPid) net.meshPid = pid;   // phone-to-phone movement links use this id
     this.reducer = reducer || compute; this.playerTypes = new Set(playerTypes || TRIVIA_PLAYER_TYPES); this.autoAct = autoAct || null;
     this.net = net; this.room = room; this.pid = pid; this.role = role; this.keys = keys || null; this.mode = mode || 'relay';
     this.script = null; this.scriptRaw = null; this.scriptV = -1; this.events = new Map(); this.wraps = new Map();
