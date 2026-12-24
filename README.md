@@ -4,7 +4,7 @@ Free live team games: a quiz the organiser runs while everyone plays from their 
 Emoji Quiz, Ludo, Snakes & Ladders, Office Dash (a live platformer race) and Devil's Door (a troll platformer race), Tank Fire (a team tank arena) and Turbo Drift (team racing with combat).
 Every room has live voice chat, text chat and emoji reactions.
 
-**Play:** your Cloudflare address, `https://raxy-gaming.<your-account>.workers.dev` (see [DEPLOY.md](source/DEPLOY.md)).
+**Play:** https://raxy-gaming.praveenricky10121995.workers.dev (the old GitHub Pages address forwards there).
 Everything runs free on Cloudflare: one Worker serves the site, the API and every game room.
 
 ## What's in this repo
