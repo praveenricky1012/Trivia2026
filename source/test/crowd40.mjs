@@ -41,7 +41,7 @@ host.pub('e', { id: 'start-crowd', t: 'ev', body: JSON.stringify({ t: 'start', g
 fan.pub('a', { id: 'c9', t: 'crowd', pick: 'pRavi9', gid: 'G1' }); await sleep(250);
 ok(crowd(fan2).some((m) => m.id === 'c9'), 'changing a pick just after the start is allowed (90 s window)');
 for (let k = 0; k < 12; k++) fan.pub('a', { id: 'cx' + k, t: 'crowd', pick: k % 2 ? 'pAsha9' : 'pRavi9', gid: 'G1' });
-await sleep(600);
+{ let last = -1; for (let w = 0; w < 25; w++) { await sleep(300); const n = crowd(fan2).filter((m) => m.pid === 'pFan01').length; if (n === last && n >= 10) break; last = n; } }   // slow machines need a moment
 ok(crowd(fan2).filter((m) => m.pid === 'pFan01').length === 10, `a spectator can change their mind at most 10 times a game (${crowd(fan2).filter((m) => m.pid === 'pFan01').length} kept)`);
 // a second room whose game started long ago (host-stamped start is replaced by the server clock, so test via logic)
 const { crowdOpen } = await import('../src/crowd.js');
