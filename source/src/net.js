@@ -41,7 +41,7 @@ export function serverInfo() {
 import { DataMesh, MESH_TYPES, ACTION_GAMES } from './mesh.js';
 
 const PING_MS = 25000;
-const meshAllowed = () => { try { return !/[?&]mesh=0/.test(location.search); } catch { return true; } };
+const meshAllowed = () => { try { return !/[?&]mesh=0/.test(location.search) && !(window.MCT_CONFIG && window.MCT_CONFIG.mesh === false); } catch { return true; } };   // config.js can switch it off: window.MCT_CONFIG = { mesh: false }
 export class ServerNet {
   // who: { pid, pk } — this device's player id and private key (players); the organiser is known by its cookie
   constructor(srv, room, who) { this.server = true; this.srv = srv; this.room = room; this.who = who || null; this.meshPid = (who && who.pid) || null; this.mesh = null; this.presence = null; this.handlers = {}; this.seen = new Map(); this.out = []; this.closed = false; this.retry = 0; this.isHost = false; }

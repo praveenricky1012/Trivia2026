@@ -48,6 +48,12 @@ who is online. If the organiser's tab sleeps or closes, the game carries on and 
 - **Phone-to-phone movement:** in action games, positions travel directly between phones when every screen is linked;
   the server still checks every result and refuses impossible level and lap times.
 
+## Checked and stress-tested (v4.2.1)
+
+A full audit, an accessibility scan and a stress test ran before release: see the Phase 5 audit table in
+[SECURITY.md](SECURITY.md) and the day-to-day runbook in [DEPLOY.md](source/DEPLOY.md) (health check, rollback,
+question backups, password and token rotation).
+
 ## Questions
 
 - Never repeated, within a game or in later games.

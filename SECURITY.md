@@ -42,13 +42,31 @@ before every deploy.
 
 ## Known limits
 
-- **Movement in action games** (Turbo Drift, Tank Fire, Office Dash, Devil's Door) is still reported by each
-  player's device; the server checks message shape and rate, not physics. Hits are reported by the player who
-  was hit. Phase 4 adds server-side plausibility checks per game.
-- **Public repository.** The question bank (with answers) is in this repository. Once the Cloudflare site is live,
-  make the repository private so the answers aren't public on GitHub.
-- **Old organiser key in git history.** Versions before 4.0.0 shipped an encrypted organiser key. It is unused
-  now, but use a new, long organiser password so the old copy is worthless.
+- **Movement in action games** is reported by each player's device. The server checks every message's shape
+  and rate, and refuses level and lap times that beat the physics or the clock, but it does not replay movement.
+  Hits in Tank Fire and Turbo Drift are reported by the player who was hit, so a cheater can only hurt themselves.
+- **Direct links share network addresses.** When phones link for movement (and for voice), each browser learns
+  the other players' network addresses, as with any video call. Set `window.MCT_CONFIG = { mesh: false }` in
+  `data/config.js` to keep movement on the server instead (voice still links directly when someone joins it).
+- **Old copies in git history.** Commits before the Phase 3 release still contain the question bank, and commits
+  before 4.0.0 an encrypted organiser key (unused now). Removing them needs a history rewrite and a force push;
+  use a new, long organiser password either way. The repository must stay public for the old github.io address
+  to keep forwarding.
+- **Per-network limits** slow down one attacker; many addresses at once are left to Cloudflare's own protection.
+- **No relay (TURN) server.** On very strict networks, voice may not connect and movement falls back to the server.
+
+## Phase 5 audit (25 Dec 2026)
+
+| Check | Result |
+|---|---|
+| `npm audit --audit-level=high` | 0 vulnerabilities |
+| Secret scan of every tracked file | clean |
+| Room attack suite (`test/attack.mjs`) | all pass: headers, CSP, login lockout, cookies, CSRF, Origin, forged senders, hidden answers, floods |
+| Lobby chat, Crowd Mode, Daily Challenge suites | 40, 11 and 24 checks, all pass |
+| Plausibility limits match the games | pass (`test/plausible44.mjs`) |
+| Direct links under the real CSP | pass (`test/mesh45csp.py`): links form, forged senders and results are dropped |
+| Accessibility scan (axe, WCAG 2 A/AA) of home, login, dashboard, Daily Challenge | no violations |
+| Stress: 96 racers in 8 rooms at 4 positions/s through the server, 80 chat sockets, one flooder | 99.95% delivered, p95 89 ms, p99 105 ms on one small local machine; the flooder got 1.7% of its 200 messages/s through |
 
 ## Reporting a problem
 

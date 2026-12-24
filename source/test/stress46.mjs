@@ -33,7 +33,7 @@ for (let r = 0; r < ROOMS; r++) {
   const players = [];
   for (let k = 0; k < PLAYERS; k++) {
     const pid = 'p' + rid(), s = await sock('/ws/room/' + code); s.pid = pid; s.got = 0;
-    s.on = (m) => { if (m.op === 'msg' && m.topic === 'a' && m.msg && m.msg.t === 'pos' && m.msg.pid !== pid) { s.got++; received++; if (m.msg.sent) lat.push(Date.now() - m.msg.sent); } };
+    s.on = (m) => { if (m.op === 'msg' && m.topic === 'a' && m.msg && m.msg.t === 'pos' && m.msg.pid !== pid && !String(m.msg.id).startsWith('fl')) { s.got++; received++; if (m.msg.sent) lat.push((Date.now() % 1e9) - m.msg.sent); } };
     s.send({ op: 'hello', pid, pk: KEY() }); players.push(s);
   }
   await sleep(300);
@@ -52,7 +52,7 @@ let floodSent = 0, floodSeen = 0; rooms[0].players[0].on = ((orig) => (m) => { i
 console.log(`running: ${ROOMS} rooms × ${PLAYERS} racers at ${RATE}/s, ${CHATTERS} chat sockets, 1 flooder, ${SECS} s`);
 const t0 = Date.now(); let dailyOk = 0, dailyMs = [];
 const tick = setInterval(() => {
-  for (const r of rooms) for (const s of r.players) { s.pub('a', { id: rid(), t: 'pos', x: Math.random() * 2000, y: 100, vx: 2, vy: 0, lv: 0, sent: Date.now() }); sent++; }
+  for (const r of rooms) for (const s of r.players) { s.pub('a', { id: rid(), t: 'pos', x: Math.random() * 2000, y: 100, vx: 2, vy: 0, lv: 0, sent: Date.now() % 1e9 }); sent++; }   // (numbers above 1e12 are refused by the message checks)
 }, 1000 / RATE);
 const fl = setInterval(() => { for (let i = 0; i < 20; i++) { flood.pub('a', { id: 'fl' + rid(), t: 'pos', x: 1, y: 1 }); floodSent++; } }, 100);
 const talk = setInterval(() => { const s = chat[Math.floor(Math.random() * chat.length)]; s.send({ op: 'say', name: 'Load Tester', text: 'hello ' + rid() }); }, 500);

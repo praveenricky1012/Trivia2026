@@ -20,7 +20,7 @@ function Board({ info, me }) {
   if (!info || !info.board) return null;
   return (
     <div className="dboard">
-      <h3>Today’s board <small>{info.played} played</small></h3>
+      <h2 className="h3">Today’s board <small>{info.played} played</small></h2>
       {!info.board.length ? <p className="small">No scores yet. Be the first!</p> : (
         <ol>{info.board.map((r, k) => <li key={k} className={me && r.name === me.name && r.score === me.score ? 'me' : ''}><b>{['🥇', '🥈', '🥉'][k] || k + 1}</b><span>{r.name}</span><small>{r.right}/10 · {fmtS(r.ms)}</small><em>{r.score}</em></li>)}</ol>)}
     </div>
@@ -91,7 +91,7 @@ export function DailyView({ onExit }) {
           <div className="dqtop"><span className="pillcode">{q.i + 1} / {q.of}</span><span className="small">{q.category}</span><b className="dscore">{score} pts</b></div>
           <div className={'dtimer' + (left <= 5 ? ' low' : '')} aria-live="off"><i style={{ width: (100 * left) / q.secs + '%' }} /><span>{left} s</span></div>
           {q.emoji && <p className="emoji big">{q.emoji}</p>}
-          <h2 className="qtitle">{q.prompt}</h2>
+          <h1 className="qtitle">{q.prompt}</h1>
           <div className="opts" role="group" aria-label="Answers">{q.options.map((o, k) => {
             const cls = res ? (k === res.answer ? ' right' : k === res.pick ? ' wrong' : ' dim') : '';
             return <button key={k} type="button" className={'opt o' + k + cls} disabled={!!res || busy} onClick={() => answer(k)}><span className="ol">{'ABCD'[k]}</span>{o}</button>;
