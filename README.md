@@ -48,6 +48,12 @@ who is online. If the organiser's tab sleeps or closes, the game carries on and 
 - **Phone-to-phone movement:** in action games, positions travel directly between phones when every screen is linked;
   the server still checks every result and refuses impossible level and lap times.
 
+## New questions every night (v4.3.0)
+
+At midnight India time the server fetches fresh questions from two free public trivia sites: the Daily Challenge
+gets ten questions no earlier day has used, and the organiser's bank gets up to 40 new ones (India-focused, global
+and Fact or Fiction), skipping anything it already has, so live quizzes never repeat a question.
+
 ## Checked and stress-tested (v4.2.1)
 
 A full audit, an accessibility scan and a stress test ran before release: see the Phase 5 audit table in

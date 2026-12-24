@@ -50,7 +50,10 @@ out every organiser session on every device at once.
 
 ## The question bank
 
-The questions live in Cloudflare storage, not in this repo. On the organiser dashboard (Trivia setup):
+The questions live in Cloudflare storage, not in this repo. Every night at 00:01 India time a scheduled job
+(a free Cloudflare cron trigger) adds up to 40 fresh questions from The Trivia API and Open Trivia DB, skipping
+anything already in the bank, and prepares a Daily Challenge set that no earlier day has used. The organiser
+dashboard shows how many arrived last night. On the organiser dashboard (Trivia setup):
 **Add questions from a file** imports a JSON list (duplicates and near-duplicates are skipped) and
 **Download a backup** saves the whole bank as a private file. Keep backups private: they contain the answers.
 

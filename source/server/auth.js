@@ -3,10 +3,12 @@
 import { DurableObject } from 'cloudflare:workers';
 import { checkPassword, randomToken, sha256, sameText, SESSION_SECONDS, SESSION_MAX_SECONDS } from './security.js';
 import { findDuplicate, quickId } from '../src/dedupe.js';
+import { fingerprint } from './refresh.js';
 import SEED from './seed-bank.js';
 
 const ROUNDS = new Set(['weird', 'decode', 'factfiction', 'office', 'brain', 'rapid']);
 const DIFFS = new Set(['easy', 'moderate', 'hard']);
+const NIGHTLY_MAX = 40;   // new questions added each night
 // A question as the game expects it, or null. Everything is length-limited and typed.
 export function cleanQuestion(q) {
   if (!q || typeof q !== 'object' || Array.isArray(q)) return null;
@@ -40,6 +42,7 @@ export class Auth extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS retired (id TEXT PRIMARY KEY)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS online (id TEXT PRIMARY KEY, q TEXT NOT NULL)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS questions (id TEXT PRIMARY KEY, q TEXT NOT NULL, added INTEGER NOT NULL)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)`);
   }
 
   // ---- the question bank lives here (Cloudflare storage), not in the website or the repository
@@ -56,10 +59,24 @@ export class Auth extends DurableObject {
     return this.sql.exec('SELECT q FROM questions ORDER BY added, id').toArray().map((r) => { try { return JSON.parse(r.q); } catch { return null; } }).filter(Boolean);
   }
   // Organiser adds questions from a file: every one is checked, and duplicates or near-duplicates are skipped.
-  async importQuestions(list, demoIds = []) {
+  // the nightly job: today's fresh questions from the public sites, minus anything the Daily Challenge has shown
+  async refreshBank(list, demoIds = [], excludeFps = [], errors = []) {
+    const skip = new Set(excludeFps);
+    const ok = (Array.isArray(list) ? list : []).filter((q) => q && !skip.has(fingerprint(q.question, q.correctAnswer)));
+    // a balanced handful each night (India-focused, global, fact-or-fiction in turn), so the bank stays a sensible size
+    const groups = [ok.filter((q) => q.format !== 'tf' && q.region === 'india'), ok.filter((q) => q.format !== 'tf' && q.region !== 'india'), ok.filter((q) => q.format === 'tf')], keep = [];
+    while (groups.some((g) => g.length)) for (const g of groups) if (g.length) keep.push(g.shift());
+    const r = await this.importQuestions(keep, demoIds, NIGHTLY_MAX);
+    const info = { at: Date.now(), added: r.added, offered: keep.length, total: r.total, errors: errors.slice(0, 5) };
+    this.sql.exec('INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', 'refresh', JSON.stringify(info));
+    return info;
+  }
+  async lastRefresh() { const r = this.sql.exec('SELECT v FROM meta WHERE k = ?', 'refresh').toArray()[0]; return r ? JSON.parse(r.v) : null; }
+  async importQuestions(list, demoIds = [], max = 500) {
     this.ensureBank();
     const have = await this.bankQuestions(), demo = new Set(demoIds), added = [], skipped = []; let invalid = 0;
     for (const raw of (Array.isArray(list) ? list : []).slice(0, 500)) {
+      if (added.length >= max) break;
       const q = cleanQuestion({ ...raw, id: undefined }); if (!q) { invalid++; continue; }
       const dup = findDuplicate(q, have.concat(added)); if (dup) { skipped.push({ question: q.question.slice(0, 120), why: dup.why }); continue; }
       if (demo.has(q.id) || this.sql.exec('SELECT 1 FROM questions WHERE id = ?', q.id).toArray().length) { skipped.push({ question: q.question.slice(0, 120), why: 'already in the bank' }); continue; }

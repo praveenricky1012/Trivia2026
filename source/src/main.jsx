@@ -508,6 +508,7 @@ function HostSetup({ onOpen, demo, presetMode }) {
         </>)}
         <div className="bankinfo" data-testid="bankinfo">
           <span>🧠 <b>{stats.fresh}</b> unplayed questions left of <b>{stats.total}</b> (🇮🇳 {stats.reg.india} · 🌍 {stats.reg.global}){bank.onlineCount ? ` · ${bank.onlineCount} fetched online` : ''}{bank.retiredCount ? ` · ${bank.retiredCount} deleted after resets` : ''}</span>
+          {!demo && bankSync.refreshed && <span className="small refreshnote">🌙 New questions arrive every night: last night added <b>{bankSync.refreshed.added}</b> ({new Date(bankSync.refreshed.at).toLocaleDateString()}). Questions never repeat.</span>}
           <span className="bankbtns">
             <button type="button" className="link" onClick={() => setShowFetch(!showFetch)} aria-expanded={showFetch}>Fetch New Questions Online</button>
             {!demo && <ImportQuestions onDone={() => setVer((v) => v + 1)} />}

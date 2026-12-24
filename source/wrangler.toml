@@ -41,6 +41,10 @@ new_sqlite_classes = ["Lobby"]
 tag = "v3"
 new_sqlite_classes = ["Daily"]
 
+# Every night at 00:01 India time (18:31 UTC): fresh Daily Challenge questions and new questions for the bank.
+[triggers]
+crons = ["31 18 * * *"]
+
 [observability]
 enabled = true
 

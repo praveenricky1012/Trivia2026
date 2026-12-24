@@ -6,10 +6,11 @@ import { history, retired, online, PLAYED_KEY, setBank } from './questions.js';
 
 export const bankSync = {
   enabled: () => true,
+  refreshed: null,   // the last nightly refresh: { at, added, total }
   // after login: fetch the question bank and merge the server's history into this browser
   async load() {
     const qb = await api('/api/qbank'); if (!qb.ok) return false;
-    setBank(qb.data);
+    setBank(qb.data); bankSync.refreshed = qb.data.refreshed || null;
     const b = await api('/api/bank');
     if (b.ok) {
       const d = b.data;

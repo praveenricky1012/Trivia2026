@@ -38,7 +38,7 @@ export function DailyCard({ go }) {
       <div className="dcbody">
         <span className="mood">Every day</span>
         <h3>Daily Challenge</h3>
-        <p className="small">Ten questions, the same for everyone today. One go, 15 seconds each, faster answers score more.{info ? ` ${info.played} played today.` : ''}</p>
+        <p className="small">Ten new questions every day, never repeated, the same for everyone. One go, 15 seconds each, faster answers score more.{info ? ` ${info.played} played today.` : ''}</p>
       </div>
       <button type="button" className={'b ' + (done ? '' : 'go')} onClick={() => go('daily')} disabled={__PREVIEW__}>{done ? `Your score: ${info.mine.score} · see the board` : 'Play today’s challenge'}</button>
     </section>
@@ -102,7 +102,7 @@ export function DailyView({ onExit }) {
         <h1 className="h2">{fin.rank <= 3 ? ['🥇', '🥈', '🥉'][fin.rank - 1] : '🎉'} {fin.score} points</h1>
         <p>You got <b>{fin.right} of {fin.of}</b> right in {fmtS(fin.ms)}. You’re <b>#{fin.rank}</b> of {fin.played} today.</p>
         <Board info={fin} me={{ name: name.trim(), score: fin.score }} />
-        <p className="small">A new challenge opens at midnight (India time).</p>
+        <p className="small">A new set of questions, never used before, opens at midnight (India time).</p>
       </>)}
       {stage === 'done' && info && info.mine && (<>
         <h1 className="h2">You’ve played today ✅</h1>

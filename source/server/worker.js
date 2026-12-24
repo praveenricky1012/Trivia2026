@@ -9,6 +9,7 @@ import { Auth } from './auth.js';
 import { Room } from './room.js';
 import { Lobby } from './lobby.js';
 import { Daily } from './daily.js';
+import { fetchFresh } from './refresh.js';
 import { json, originOk, readCookie, sessionCookie, clearCookie, clientIp, SECURITY_HEADERS } from './security.js';
 import DEMO_BANK from '../data/demo_bank.json';
 
@@ -75,7 +76,7 @@ async function api(req, env, url) {
   }
   if (path === '/api/qbank' && method === 'GET') {   // the bank comes from Cloudflare storage
     const qs = (await auth(env).bankQuestions()).filter((q) => !DEMO_IDS.has(q.id));
-    return json({ version: 4, questions: qs }, 200, { 'cache-control': 'private, no-store' });
+    return json({ version: 4, questions: qs, refreshed: await auth(env).lastRefresh() }, 200, { 'cache-control': 'private, no-store' });
   }
   if (path === '/api/qbank/import' && method === 'POST') {
     const b = await body(req); if (!b || !Array.isArray(b.questions)) return json({ error: 'Send a list of questions.' }, 400);
@@ -98,7 +99,18 @@ async function socket(req, env, code, lobby = false) {
   return stub.fetch(new Request(`https://room/ws?code=${encodeURIComponent(code)}`, { headers }));
 }
 
+// Every night at midnight India time: fresh, never-repeated questions for the Daily Challenge and the organiser's bank
+export async function nightly(env) {
+  const { questions, errors } = await fetchFresh(env);
+  const daily = env.DAILY.get(env.DAILY.idFromName('daily'));
+  const d = await (await daily.fetch(new Request('https://daily/prepare', { method: 'POST', headers: { 'x-raxy-internal': 'nightly', 'content-type': 'application/json' }, body: JSON.stringify({ questions: questions.filter((q) => q.format === 'mc') }) }))).json();
+  const r = await auth(env).refreshBank(questions, [...DEMO_IDS], d.seen || [], errors);
+  console.log('nightly refresh', JSON.stringify({ daily: { day: d.day, count: d.count, source: d.source }, bank: r }));
+  return { daily: d.day, bank: r };
+}
+
 export default {
+  async scheduled(controller, env, ctx) { ctx.waitUntil(nightly(env)); },
   async fetch(req, env) {
     const url = new URL(req.url);
     try {

@@ -1,7 +1,7 @@
 // Raxy-Gaming.PK Daily Challenge: one Durable Object. Ten questions a day, the same for everyone (India time),
 // one attempt per player, scored and timed by the server, with a daily leaderboard.
-//  • questions come from a free public trivia site, fetched once a day by the server; if it can't be reached,
-//    the public practice questions are used (never the organiser's private bank)
+//  • questions come from free public trivia sites, fetched once a day by the server, and never repeat an earlier
+//    day's question; if the sites can't be reached, unused public practice questions fill in (never the private bank)
 //  • the answer key never leaves the server; each question is sent only after the previous one is answered,
 //    and the time to answer is measured here
 //  • one run per player id per day; at most a few runs per network per day; guests prove their id with their
@@ -11,10 +11,10 @@ import { validPid, validKey } from './schema.js';
 import { sha256, json } from './security.js';
 import { checkName } from './lobby.js';
 import DEMO_BANK from '../data/demo_bank.json';
+import { fetchFresh, pickFresh, toDaily } from './refresh.js';
 
 export const DAILY_COUNT = 10, DAILY_SECS = 15;
 const GRACE_MS = 1500, RUNS_PER_NET = 6, BOARD = 20, RATE = 2, BURST = 15;
-const SOURCE = 'https://the-trivia-api.com/v2/questions?limit=10&difficulties=easy,medium&regions=IN';
 
 // the day in India (UTC+5:30), as YYYY-MM-DD
 export const dayOf = (t) => new Date(t + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
@@ -23,22 +23,9 @@ function seeded(day) { let h = 2166136261; for (const c of day) h = Math.imul(h 
 function shuffle(list, rnd) { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const plain = (s, n) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, n) : '');
 
-// the trivia site's answer, shaped as our questions; anything odd is dropped
-export function fromTriviaApi(list, day) {
-  const rnd = seeded(day + ':opts');
-  if (!Array.isArray(list)) return [];
-  return list.map((q) => {
-    const text = plain(q && q.question && q.question.text, 300), right = plain(q && q.correctAnswer, 120);
-    const wrong = Array.isArray(q && q.incorrectAnswers) ? q.incorrectAnswers.map((x) => plain(x, 120)).filter(Boolean).slice(0, 3) : [];
-    if (!text || !right || wrong.length !== 3) return null;
-    const options = shuffle([right, ...wrong], rnd);
-    return { prompt: text, options, a: options.indexOf(right), category: plain(String(q.category || 'General').replace(/_/g, ' '), 40), fact: '' };
-  }).filter(Boolean);
-}
 export function fromPractice(day) {
   const rnd = seeded(day);
-  return shuffle(DEMO_BANK.questions.filter((q) => q.format !== 'tf' && Array.isArray(q.options) && q.options.length === 4), rnd).slice(0, DAILY_COUNT).map((q) => ({
-    prompt: q.question, emoji: q.emoji || '', options: q.options.slice(), a: q.options.indexOf(q.correctAnswer), category: q.category, fact: plain(q.funFact, 240) }));
+  return shuffle(DEMO_BANK.questions.filter((q) => q.format !== 'tf' && Array.isArray(q.options) && q.options.length === 4), rnd);   // bank-shaped, in a fixed order for the day
 }
 const publicQ = (q, i) => ({ i, prompt: q.prompt, emoji: q.emoji || '', options: q.options, category: q.category, secs: DAILY_SECS, of: DAILY_COUNT });
 export const points = (correct, ms) => (correct ? 100 + Math.round(50 * Math.max(0, 1 - ms / (DAILY_SECS * 1000))) : 0);
@@ -50,20 +37,29 @@ export class Daily extends DurableObject {
     const sql = ctx.storage.sql;
     sql.exec(`CREATE TABLE IF NOT EXISTS days (day TEXT PRIMARY KEY, qs TEXT NOT NULL, source TEXT NOT NULL)`);
     sql.exec(`CREATE TABLE IF NOT EXISTS keys (pid TEXT PRIMARY KEY, pkh TEXT NOT NULL)`);
+    sql.exec(`CREATE TABLE IF NOT EXISTS seen (fp TEXT PRIMARY KEY, day TEXT NOT NULL)`);   // every question ever used, so no day repeats another
     sql.exec(`CREATE TABLE IF NOT EXISTS runs (day TEXT NOT NULL, pid TEXT NOT NULL, iph TEXT NOT NULL, name TEXT NOT NULL, qi INTEGER NOT NULL, score INTEGER NOT NULL, ms INTEGER NOT NULL, right INTEGER NOT NULL, served INTEGER NOT NULL, done INTEGER NOT NULL, PRIMARY KEY (day, pid))`);
   }
   now() { return Date.now(); }
   sql(q, ...a) { return this.ctx.storage.sql.exec(q, ...a).toArray(); }
 
-  async questions(day) {
+  async questions(day, candidates) {
     const row = this.sql('SELECT qs, source FROM days WHERE day = ?', day)[0];
     if (row) return { qs: JSON.parse(row.qs), source: row.source };
-    let qs = [], source = 'practice';
-    try {
-      const r = await fetch(SOURCE, { headers: { accept: 'application/json' }, cf: { cacheTtl: 0 } });
-      if (r.ok) { const text = await r.text(); if (text.length < 200000) qs = fromTriviaApi(JSON.parse(text), day); }
-    } catch { /* the site is down: use the practice set */ }
-    if (qs.length >= DAILY_COUNT) { qs = qs.slice(0, DAILY_COUNT); source = 'the-trivia-api.com'; } else qs = fromPractice(day);
+    const seen = new Set(this.sql('SELECT fp FROM seen').map((r) => r.fp));
+    let list = candidates, source = 'public trivia sites';
+    if (!list) { try { list = (await fetchFresh(this.env)).questions; } catch { list = []; } }
+    let qs = pickFresh(list || [], seen);
+    if (qs.length < DAILY_COUNT) {   // the sites were down or ran dry: unused practice questions fill in, then the least recently used
+      const more = pickFresh(fromPractice(day), new Set([...seen, ...qs.map((q) => q.fp)]), DAILY_COUNT - qs.length);
+      qs = qs.concat(more); source = qs.length ? (more.length === qs.length ? 'practice set' : 'mixed') : 'practice set';
+      if (qs.length < DAILY_COUNT) {
+        const old = this.sql('SELECT fp FROM seen ORDER BY day ASC').map((r) => r.fp), have = new Set(qs.map((q) => q.fp));
+        const pool = fromPractice(day).map(toDaily).filter((q) => q.a >= 0 && !have.has(q.fp)).sort((x, y) => old.indexOf(x.fp) - old.indexOf(y.fp));
+        qs = qs.concat(pool.slice(0, DAILY_COUNT - qs.length));
+      }
+    }
+    for (const q of qs) this.sql('INSERT INTO seen (fp, day) VALUES (?, ?) ON CONFLICT(fp) DO UPDATE SET day = excluded.day', q.fp, day);
     this.sql('INSERT OR IGNORE INTO days (day, qs, source) VALUES (?, ?, ?)', day, JSON.stringify(qs), source);
     this.sql('DELETE FROM days WHERE day < ?', dayOf(this.now() - 8 * 86400000));
     return this.questions(day);
@@ -94,6 +90,11 @@ export class Daily extends DurableObject {
     if (req.method === 'GET' && url.pathname === '/info') {
       const pid = url.searchParams.get('pid') || '', mine = validPid(pid) ? this.sql('SELECT name, score, ms, right, done, qi FROM runs WHERE day = ? AND pid = ?', day, pid)[0] : null;
       return json({ day, count: DAILY_COUNT, secs: DAILY_SECS, ...this.board(day), mine: mine ? { ...mine, rank: mine.done ? this.rankOf(day, mine.score, mine.ms) : null } : null });
+    }
+    if (req.method === 'POST' && url.pathname === '/prepare' && req.headers.get('x-raxy-internal') === 'nightly') {   // the nightly job only (not reachable from the website)
+      let b = {}; try { b = await req.json(); } catch { /* no candidates: fetch here */ }
+      const { qs, source } = await this.questions(day, Array.isArray(b.questions) ? b.questions : undefined);
+      return json({ day, count: qs.length, source, seen: this.sql('SELECT fp FROM seen').map((r) => r.fp) });
     }
     if (req.method !== 'POST') return json({ error: 'not found' }, 404);
     if (this.limited(ip)) return json({ error: 'Slow down a little.' }, 429, { 'retry-after': '5' });
