@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { DashGame, DASH_VIEW, levelWidth } from './dash.js';
 import { DevilGame, DEVIL_VIEW, levelWidth as devilWidth } from './devil.js';
 import { DASH_LEVELS, dashPoints, DEVIL_LEVELS, devilPoints } from './boards.js';
-import { store, first, confetti, emojiBurst, pickOne, Conn, WITTY, SoundToggle, FullscreenButton, isFull, setFull, upgradeFull, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, poolList, forcedOf } from './ui.jsx';
+import { store, first, confetti, emojiBurst, pickOne, Conn, WITTY, SoundToggle, FullscreenButton, isFull, setFull, upgradeFull, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, poolList, forcedOf, CornerCode } from './ui.jsx';
 import { CommsDock, useComms } from './commsui.jsx';
 import { LiveGames } from './boardui.jsx';
 import { Removed } from './games.jsx';
@@ -170,12 +170,13 @@ function RaceView({ kind, room, pid, host, status, link, onExit, onClose, onPost
           {host && onClose ? <button className="b sm" onClick={onClose}>Close room</button> : <button className="b sm" onClick={onExit}>Leave</button>}
         </div></div>
       <p className="gen"><span className="genpulse" aria-hidden="true" />Levels: <b>{S.levels.length > 5 ? `${S.levels.length} levels: ${cfg.defs[S.levels[0]].icon} ${cfg.defs[S.levels[0]].name} → … → ${cfg.defs[S.levels[S.levels.length - 1]].icon} ${cfg.defs[S.levels[S.levels.length - 1]].name}` : S.levels.map((i) => `${cfg.defs[i].icon} ${cfg.defs[i].name}`).join('  →  ')}</b> · {S.limitMs / 60000} min limit</p>
+      {host && S.phase !== 'lobby' && <CornerCode code={S.room} />}
       {S.phase === 'lobby' && (
         <div className="gamegrid">
           <div className="panel dashintro">
             <h3>How to play</h3>
             <ul className="howto">{cfg.howto.map((h) => <li key={h} dangerouslySetInnerHTML={{ __html: h }} />)}</ul>
-            {host && <InviteBox link={link} code={S.room} onPost={onPost} />}
+            {host && <InviteBox link={link} code={S.room} onPost={onPost} players={(S.players || []).map((p) => ({ pid: p.pid, name: p.name, avatar: p.avatar, team: p.team }))} />}
           </div>
           <div className="side"><div className="panel">
             <h3>Racers ({S.players.length}/16)</h3>

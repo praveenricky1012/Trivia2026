@@ -1,6 +1,6 @@
 {
-  "name": "M&C Trivia",
-  "short_name": "M&C Trivia",
+  "name": "Raxy-Gaming.PK",
+  "short_name": "Raxy",
   "description": "Live team games for the office: trivia, emoji quiz, Ludo, Snakes & Ladders, Office Dash, Devil's Door, Tank Fire and Turbo Drift. Play in the app or the browser, in the same rooms.",
   "id": "./",
   "start_url": "./",
@@ -8,8 +8,8 @@
   "display": "standalone",
   "display_override": ["fullscreen", "standalone"],
   "orientation": "any",
-  "background_color": "#0a0f24",
-  "theme_color": "#0a0f24",
+  "background_color": "#0B0D12",
+  "theme_color": "#0B0D12",
   "categories": ["games", "entertainment"],
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

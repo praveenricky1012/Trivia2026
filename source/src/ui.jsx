@@ -1,5 +1,5 @@
-// Shared screen pieces for M&C Trivia.
-import React, { useState, useEffect, useMemo } from 'react';
+// Shared screen pieces for Raxy-Gaming.PK.
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { DIFFS, RISK_LOSS, getBank, online } from './questions.js';
 import { FETCH_ROUNDS, fetchNewQuestions } from './online.js';
 import { TEAM_IDS } from './core.js';
@@ -7,7 +7,17 @@ import { AvatarFace } from './avatar.jsx';
 import { audio, sfx } from './sfx.js';
 import qrcode from 'qrcode-generator';
 
-export const APP = 'M&C Trivia';
+export const APP = 'Raxy-Gaming.PK';
+// the brand mark: a saffron tile, a bold R and a mint spark (same drawing as the app icon)
+export function Logo({ size = 40 }) {
+  return (
+    <svg className="logo" width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      <rect width="100" height="100" rx="24" fill="#FF9F1C" />
+      <path fill="#0B0D12" fillRule="evenodd" d="M27 22H58C71 22 78 30 78 39C78 47 72.5 53 64.5 54.5L76 78H60L50 56.5H42V78H27ZM42 34.5V44.5H56.5C60.5 44.5 63 42.5 63 39.5C63 36.5 60.5 34.5 56.5 34.5Z" />
+      <circle cx="82" cy="20" r="6" fill="#2EE6C5" />
+    </svg>
+  );
+}
 export const DEFAULT_ROSTER = ['Anjum Banu', 'Bharat Kumar', 'Bharath Selvarajan', 'Indira Chivukula', 'Kondapalakala Praveen', 'Mahesh Venkatayya Jala',
   'Mirza Burhanuddin', 'Parshapogu Vijay Paul', 'Rachakonda Gnaneswar', 'Rindu Kondaparthy', 'Sandhya Akkinapalli', 'Saptarshi Roy',
   'Sayantan Sarkar (SAM)', 'Subba Tejasree Gunda', 'Yendru Raj Kumar', 'Zainab Fatima'];
@@ -446,22 +456,66 @@ export const poolList = (pool) => Object.entries(pool || {}).map(([pid, p]) => (
 // voice: who the organiser muted (for the talk bar)
 export const forcedOf = (S, hostPid) => ({ set: Object.keys((S && S.vmuted) || {}), all: !!(S && S.muteAll), exempt: [hostPid] });
 // invite: copy link + QR code to scan with a phone camera
-export function InviteBox({ link, code, onPost }) {
+// a room code split into easy chunks for reading aloud and across a room: FRIDAY-99 → FRIDAY 99, MMAHSA → MMA HSA
+export const codeChunks = (code) => (String(code).includes('-') ? String(code).split('-').filter(Boolean) : String(code).match(/.{1,3}/g) || []);
+// the TV / projector view: huge chunked code, a big QR and the players arriving live
+export function BigScreen({ link, code, players = [], onClose }) {
+  const ref = useRef(null);
+  const svg = useMemo(() => { try { const q = qrcode(0, 'M'); q.addData(link); q.make(); return q.createSvgTag({ cellSize: 8, margin: 1, scalable: true }); } catch { return ''; } }, [link]);
+  useEffect(() => {
+    const el = ref.current; if (el) el.focus();
+    const key = (e) => { if (e.key === 'Escape') onClose(); };
+    addEventListener('keydown', key);
+    try { if (el && el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().catch(() => {}); } catch { /* not allowed here */ }
+    return () => { removeEventListener('keydown', key); try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch { /* fine */ } };
+  }, [onClose]);
+  let host = ''; try { host = new URL(link).host; } catch { /* keep blank */ }
+  const shown = players.slice(0, 24);
+  return (
+    <div className="bigscreen" role="dialog" aria-modal="true" aria-label={`Join room ${code} on the big screen`} tabIndex={-1} ref={ref}>
+      <div className="bshead"><span className="bsbrand"><Logo size={44} /><span>Raxy<b>-Gaming</b><i>.PK</i></span></span>
+        <button type="button" className="b bsclose" onClick={onClose} aria-label="Close the big screen view">✕ Close</button></div>
+      <div className="bsmain">
+        <div className="bsjoin">
+          <p className="bsstep"><span>1</span> Open <b>{host}</b> on your phone</p>
+          <p className="bsstep"><span>2</span> Enter the room code</p>
+          <div className="bscode" aria-label={`Room code ${code.split('').join(' ')}`}>{codeChunks(code).map((c, i) => <span key={i} className="bschunk">{c.split('').map((ch, j) => <b key={j}>{ch}</b>)}</span>)}</div>
+          <p className="bsor">or scan the code with your camera →</p>
+        </div>
+        {svg && <div className="bsqr" role="img" aria-label={`QR code to join room ${code}`} dangerouslySetInnerHTML={{ __html: svg }} />}
+      </div>
+      <div className="bsplayers" aria-live="polite">
+        <p className="bscount"><i className="dot" aria-hidden="true" />{players.length ? `${players.length} joined` : 'Waiting for the first player…'}</p>
+        <ul>{shown.map((p) => <li key={p.pid || p.name}><Av name={p.name} avatar={p.avatar} team={p.team} size={52} /><span>{p.name}</span></li>)}
+          {players.length > shown.length && <li className="more">+{players.length - shown.length}</li>}</ul>
+      </div>
+    </div>
+  );
+}
+// during play the organiser's screen keeps the code in a corner, so latecomers can still join or watch
+export function CornerCode({ code }) {
+  return <div className="cornercode" aria-label={`Room code ${code}`}><small>Join</small><b>{code}</b></div>;
+}
+export function InviteBox({ link, code, onPost, players }) {
   const [posted, setPosted] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [big, setBig] = useState(false);
   const svg = useMemo(() => { try { const q = qrcode(0, 'M'); q.addData(link); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch { return ''; } }, [link]);
   const copy = async () => { if (await copyText(link)) { setCopied(true); setTimeout(() => setCopied(false), 2000); } };
   const share = async () => { try { await navigator.share({ title: 'Join my game', text: `Room ${code}`, url: link }); } catch { copy(); } };
+  const closeBig = useCallback(() => setBig(false), []);
   return (
     <div className="invite">
       {svg && <div className="qr" role="img" aria-label={`QR code to join room ${code}`} dangerouslySetInnerHTML={{ __html: svg }} />}
       <div className="invx">
         <p className="kick">Invite players</p>
         <p className="code big">{code}</p>
-        <div className="row"><button type="button" className="b" onClick={copy}>{copied ? 'Copied!' : 'Copy link'}</button>{typeof navigator !== 'undefined' && navigator.share && <button type="button" className="b" onClick={share}>Share…</button>}
+        <div className="row"><button type="button" className="b" onClick={copy}>{copied ? 'Copied!' : 'Copy link'}</button>{typeof navigator !== 'undefined' && navigator.share && <button type="button" className="b" onClick={share}>Share</button>}
+          <button type="button" className="b bigbtn" onClick={() => { sfx('ui', 'pop'); setBig(true); }}>📺 Big screen</button>
           {onPost && <button type="button" className="b go" disabled={posted} onClick={async () => { if (await onPost()) setPosted(true); }}>{posted ? '📣 Posted' : '📣 Post to dashboard'}</button>}</div>
-        <p className="small">Scan the code with a phone camera, or open the link and enter the room code.</p>
+        <p className="small">Scan the code with a phone camera, or open the link and enter the room code. On a TV or projector, use 📺 Big screen.</p>
       </div>
+      {big && <BigScreen link={link} code={code} players={players || []} onClose={closeBig} />}
     </div>
   );
 }

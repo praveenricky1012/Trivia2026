@@ -20,10 +20,18 @@ class_name = "Room"
 name = "AUTH"
 class_name = "Auth"
 
+[[durable_objects.bindings]]
+name = "LOBBY"
+class_name = "Lobby"
+
 # SQLite-backed Durable Objects are the kind the free plan allows.
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room", "Auth"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Lobby"]
 
 [observability]
 enabled = true

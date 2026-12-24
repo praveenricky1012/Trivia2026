@@ -1,4 +1,4 @@
-// M&C Trivia: near-duplicate detection, shared by the browser (online fetch) and the import tools.
+// Raxy-Gaming.PK: near-duplicate detection, shared by the browser (online fetch) and the import tools.
 // Plain JavaScript with no dependencies, so the same file runs in Node and in the page.
 
 const STOP = new Set(('a an the of is are was were what which who whom how does do did in on at to for with but can cant cannot never its it this that these those called ' +

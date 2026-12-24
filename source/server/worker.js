@@ -2,23 +2,23 @@
 //  • Static files (the site) are served by Cloudflare straight from the assets folder, with headers from _headers.
 //  • /api/*  organiser login, logout, session check, question history and the question bank (organiser only)
 //  • /ws/room/CODE  a game socket, handed to that room's Durable Object
+//  • /ws/lobby  the live lobby chat (one Durable Object, organiser moderation)
 // Only this site may call the API or open sockets (Origin check). The organiser is recognised by an HttpOnly
 // session cookie; organiser-changing requests also need the CSRF token from the session.
 import { Auth } from './auth.js';
 import { Room } from './room.js';
+import { Lobby } from './lobby.js';
 import { json, originOk, readCookie, sessionCookie, clearCookie, clientIp, SECURITY_HEADERS } from './security.js';
-import FULL_BANK from '../data/quiz_bank.json';
 import DEMO_BANK from '../data/demo_bank.json';
 
 // the practice demo's questions are public, so real games never use them
 const DEMO_IDS = new Set(DEMO_BANK.questions.map((q) => q.id));
-const QUIZ_BANK = { ...FULL_BANK, questions: FULL_BANK.questions.filter((q) => !DEMO_IDS.has(q.id)) };
 
-export { Auth, Room };
+export { Auth, Room, Lobby };
 
 const CODE = /^[A-Z0-9][A-Z0-9-]{2,10}[A-Z0-9]$/;
 const auth = (env) => env.AUTH.get(env.AUTH.idFromName('organiser'));
-const MAX_BODY = 256 * 1024;
+const MAX_BODY = 512 * 1024;   // a question file of a few hundred questions
 
 async function body(req) {
   const len = Number(req.headers.get('content-length') || 0); if (len > MAX_BODY) return null;
@@ -38,6 +38,7 @@ async function api(req, env, url) {
     if (!r.ok) return json({ error: r.error }, r.status, r.retryAfter ? { 'retry-after': String(r.retryAfter) } : {});
     return json({ ok: true, csrf: r.csrf, expiresIn: r.expiresIn }, 200, { 'set-cookie': sessionCookie(r.token, r.expiresIn) });
   }
+  if (path === '/api/health' && method === 'GET') return json({ ok: true, questions: await auth(env).bankCount() });   // a count only: no question text
   if (path === '/api/session' && method === 'GET') {
     const s = await auth(env).check(token);
     if (!s.ok) return json({ ok: false }, 200, token ? { 'set-cookie': clearCookie() } : {});
@@ -60,19 +61,27 @@ async function api(req, env, url) {
     const text = await r.text(); if (text.length > 300000) return json({ error: 'too big' }, 502);
     try { return json(JSON.parse(text)); } catch { return json({ error: 'bad answer from the trivia site' }, 502); }
   }
-  if (path === '/api/qbank' && method === 'GET') return json(QUIZ_BANK, 200, { 'cache-control': 'private, no-store' });
+  if (path === '/api/qbank' && method === 'GET') {   // the bank comes from Cloudflare storage
+    const qs = (await auth(env).bankQuestions()).filter((q) => !DEMO_IDS.has(q.id));
+    return json({ version: 4, questions: qs }, 200, { 'cache-control': 'private, no-store' });
+  }
+  if (path === '/api/qbank/import' && method === 'POST') {
+    const b = await body(req); if (!b || !Array.isArray(b.questions)) return json({ error: 'Send a list of questions.' }, 400);
+    return json(await auth(env).importQuestions(b.questions, [...DEMO_IDS]));
+  }
   if (path === '/api/bank' && method === 'GET') return json(await auth(env).bankGet());
   if (path === '/api/bank' && method === 'POST') { const b = await body(req); if (!b) return json({ error: 'bad request' }, 400); const r = await auth(env).bankOp(b); return json(r, r.ok ? 200 : 400); }
   return json({ error: 'not found' }, 404);
 }
 
-async function socket(req, env, code) {
+async function socket(req, env, code, lobby = false) {
   if (req.headers.get('upgrade') !== 'websocket') return json({ error: 'expected a WebSocket' }, 426);
   if (!originOk(req, env)) return json({ error: 'This connection did not come from this site.' }, 403);
   const s = await auth(env).check(readCookie(req));
   const headers = new Headers(req.headers);
   for (const k of [...headers.keys()]) if (k.startsWith('x-raxy-')) headers.delete(k);   // never trust these from outside
   headers.set('x-raxy-host', s.ok ? '1' : '0'); headers.set('x-raxy-ip', clientIp(req));
+  if (lobby) return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch(new Request('https://lobby/ws', { headers }));
   const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
   return stub.fetch(new Request(`https://room/ws?code=${encodeURIComponent(code)}`, { headers }));
 }
@@ -84,6 +93,7 @@ export default {
       if (url.pathname.startsWith('/api/')) return await api(req, env, url);
       const m = url.pathname.match(/^\/ws\/room\/([A-Z0-9-]{4,12})$/);
       if (m && CODE.test(m[1])) return await socket(req, env, m[1]);
+      if (url.pathname === '/ws/lobby') return await socket(req, env, null, true);
       if (url.pathname.startsWith('/ws/')) return json({ error: 'not found' }, 404);
       // anything else is a static file; Cloudflare serves those before the Worker runs, so this is a miss
       if (env.ASSETS) { const r = await env.ASSETS.fetch(req); const out = new Response(r.body, r); for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v); return out; }

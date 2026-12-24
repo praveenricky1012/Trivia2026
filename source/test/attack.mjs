@@ -42,10 +42,18 @@ const code = () => 'ATK' + Math.random().toString(36).slice(2, 7).toUpperCase().
 {
   ok((await fetch(B + '/quiz_bank.js')).status === 404, 'quiz_bank.js is not published');
   ok((await call('/api/qbank')).status === 401, '/api/qbank without login: refused');
-  const bank = JSON.parse(readFileSync('data/quiz_bank.json', 'utf8')), demo = new Set(JSON.parse(readFileSync('data/demo_bank.json', 'utf8')).questions.map((q) => q.id));
-  const real = bank.questions.filter((q) => !demo.has(q.id) && q.question.length > 40).slice(0, 25);
+  // the bank lives in Cloudflare storage; read it as the organiser (a fresh test server gets the placeholder test bank first)
+  const L = await login(); let qs = (await (await call('/api/qbank', { cookie: L.cookie })).json()).questions || [];
+  if (qs.length < 25) {
+    const fx = JSON.parse(readFileSync('test/fixtures/test_bank.json', 'utf8')).questions.slice(0, 40);
+    await call('/api/qbank/import', { method: 'POST', body: { questions: fx }, cookie: L.cookie, csrf: L.csrf });
+    qs = (await (await call('/api/qbank', { cookie: L.cookie })).json()).questions || [];
+  }
+  const demo = new Set(JSON.parse(readFileSync('data/demo_bank.json', 'utf8')).questions.map((q) => q.id));
+  const real = qs.filter((q) => !demo.has(q.id) && q.question.length > 30).slice(0, 25);
+  ok(real.length >= 20, `the organiser's bank answers from storage (${qs.length} questions)`);
   const files = readdirSync('site').filter((f) => /\.(js|html|css)$/.test(f)); const all = files.map((f) => readFileSync('site/' + f, 'utf8')).join('\n');
-  ok(real.every((q) => !all.includes(q.question.slice(0, 40))), `none of ${real.length} sampled real questions appear in the site's files`);
+  ok(real.every((q) => !all.includes(q.question.slice(0, 30))), `none of ${real.length} sampled real questions appear in the site's files`);
 }
 // ---- 3. organiser login: lockout, cookie flags
 {

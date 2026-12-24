@@ -1,5 +1,5 @@
 // "Fetch New Questions Online": pulls fresh questions from The Trivia API (multiple choice) and
-// Open Trivia DB (fact-or-fiction, and fallback), converts them to the M&C Trivia format and drops duplicates.
+// Open Trivia DB (fact-or-fiction, and fallback), converts them to the Raxy-Gaming.PK format and drops duplicates.
 import { findDuplicate, quickId } from './dedupe.js';
 import { shuffle } from './questions.js';
 

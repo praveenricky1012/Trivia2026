@@ -11,14 +11,15 @@ import {
   APP, DEFAULT_ROSTER, FUN_NAMES, ALL_DIFFS, store, myPid, myKey, first, teamOf, copyText, fx, confetti,
   Av, Scoreboard, Countdown, NextIn, Conn, Answered, RoundProgress, Leaderboard, RoundIntro, QMeta, QBody, Fact, Feed, Podium, DiffPicker,
   FetchPanel, HostTools, QueueBox, WITTY, pickOne, Generating, AwayNote, emojiBurst, winnerOf, SoundToggle, FullscreenButton,
-  KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, forcedOf,
+  KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, forcedOf, Logo, CornerCode,
 } from './ui.jsx';
 import { useBoard, BoardFeed, BoardEditor, LiveGames } from './boardui.jsx';
 import { InstallApp, registerApp } from './installapp.jsx';
 import { cleanCode, validCode, funCode, CODE_RE } from './board.js';
 import { AvatarPicker, savedAvatar } from './avatar.jsx';
 import { CommsDock, useComms } from './commsui.jsx';
-import { sfx } from './sfx.js';
+import { sfx, brandChime } from './sfx.js';
+import { LobbyChat } from './lobbychat.jsx';
 import { BoardView, anyReducer, ALL_PLAYER_TYPES, GAME_TYPES, DASH_TYPES, DEVIL_TYPES, TANK_TYPES, TURBO_TYPES, autoSkip, boardScript } from './games.jsx';
 import { TurboView, CarArt } from './turboview.jsx';
 import { TRACKS } from './turbomaps.js';
@@ -27,7 +28,7 @@ import { ARENAS } from './tankmaps.js';
 import { DashView, DevilView } from './dashview.jsx';
 import { DEVIL_LEVELS } from './boards.js';
 import { DASH_LEVELS } from './boards.js';
-import { login as orgLogin, resume as orgResume, logout as orgLogout } from './auth.js';
+import { login as orgLogin, resume as orgResume, logout as orgLogout, api as orgApi } from './auth.js';
 
 /* global __PREVIEW__, __PUBLIC_URL__ */
 
@@ -79,11 +80,12 @@ function HostScreen({ ctl, room, s, link, status, demo, onClose, fresh, onBank, 
       {s.phase !== 'final' && <HostTools ctl={ctl} s={s} onBank={onBank} />}
       {s.phase !== 'lobby' && s.phase !== 'final' && <p className="livenote">⏱️ The quiz runs on its own schedule. You can switch tabs or close this one: it keeps going for everyone, and results appear automatically.</p>}
 
+      {!demo && s.phase !== 'lobby' && s.phase !== 'final' && <CornerCode code={s.room} />}
       {s.phase === 'lobby' && (
         <div className="lobby">
           {!demo && (
             <div className="joinbox">
-              <InviteBox link={link} code={s.room} onPost={onPost} />
+              <InviteBox link={link} code={s.room} onPost={onPost} players={players.filter(([, p]) => !p.spect && !p.placeholder && p.online).map(([id, p]) => ({ pid: id, name: p.name, avatar: p.avatar, team: p.team }))} />
               <p className="kick">Players join here</p>
               <div className="joinrow"><input readOnly value={link} onFocus={(e) => e.target.select()} aria-label="Join link" /><button className="b" onClick={copy}>{copied ? 'Copied!' : 'Copy link'}</button></div>
               <p className="small">Or open the game link and enter room code <b className="code">{s.room}</b></p>
@@ -504,6 +506,7 @@ function HostSetup({ onOpen, demo, presetMode }) {
           <span>🧠 <b>{stats.fresh}</b> unplayed questions left of <b>{stats.total}</b> (🇮🇳 {stats.reg.india} · 🌍 {stats.reg.global}){bank.onlineCount ? ` · ${bank.onlineCount} fetched online` : ''}{bank.retiredCount ? ` · ${bank.retiredCount} deleted after resets` : ''}</span>
           <span className="bankbtns">
             <button type="button" className="link" onClick={() => setShowFetch(!showFetch)} aria-expanded={showFetch}>Fetch New Questions Online</button>
+            {!demo && <ImportQuestions onDone={() => setVer((v) => v + 1)} />}
             {!confirmReset && <button type="button" className="link" onClick={() => setConfirmReset(true)} disabled={played.size === 0 || resetting}>Reset &amp; load fresh questions</button>}
           </span>
         </div>
@@ -557,7 +560,7 @@ const siteBase = () => (/^https?:$/.test(location.protocol) ? location.origin + 
 const HOSTABLE = [
   { id: 'trivia', icon: '🧠', name: 'Trivia Quiz', blurb: 'Team rounds, India/Global mix, difficulty' },
   { id: 'emoji', icon: '😜', name: 'Emoji Quiz', blurb: 'Movies, words, phrases and places from emojis' },
-  { id: 'ludo', icon: '🎲', name: 'Ludo', blurb: '2 to 4 players online' },
+  { id: 'ludo', icon: '🎲', name: 'Ludo', blurb: '2 to 6 players online' },
   { id: 'snakes', icon: '🐍', name: 'Snakes & Ladders', blurb: '2 to 6 players online' },
   { id: 'dash', icon: '🏃', name: 'Office Dash', blurb: 'Live platformer race, up to 16 players, 3 levels' },
   { id: 'devil', icon: '😈', name: 'Devil’s Door', blurb: 'Troll platformer race: 21 levels of traps, up to 16 players' },
@@ -648,16 +651,17 @@ function Dashboard({ onPick, resumable, onResume, onDropResume, board, code, set
   return (
     <div className="setup dash">
       <p className="kick">Organiser dashboard</p>
-      <h2>What are we hosting today? 🎤</h2>
+      <h1 className="h2">What are we hosting today? 🎤</h1>
       {!__PREVIEW__ && <CodePick value={code} onChange={setCode} />}
       {resumable && <div className="resume"><p>Your {(HOSTABLE.find((h) => h.id === resumable.kind) || HOSTABLE[0]).name} room <b>{resumable.code}</b> may still be running. It kept going without you.</p><button className="b go" onClick={onResume}>Rejoin it</button><button className="b" onClick={onDropResume}>Forget it</button></div>}
       <div className="hostcards">
-        {HOSTABLE.map((h) => <button key={h.id} type="button" className="hostcard" disabled={__PREVIEW__} onClick={() => onPick(h.id)}><span className="mi">{h.icon}</span><b>{h.name}</b><small>{h.blurb}</small></button>)}
-        <button type="button" className="hostcard demo" onClick={() => onPick('demo')}><span className="mi">▶️</span><b>Practice demo</b><small>Try the quiz with 9 bot players. Nothing is sent anywhere.</small></button>
+        {HOSTABLE.map((h) => <button key={h.id} type="button" className={'hostcard g-' + h.id} disabled={__PREVIEW__} onClick={() => onPick(h.id)}><span className="mi" aria-hidden="true">{h.icon}</span><b>{h.name}</b><small>{h.blurb}</small></button>)}
+        <button type="button" className="hostcard demo" onClick={() => onPick('demo')}><span className="mi" aria-hidden="true">▶️</span><b>Practice demo</b><small>Try the quiz with 9 bot players. Nothing is sent anywhere.</small></button>
       </div>
       {__PREVIEW__ && <p className="note">This preview can't host live rooms. The demo works here.</p>}
       <p className="small">Only you can create rooms: the game server accepts new rooms only from your signed-in session. <button type="button" className="link" onClick={onLogout}>Log out</button></p>
       <BoardEditor board={board} />
+      <LobbyChat host />
     </div>
   );
 }
@@ -714,11 +718,11 @@ function RealHost({ onExit }) {
     const lr = live; lr.room.clearRoom().finally(() => setTimeout(() => { lr.room.stop(); lr.net.close(false); }, 700)); store.set('mct-session', null); setSess(null); setLive(null); setPick(null);
   };
   const linkOf = (code) => siteBase() + '?room=' + encodeURIComponent(code);
-  if (!unlocked && checking) return <div className="pcard login" aria-busy="true"><p className="kick">{APP}</p><h2>Checking your login…</h2></div>;
+  if (!unlocked && checking) return <div className="pcard login" aria-busy="true"><p className="kick">{APP}</p><h1 className="h2">Checking your login…</h1></div>;
   if (!unlocked) return (
     <form className="pcard login" onSubmit={login}>
       <p className="kick">{APP}</p>
-      <h2>Organiser login 🔐</h2>
+      <h1 className="h2">Organiser login 🔐</h1>
       <label className="lbl" htmlFor="opw">Organiser password</label>
       <input id="opw" className="in" type="password" value={pw} autoFocus autoComplete="current-password" onChange={(e) => { setPw(e.target.value); setErr(''); }} />
       <button className="b big go full" disabled={!pw || busy}>{busy ? 'Unlocking…' : 'Unlock'}</button>
@@ -745,6 +749,35 @@ function RealHost({ onExit }) {
     onPick={(k) => { if (k === 'ludo' || k === 'snakes') launchBoard(k, null); else setPick(k); }}
     onResume={() => (resumable.kind === 'ludo' || resumable.kind === 'snakes' || resumable.kind === 'dash' || resumable.kind === 'devil' || resumable.kind === 'tank' || resumable.kind === 'turbo' ? launchBoard(resumable.kind, resumable) : launch(resumable.cfg, resumable))}
     onDropResume={() => { store.set('mct-session', null); setSess(null); }} onLogout={logout} />;
+}
+
+// Organiser adds questions from a JSON file. The server checks each one, skips duplicates and stores the rest in
+// Cloudflare storage (the bank is not in the website or the repository).
+function ImportQuestions({ onDone }) {
+  const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
+  const pick = async (e) => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+    if (f.size > 450 * 1024) { setMsg('That file is too big (450 KB at most). Split it into smaller files.'); return; }
+    setBusy(true); setMsg('');
+    let list = null; try { const j = JSON.parse(await f.text()); list = Array.isArray(j) ? j : Array.isArray(j.questions) ? j.questions : null; } catch { /* not JSON */ }
+    if (!list) { setBusy(false); setMsg("That file isn't a list of questions (JSON)."); return; }
+    const r = await orgApi('/api/qbank/import', { method: 'POST', body: { questions: list } });
+    if (r.ok) { await bankSync.load(); onDone(); }
+    setBusy(false);
+    setMsg(r.ok ? `${r.data.added} added · ${r.data.skipped.length} duplicates skipped${r.data.invalid ? ` · ${r.data.invalid} not valid` : ''} · ${r.data.total} in the bank.` : (r.data.error || 'Import failed.'));
+  };
+  // the bank lives only in Cloudflare storage, so the organiser can keep a copy (it is also the import format)
+  const backup = async () => {
+    const r = await orgApi('/api/qbank'); if (!r.ok) { setMsg(r.data.error || "Couldn't download the bank."); return; }
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 4, questions: r.data.questions }, null, 1)], { type: 'application/json' }));
+    const a = document.createElement('a'); a.href = url; a.download = `raxy-question-bank-${new Date().toISOString().slice(0, 10)}.json`; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000); setMsg(`Saved ${r.data.questions.length} questions. Keep the file private: it has the answers.`);
+  };
+  return (<>
+    <label className="link filelink">{busy ? 'Adding…' : 'Add questions from a file'}<input type="file" accept="application/json,.json" onChange={pick} disabled={busy} hidden /></label>
+    <button type="button" className="link" onClick={backup} disabled={busy}>Download a backup</button>
+    {msg && <span className="okmsg" role="status" data-testid="importmsg">{msg}</span>}
+  </>);
 }
 
 /* ---------- demo with bots ---------- */
@@ -795,28 +828,65 @@ function Demo({ onExit }) {
 }
 
 /* ---------- landing + routing ---------- */
+// the home page's game shelf: what each game feels like, so a guest knows what they're joining
+const HOME_GAMES = [
+  { id: 'trivia', e: '🧠', name: 'Trivia Quiz', mood: 'Brainy', line: 'Team rounds, India + global questions', n: 'Any group' },
+  { id: 'emoji', e: '😜', name: 'Emoji Quiz', mood: 'Silly', line: 'Guess films, phrases and places from emojis', n: 'Any group' },
+  { id: 'ludo', e: '🎲', name: 'Ludo', mood: 'Classic', line: 'The board you grew up with, online', n: '2 to 6' },
+  { id: 'snakes', e: '🐍', name: 'Snakes & Ladders', mood: 'Lucky', line: 'Pure luck, big swings, loud rooms', n: '2 to 6' },
+  { id: 'dash', e: '🏃', name: 'Office Dash', mood: 'Fast', line: 'Platform race through the office', n: 'Up to 16' },
+  { id: 'devil', e: '😈', name: 'Devil’s Door', mood: 'Chaotic', line: 'Troll levels: nothing is what it seems', n: 'Up to 16' },
+  { id: 'tank', e: '💥', name: 'Tank Fire', mood: 'Team battle', line: 'Teams of two, eight arenas', n: 'Up to 8' },
+  { id: 'turbo', e: '🏎️', name: 'Turbo Drift', mood: 'Adrenaline', line: 'Drift, nitro, jumps and weapons', n: 'Up to 8' },
+];
+function GameShelf({ board, go }) {
+  const live = {};
+  for (const p of board ? board.visible() : []) if (p.code && p.game && !live[p.game]) live[p.game] = p.code;
+  return (
+    <section className="shelf" aria-labelledby="shelfh">
+      <div className="shelfhead"><h2 id="shelfh">Pick your vibe</h2><p className="small">Every game runs in the browser. Your organiser opens the room; you join with the code.</p></div>
+      <ul className="gtiles">{HOME_GAMES.map((g) => (
+        <li key={g.id} className={'gtile g-' + g.id}>
+          <div className="tileart" aria-hidden="true"><span>{g.e}</span></div>
+          <div className="tilebody">
+            <span className="mood">{g.mood}</span>
+            <h3>{g.name}</h3>
+            <p>{g.line}</p>
+            <div className="tilefoot"><small>👥 {g.n}</small>
+              {live[g.id] && <button type="button" className="b sm go livejoin" onClick={() => { sfx('ui', 'pop'); go('join', live[g.id]); }} aria-label={`Join live ${g.name} room ${live[g.id]}`}><i className="dot" aria-hidden="true" />Live · Join</button>}
+            </div>
+          </div>
+        </li>))}</ul>
+    </section>
+  );
+}
 function Landing({ go }) {
   const [code, setCode] = useState('');
   const board = useBoard(null);
   const ok = CODE_RE.test(code);
   return (
-    <div className="landing">
-      <div className="hero">
-        <p className="kick">Live team games for the office</p>
-        <h1>M&amp;C <span>Trivia</span></h1>
-        <p className="lede">Got a room code from your organiser? Type it in to join the quiz or the game. 🎉</p>
-      </div>
-      <form className="card joinbig" onSubmit={(e) => { e.preventDefault(); if (ok) go('join', code); }}>
-        <h3>🙋 Join a game</h3>
-        <label className="lbl" htmlFor="rc">Room code</label>
-        <input id="rc" className="in code" placeholder="CODE" maxLength={12} value={code} autoComplete="off" onChange={(e) => setCode(cleanCode(e.target.value))} disabled={__PREVIEW__} />
-        <button className="b big go full" disabled={!ok || __PREVIEW__}>Join ▶</button>
-        <button type="button" className="b full watchbtn" disabled={!ok || __PREVIEW__} onClick={() => go('watch', code)}>👁️ Watch live instead</button>
-        <ul className="roundchips" aria-label="Games you can join"><li>🧠 Trivia</li><li>😜 Emoji Quiz</li><li>🎲 Ludo</li><li>🐍 Snakes &amp; Ladders</li><li>🏃 Office Dash</li><li>😈 Devil’s Door</li><li>💥 Tank Fire</li><li>🏎️ Turbo Drift</li></ul>
-      </form>
+    <div className="landing hub">
+      <section className="hubtop">
+        <div className="hero">
+          <p className="kick">Free party games · no sign-up · no downloads</p>
+          <h1>Grab your phone. <span>Join the room.</span></h1>
+          <p className="lede">Your organiser shares a room code. Type it in and you’re playing in seconds, in the browser or the app.</p>
+          <ul className="trust" aria-label="Why it's easy"><li>⚡ Plays in seconds</li><li>🔓 No account</li><li>📺 Big screen + phones</li></ul>
+        </div>
+        <form className="card joinbig" onSubmit={(e) => { e.preventDefault(); if (ok) go('join', code); }}>
+          <h2 className="h3">🙋 Join a game</h2>
+          <label className="lbl" htmlFor="rc">Room code</label>
+          <input id="rc" className="in code" placeholder="CODE" maxLength={12} value={code} autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="go" onChange={(e) => setCode(cleanCode(e.target.value))} disabled={__PREVIEW__} />
+          <button className="b big go full" disabled={!ok || __PREVIEW__}>Join ▶</button>
+          <button type="button" className="b full watchbtn" disabled={!ok || __PREVIEW__} onClick={() => go('watch', code)}>👁️ Watch live instead</button>
+          <p className="small joinhint">No code yet? Ask your organiser, or look under <b>Live now</b>.</p>
+        </form>
+      </section>
       <BoardFeed board={board} onJoin={(c) => go('join', c)} onWatch={(c) => go('watch', c)} />
+      <LobbyChat />
+      <GameShelf board={board} go={go} />
       <InstallApp />
-      {__PREVIEW__ && <p className="note">This is a preview. Joining live rooms works on the GitHub Pages site.</p>}
+      {__PREVIEW__ && <p className="note">This is a preview. Joining live rooms works on the live site.</p>}
       <p className="orglink"><button className="link" onClick={() => go('host')}>Organiser login</button></p>
     </div>
   );
@@ -835,7 +905,7 @@ function JoinAny({ room: code, onExit, watch }) {
   const [, setV] = useState(0);
   useEffect(() => live.room.onChange(() => setV((x) => x + 1)), [live]);
   const sc = live.room.script;
-  if (!sc && live.room.rejected) return <div className="pcard center"><h2>This room isn't an official M&amp;C Trivia room 🚫</h2><p className="small">Only the organiser can create rooms. Check the code with your organiser.</p><button className="link" onClick={onExit}>Back</button></div>;
+  if (!sc && live.room.rejected) return <div className="pcard center"><h2>This room isn't an official Raxy-Gaming.PK room 🚫</h2><p className="small">Only the organiser can create rooms. Check the code with your organiser.</p><button className="link" onClick={onExit}>Back</button></div>;
   if (sc && sc.type === 'dash') return <DashView room={live.room} pid={pid} status={status} onExit={onExit} watchStart={watch} />;
   if (sc && sc.type === 'turbo') return <TurboView room={live.room} pid={pid} status={status} onExit={onExit} watchStart={watch} />;
   if (sc && sc.type === 'tank') return <TankView room={live.room} pid={pid} status={status} onExit={onExit} watchStart={watch} />;
@@ -861,11 +931,12 @@ function App() {
   const home = () => { if (location.hash) window.history.replaceState(null, '', location.pathname + location.search); setRoute({ v: 'home' }); };
   return (
     <>
-      <header className="top">
-        <button className="brand" onClick={home} aria-label={`${APP} home`}><span className="logo" aria-hidden="true">M&amp;C</span><span>M&amp;C <b>Trivia</b></span></button>
+      <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); const m = document.getElementById('main'); if (m) { m.setAttribute('tabindex', '-1'); m.focus(); } }}>Skip to content</a>
+      <header className={route.v === 'home' ? 'top' : 'top inroom'}>
+        <button className="brand" onClick={home} aria-label={`${APP} home`}><Logo /><span>Raxy<b>-Gaming</b><i>.PK</i></span></button>
         <span className="where"><SoundToggle />{route.v === 'host' ? 'Organiser' : route.v === 'join' ? (route.watch ? '👁️ Watching ' : 'Room ') + route.room : ''}</span>
       </header>
-      <main className={route.v === 'host' || route.v === 'join' ? 'wide' : ''}>
+      <main id="main" className={route.v === 'host' || route.v === 'join' ? 'wide' : ''}>
         {route.v === 'home' && <Landing go={go} />}
         {route.v === 'join' && !__PREVIEW__ && <div className="joinwrap"><JoinAny room={route.room} watch={!!route.watch} onExit={home} key={route.room + (route.watch ? '-w' : '')} /></div>}
         {route.v === 'host' && <RealHost onExit={home} />}
@@ -875,6 +946,7 @@ function App() {
     </>
   );
 }
+brandChime();
 createRoot(document.getElementById('root')).render(<App />);
 registerApp();
 if (/[?&]debug=1/.test(location.search)) import('./dash.js').then((m) => { window.__DashGame = m.DashGame; });

@@ -4,7 +4,7 @@ Free live team games: a quiz the organiser runs while everyone plays from their 
 Emoji Quiz, Ludo, Snakes & Ladders, Office Dash (a live platformer race) and Devil's Door (a troll platformer race), Tank Fire (a team tank arena) and Turbo Drift (team racing with combat).
 Every room has live voice chat, text chat and emoji reactions.
 
-**Play:** https://raxy-gaming.praveenricky10121995.workers.dev (the old GitHub Pages address forwards there).
+**Play:** your Cloudflare address, `https://raxy-gaming.<your-account>.workers.dev` (see [DEPLOY.md](source/DEPLOY.md)).
 Everything runs free on Cloudflare: one Worker serves the site, the API and every game room.
 
 ## What's in this repo
@@ -12,10 +12,10 @@ Everything runs free on Cloudflare: one Worker serves the site, the API and ever
 | Path | What it is |
 | --- | --- |
 | `source/src/` | The app (React), built by `source/build.mjs` into `source/site/` |
-| `source/server/` | The game server: Worker router, organiser login (`auth.js`), game rooms (`room.js`), message checks (`schema.js`), security helpers |
-| `source/data/` | The question bank (344 questions, 8 round types) and the small public practice set |
-| `source/scripts/` | Import new questions with duplicate checks; password hashing; secret scan |
-| `source/test/` | Unit tests and the attack suite run before every deploy |
+| `source/server/` | The game server: Worker router, organiser login and question bank (`auth.js`), game rooms (`room.js`), lobby chat (`lobby.js`), message checks (`schema.js`), security helpers |
+| `source/data/` | The small public practice set (the real question bank lives in Cloudflare storage, not here) |
+| `source/scripts/` | Password hashing, secret scan, practice-set and placeholder test-bank builders |
+| `source/test/` | Unit tests and the attack suites (rooms and lobby chat) run before every deploy |
 | `source/wrangler.toml` | Cloudflare settings (free plan) |
 | `.github/workflows/ci-deploy.yml` | Audit, secret scan, lint, tests, attack suite, then deploy |
 | `SECURITY.md` | What protects the platform, and the known limits |
@@ -26,10 +26,23 @@ Each room runs on Cloudflare, not on anyone's browser. The server is the referee
 times every answer, rolls the dice, hides each trivia answer until its question ends, skips idle turns and knows
 who is online. If the organiser's tab sleeps or closes, the game carries on and the results appear on time.
 
+## The home hub (v4.1)
+
+- **Join first:** the room-code box is the first thing on every screen size, with Watch live as a second choice.
+- **Live now:** rooms the organiser opens appear instantly, ready to join or watch.
+- **Lobby chat:** guests chat while they wait, no account; the organiser moderates from the dashboard
+  (delete, mute a player and their network, slow mode, pause, clear). No links, no posing as the organiser.
+- **Pick your vibe:** every game as a tile with its mood, player count and a Live · Join button when a room is open.
+- **Big screen:** 📺 in any lobby opens a TV/projector view with a huge room code, a big QR and players arriving live;
+  during play the organiser's screen keeps the code in a corner for latecomers.
+- **Brand:** Raxy-Gaming.PK name, logo and app icons; obsidian, saffron, mint, rani pink and indigo; Sora, Inter,
+  a mono face for codes and Baloo 2 for big moments; a three-note sound logo (mute is remembered).
+
 ## Questions
 
 - Never repeated, within a game or in later games.
 - **Reset & load fresh questions** deletes played questions for good and fetches new ones online.
+- The bank lives in Cloudflare storage. Organisers add questions from a file and download private backups from the dashboard.
 - Question focus: India-focused, Global, 50/50 (default) or a custom mix, shown on screen as "Generating: …".
 - Time limit: choose 5, 10, 15 or 20 seconds per question for each round (and for Emoji Quiz) in the game setup.
 - Rounds: Weird Facts · Pop-Culture Decode · Emoji Quiz · Fact or Fiction · Office Survival · Brain Teasers ·

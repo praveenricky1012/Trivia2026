@@ -26,10 +26,10 @@ jobs:
       run:
         working-directory: source
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444   # v5.0.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce   # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -46,7 +46,7 @@ jobs:
         run: node test/rules3.mjs && node test/points10.mjs
       - name: Build
         run: node build.mjs
-      - name: Attack suite against the real Worker (local)
+      - name: Attack suites against the real Worker (local)
         env:
           PW: ci-only-test-password
         run: |
@@ -54,6 +54,7 @@ jobs:
           npx wrangler dev --port 8787 --ip 127.0.0.1 > /tmp/wrangler.log 2>&1 &
           for i in $(seq 1 60); do curl -s -m 2 http://127.0.0.1:8787/ > /dev/null && break; sleep 2; done
           BASE=http://localhost:8787 node test/attack.mjs
+          BASE=http://localhost:8787 node test/lobby37.mjs
           rm -f .dev.vars
 
   deploy:
@@ -66,10 +67,10 @@ jobs:
       run:
         working-directory: source
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444   # v5.0.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce   # v7.2.0
         with:
           node-version: 22
           cache: npm

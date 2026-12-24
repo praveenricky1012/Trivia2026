@@ -1,4 +1,4 @@
-// M&C Trivia sound: every effect and the music are synthesized with the Web Audio API, so there are no audio files
+// Raxy-Gaming.PK sound: every effect and the music are synthesized with the Web Audio API, so there are no audio files
 // to download or break. Each game has its own sound pack; Office Dash also has an original chiptune soundtrack.
 // Settings (sound effects on/off, music on/off) are saved on this device.
 const KEY = 'mct-audio';
@@ -44,6 +44,7 @@ const arp = (notes, step, o = {}) => notes.forEach((m, i) => tone(mtof(m), o.len
 /* ---------- sound packs ---------- */
 const PACKS = {
   ui: {
+    brand: () => { tone(mtof(67), 0.12, { type: 'triangle', vol: 0.12 }); tone(mtof(74), 0.12, { type: 'triangle', vol: 0.12, delay: 0.11 }); tone(mtof(79), 0.42, { type: 'triangle', vol: 0.13, delay: 0.22, vib: 5 }); },   // the Raxy sound logo: three rising notes
     click: () => tone(1200, 0.05, { type: 'square', vol: 0.08, to: 900 }),
     pop: () => tone(600, 0.09, { type: 'sine', vol: 0.15, to: 1100, slide: 0.06 }),
   },
@@ -143,6 +144,12 @@ const PACKS = {
     finish: () => { arp([57, 60, 64, 69, 72, 76, 81], 0.08, { type: 'square', vol: 0.11 }); tone(mtof(69), 1.2, { type: 'triangle', vol: 0.09, delay: 0.6 }); },
   },
 };
+// the sound logo plays once per visit, on the first tap (browsers allow sound only after one)
+export function brandChime() {
+  try { if (sessionStorage.getItem('raxy-chime')) return; } catch { return; }
+  const once = () => { removeEventListener('pointerdown', once, true); try { sessionStorage.setItem('raxy-chime', '1'); } catch { /* off */ } sfx('ui', 'brand'); };
+  addEventListener('pointerdown', once, true);
+}
 export function sfx(pack, name) {
   if (!audio.settings.sfx) return;
   const fn = (PACKS[pack] || {})[name] || PACKS.ui[name]; if (!fn || !ac()) return;

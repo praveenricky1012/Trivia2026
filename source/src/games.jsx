@@ -3,7 +3,7 @@
 // and an idle player's turn is skipped automatically after a timeout.
 import React, { useState, useEffect, useRef } from 'react';
 import { compute } from './core.js';
-import { store, first, confetti, emojiBurst, pickOne, Conn, FullscreenButton, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, poolList, forcedOf } from './ui.jsx';
+import { store, first, confetti, emojiBurst, pickOne, Conn, FullscreenButton, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, poolList, forcedOf, CornerCode } from './ui.jsx';
 import { CommsDock, useComms } from './commsui.jsx';
 import { LiveGames } from './boardui.jsx';
 import { AvatarPicker, AvatarFace, savedAvatar } from './avatar.jsx';
@@ -287,7 +287,8 @@ export function BoardView({ room, pid, host, status, link, onExit, onClose, onPo
           {game === 'ludo' && S.arms === 6 ? <LudoBoard6 S={S} me={pid} onMove={(k) => room.act('move', { token: k })} /> : game === 'ludo' ? <LudoBoard S={S} me={pid} onMove={(k) => room.act('move', { token: k })} /> : <SnakesBoard S={S} />}
         </div>
         <div className="side">
-          {S.phase === 'lobby' && (
+          {host && S.phase !== 'lobby' && <CornerCode code={code} />}
+      {S.phase === 'lobby' && (
             <div className="panel">
               <h3>Players ({S.players.length}/{max})</h3>
               <ul className="gplayers">{S.players.map((p, k) => <li key={p.pid}><AvatarFace avatar={p.avatar} name={p.name} size={30} ring={hexOf(p, k)} /><span className="pnm">{p.name}{p.pid === pid ? ' (you)' : ''}</span><ReadyMark on={!!(S.ready || {})[p.pid]} />{host && <KickButton name={p.name} onKick={() => room.hostEvent('kick', { target: p.pid })} />}</li>)}{!S.players.length && <li className="small">Nobody yet…</li>}</ul>
@@ -302,7 +303,7 @@ export function BoardView({ room, pid, host, status, link, onExit, onClose, onPo
               </>)}
               {game === 'ludo' && <p className="small">{S.players.length > 4 ? '5 or 6 players: the game uses the 6-player board.' : 'Up to 6 players. With 5 or 6, the game uses a 6-player board.'}</p>}
               {host ? (<>
-                <InviteBox link={link} code={code} onPost={onPost} />
+                <InviteBox link={link} code={code} onPost={onPost} players={(S.players || []).map((p) => ({ pid: p.pid, name: p.name, avatar: p.avatar, team: p.team }))} />
                 <button className="b big go full" disabled={S.players.length < 2} onClick={() => room.hostEvent('start')}>Start the game ▶</button>
                 {S.players.length < 2 && <p className="small">Needs at least 2 players.</p>}
               </>) : <p className="small">{joined ? 'You\'re in! 🎉 Waiting for the organiser to start…' : 'Enter your name to join.'}</p>}

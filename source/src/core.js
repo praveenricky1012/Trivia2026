@@ -1,4 +1,4 @@
-// M&C Trivia: the always-live game core.
+// Raxy-Gaming.PK: the always-live game core.
 // The whole game is a pure function of (script, event log, time). Every device (and the optional backend)
 // runs the same code, so they all agree on the current question, the timer and the scores, with no single
 // browser needed to keep the game moving. The organiser's tab can sleep or close: the schedule keeps running.

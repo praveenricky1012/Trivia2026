@@ -2,6 +2,30 @@
 // lockout table and the organiser's question history. Every query uses bound parameters.
 import { DurableObject } from 'cloudflare:workers';
 import { checkPassword, randomToken, sha256, sameText, SESSION_SECONDS, SESSION_MAX_SECONDS } from './security.js';
+import { findDuplicate, quickId } from '../src/dedupe.js';
+import SEED from './seed-bank.js';
+
+const ROUNDS = new Set(['weird', 'decode', 'factfiction', 'office', 'brain', 'rapid']);
+const DIFFS = new Set(['easy', 'moderate', 'hard']);
+// A question as the game expects it, or null. Everything is length-limited and typed.
+export function cleanQuestion(q) {
+  if (!q || typeof q !== 'object' || Array.isArray(q)) return null;
+  const s = (v, n) => (typeof v === 'string' && v.trim() && v.length <= n ? v.trim() : null);
+  const question = s(q.question, 300), correct = s(q.correctAnswer, 120);
+  const tf = q.format === 'tf';
+  const options = Array.isArray(q.options) ? q.options.map((o) => s(o, 120)) : [];
+  if (!question || !correct || options.length !== (tf ? 2 : 4) || options.some((o) => !o) || !options.includes(correct) || new Set(options).size !== options.length) return null;
+  const roundType = ROUNDS.has(q.roundType) ? q.roundType : null; if (!roundType) return null;
+  const out = { question, options, correctAnswer: correct, roundType, format: tf ? 'tf' : 'mc',
+    difficulty: DIFFS.has(q.difficulty) ? q.difficulty : q.difficulty === 'medium' ? 'moderate' : 'moderate',
+    region: q.region === 'india' ? 'india' : 'global', category: s(q.category, 60) || 'Trivia' };
+  if (s(q.funFact, 400)) out.funFact = s(q.funFact, 400);
+  if (s(q.emoji, 40)) out.emoji = s(q.emoji, 40);
+  if (s(q.letters, 30)) out.letters = s(q.letters, 30);
+  if (s(q.credit, 120)) out.credit = s(q.credit, 120);
+  out.id = typeof q.id === 'string' && /^[A-Za-z0-9_.:-]{1,64}$/.test(q.id) ? q.id : quickId(out).replace(/^o_/, 'q_');
+  return out;
+}
 
 const LOCK_TRIES = 8, LOCK_MS = 15 * 60000;
 
@@ -15,6 +39,33 @@ export class Auth extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS played (id TEXT PRIMARY KEY)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS retired (id TEXT PRIMARY KEY)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS online (id TEXT PRIMARY KEY, q TEXT NOT NULL)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS questions (id TEXT PRIMARY KEY, q TEXT NOT NULL, added INTEGER NOT NULL)`);
+  }
+
+  // ---- the question bank lives here (Cloudflare storage), not in the website or the repository
+  ensureBank() {
+    const n = this.sql.exec('SELECT COUNT(*) AS n FROM questions').one().n;
+    if (n || !SEED || !Array.isArray(SEED.questions)) return n;
+    const now = Date.now(); let k = 0;
+    for (const raw of SEED.questions) { const q = cleanQuestion(raw); if (q) { this.sql.exec('INSERT OR IGNORE INTO questions (id, q, added) VALUES (?, ?, ?)', q.id, JSON.stringify(q), now); k++; } }
+    return k;
+  }
+  async bankCount() { return this.ensureBank(); }
+  async bankQuestions() {
+    this.ensureBank();
+    return this.sql.exec('SELECT q FROM questions ORDER BY added, id').toArray().map((r) => { try { return JSON.parse(r.q); } catch { return null; } }).filter(Boolean);
+  }
+  // Organiser adds questions from a file: every one is checked, and duplicates or near-duplicates are skipped.
+  async importQuestions(list, demoIds = []) {
+    this.ensureBank();
+    const have = await this.bankQuestions(), demo = new Set(demoIds), added = [], skipped = []; let invalid = 0;
+    for (const raw of (Array.isArray(list) ? list : []).slice(0, 500)) {
+      const q = cleanQuestion({ ...raw, id: undefined }); if (!q) { invalid++; continue; }
+      const dup = findDuplicate(q, have.concat(added)); if (dup) { skipped.push({ question: q.question.slice(0, 120), why: dup.why }); continue; }
+      if (demo.has(q.id) || this.sql.exec('SELECT 1 FROM questions WHERE id = ?', q.id).toArray().length) { skipped.push({ question: q.question.slice(0, 120), why: 'already in the bank' }); continue; }
+      this.sql.exec('INSERT INTO questions (id, q, added) VALUES (?, ?, ?)', q.id, JSON.stringify(q), Date.now()); added.push(q);
+    }
+    return { ok: true, added: added.length, skipped, invalid, total: this.sql.exec('SELECT COUNT(*) AS n FROM questions').one().n };
   }
 
   // which password a session was made with: changing the password ends every session at once

@@ -23,7 +23,8 @@ const page = template.replace(/<style>[\s\S]*?<\/style>\s*/g, '').replace(/<!--C
 
 const F = 'node_modules/@fontsource/';
 const FONTS = [['Sora', 'sora/files/sora-latin-600-normal.woff2', 600], ['Sora', 'sora/files/sora-latin-700-normal.woff2', 700], ['Sora', 'sora/files/sora-latin-800-normal.woff2', 800],
-  ['Inter', 'inter/files/inter-latin-400-normal.woff2', 400], ['Inter', 'inter/files/inter-latin-600-normal.woff2', 600], ['Inter', 'inter/files/inter-latin-700-normal.woff2', 700]];
+  ['Inter', 'inter/files/inter-latin-400-normal.woff2', 400], ['Inter', 'inter/files/inter-latin-600-normal.woff2', 600], ['Inter', 'inter/files/inter-latin-700-normal.woff2', 700],
+  ['Baloo 2', 'baloo-2/files/baloo-2-latin-800-normal.woff2', 800]];
 const fname = (file) => 'fonts/' + file.split('/').pop();
 const faceUrl = (fam, file, w) => `@font-face{font-family:"${fam}";font-style:normal;font-weight:${w};font-display:swap;src:url(${fname(file)}) format("woff2")}`;
 const faceData = (fam, file, w) => `@font-face{font-family:"${fam}";font-style:normal;font-weight:${w};font-display:swap;src:url(data:font/woff2;base64,${readFileSync(F + file).toString('base64')}) format("woff2")}`;
@@ -51,7 +52,7 @@ if (preview) {
   writeFileSync(out + '/index.html', html);
   writeFileSync(out + '/config.js', readFileSync('data/config.js', 'utf8'));
   // the installable app: manifest, icons and the service worker (stamped so phones pick up each update)
-  const shell = ['./', 'index.html', jsName, cssName, 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', ...FONTS.map(([, f]) => fname(f))];
+  const shell = ['./', 'index.html', jsName, cssName, 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon.svg', ...FONTS.map(([, f]) => fname(f))];
   for (const f of readdirSync('pwa')) writeFileSync(out + '/' + f, f === 'sw.js' ? readFileSync('pwa/' + f, 'utf8').replace('__VERSION__', stamp).replace('__SHELL__', JSON.stringify(shell)) : readFileSync('pwa/' + f));
   // security headers for every static file (the Worker adds the same ones to its own responses)
   const { CSP, SECURITY_HEADERS } = await import('./server/security.js');

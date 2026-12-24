@@ -43,11 +43,20 @@ out every organiser session on every device at once.
 - lint and unit tests
 - starts the real Worker and runs the attack suite (`test/attack.mjs`): forged moves, stolen ids, cross-site
   requests, CSRF, floods, oversized and malformed messages, hidden answers, security headers
+- runs the lobby chat attack suite (`test/lobby37.mjs`): links, impersonation, hidden characters, slow mode,
+  mutes, guests trying organiser controls, floods and per-network limits
+
+## The question bank
+
+The questions live in Cloudflare storage, not in this repo. On the organiser dashboard (Trivia setup):
+**Add questions from a file** imports a JSON list (duplicates and near-duplicates are skipped) and
+**Download a backup** saves the whole bank as a private file. Keep backups private: they contain the answers.
 
 ## Free-plan limits worth knowing
 
 - 100,000 requests a day for Worker code and 100,000 for game rooms (messages players send count); static files
   are free and unlimited. Limits reset at 05:30 India time.
+- The lobby chat opens its connection only when a guest taps Open chat, and idle connections sleep for free.
 - A 30-player trivia game uses a few thousand requests. Fast action games (Turbo Drift, Tank Fire) send many
   movement messages; Phase 4 moves those to direct phone-to-phone links so they don't count.
 

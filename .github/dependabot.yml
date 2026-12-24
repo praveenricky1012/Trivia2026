@@ -4,6 +4,18 @@ updates:
     directory: /source
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
+    groups:
+      react: { patterns: ["react", "react-dom"] }   # always move together
+    ignore:
+      # big upgrades are planned work, not weekly bumps: React 19 and the new lint majors change behaviour and rules
+      - dependency-name: "react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eslint-plugin-react-hooks"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }

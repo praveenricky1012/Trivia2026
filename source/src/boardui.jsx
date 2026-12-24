@@ -22,7 +22,7 @@ export function BoardFeed({ board, onJoin, onWatch }) {
   if (!board) return null;
   return (
     <section className="card annboard" aria-label="Announcements from the organiser" aria-live="polite">
-      <h3>📣 Live from the organiser</h3>
+      <h3><i className="dot" aria-hidden="true" />Live now</h3>
       {!board.ready && <p className="small">Checking for announcements…</p>}
       {board.ready && !posts.length && <p className="small">No announcements right now. When the organiser opens a room, it shows up here, ready to join or watch.</p>}
       {posts.some((p) => p.code) && <p className="small">Can't play right now, or the game is full? Tap 👁️ Watch to see it live.</p>}

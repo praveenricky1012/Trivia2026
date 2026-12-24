@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-const src = readFileSync('src/questions.js', 'utf8').replace("import DEMO from '../data/demo_bank.json';", "const DEMO = " + readFileSync('data/quiz_bank.json', 'utf8') + ";");
+const src = readFileSync('src/questions.js', 'utf8').replace("import DEMO from '../data/demo_bank.json';", "const DEMO = " + readFileSync('test/fixtures/test_bank.json', 'utf8') + ";");
 const Q = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
 const bank = Q.getBank(); const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
 // 1. many games in a row: never a repeat, never an automatic reset

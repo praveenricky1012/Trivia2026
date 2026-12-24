@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { TankGame, TANK_VIEW, ITEM_ICON } from './tank.js';
 import { ARENAS } from './tankmaps.js';
 import { TANK_PER_TEAM } from './boards.js';
-import { store, first, confetti, emojiBurst, Conn, SoundToggle, FullscreenButton, isFull, fullCanvasH, setFull, upgradeFull, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, poolList, forcedOf } from './ui.jsx';
+import { store, first, confetti, emojiBurst, Conn, SoundToggle, FullscreenButton, isFull, fullCanvasH, setFull, upgradeFull, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, poolList, forcedOf, CornerCode } from './ui.jsx';
 import { CommsDock, useComms } from './commsui.jsx';
 import { AvatarPicker, AvatarFace, savedAvatar } from './avatar.jsx';
 import { LiveGames } from './boardui.jsx';
@@ -160,6 +160,7 @@ export function TankView({ room, pid, host, status, link, onExit, onClose, onPos
           {host && onClose ? <button className="b sm" onClick={onClose}>Close room</button> : <button className="b sm" onClick={onExit}>Leave</button>}
         </div></div>
       <p className="gen"><span className="genpulse" aria-hidden="true" />{arena.icon} <b>{arena.name}</b> · {S.limitMs / 60000} min · {S.teams.length} teams of {TANK_PER_TEAM}{S.ff ? ' · friendly fire ON' : ''}{S.storm ? ' · 🌀 storm' : ''}</p>
+      {host && S.phase !== 'lobby' && <CornerCode code={S.room} />}
       {S.phase === 'lobby' && (
         <div className="gamegrid">
           <div className="panel">
@@ -178,7 +179,7 @@ export function TankView({ room, pid, host, status, link, onExit, onClose, onPos
                   <select id="tpair" className="in sm" value={pairTo} onChange={(e) => setPairTo(e.target.value)}><option value="">choose a player…</option>{S.players.filter((p) => p.pid !== pid && p.team !== me.team).map((p) => <option key={p.pid} value={p.pid}>{p.name}</option>)}</select>
                   <button className="b sm" disabled={!pairTo}>Ask</button></form>)}
             </div>)}
-            {host && (<><InviteBox link={link} code={S.room} onPost={onPost} />
+            {host && (<><InviteBox link={link} code={S.room} onPost={onPost} players={(S.players || []).map((p) => ({ pid: p.pid, name: p.name, avatar: p.avatar, team: p.team }))} />
               <p className="small">{Object.values(S.ready).filter(Boolean).length} of {S.players.length} ready</p>
               <button className="b big go full" disabled={S.players.length < 2} onClick={() => room.hostEvent('start')}>Start the battle ▶</button>
               {S.players.length < 2 && <p className="small">Needs at least 2 players.</p>}</>)}

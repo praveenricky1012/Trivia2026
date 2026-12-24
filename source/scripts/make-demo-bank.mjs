@@ -1,7 +1,7 @@
 // Splits off a small public question set for the practice demo (which runs entirely in the page).
 // The game server leaves these questions out of real games, so knowing them gives no advantage.
 import { readFileSync, writeFileSync } from 'node:fs';
-const bank = JSON.parse(readFileSync('data/quiz_bank.json', 'utf8'));
+const bank = JSON.parse(readFileSync(process.argv[2] || 'data/quiz_bank.json', 'utf8'));   // the bank exported from the organiser dashboard
 const ok = (q) => q && q.id && Array.isArray(q.options) && q.options.includes(q.correctAnswer);
 const sorted = bank.questions.filter(ok).slice().sort((a, b) => (a.id < b.id ? -1 : 1));
 const pick = [], taken = new Set();
