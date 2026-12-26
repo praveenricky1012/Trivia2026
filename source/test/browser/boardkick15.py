@@ -34,8 +34,12 @@ with sync_playwright() as pw:
         v=o.evaluate("window.__mct.room.view()"); nxt=v['players'][v['turn']]['name']
         ok(nxt!=cur['name'] and v['phase'] in ('roll','move'), f'{label}: turn moved on to {nxt}, game keeps going ({v["phase"]})')
         rest=[p for k,p in enumerate(ps) if k!=ci]
-        if rest[0].locator('.dice.live').count(): rest[0].click('.dice.live'); time.sleep(0.5)
-        if rest[1].locator('.dice.live').count(): rest[1].click('.dice.live'); time.sleep(0.5)
+        live=[]
+        for _ in range(50):   # the next player's dice goes live a moment after the turn moves on: wait for it, don't race it
+            live=[p for p in rest if p.locator('.dice.live').count()]
+            if live: break
+            time.sleep(0.1)
+        if live: live[0].click('.dice.live'); time.sleep(0.5)
         try: o.wait_for_function("window.__mct.room.view().rolls>=1", timeout=5000)
         except Exception: pass
         ok(o.evaluate("window.__mct.room.view().rolls")>=1, f'{label}: remaining players can still roll')
