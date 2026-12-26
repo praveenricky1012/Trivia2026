@@ -57,7 +57,7 @@ const code = () => 'ATK' + Math.random().toString(36).slice(2, 7).toUpperCase().
 }
 // ---- 3. organiser login: lockout, cookie flags
 {
-  const ip = ipn(); const codes = [];
+  const ip = `198.51.101.${Math.floor(Math.random() * 250) + 1}`, codes = [];   // outside ipn()'s range: no later check can land on the locked address
   for (let i = 0; i < 9; i++) codes.push((await call('/api/login', { method: 'POST', body: { password: 'wrong' + i }, ip })).status);
   ok(codes.slice(0, 7).every((c) => c === 401) && codes[7] === 429 && codes[8] === 429, `8 wrong passwords lock that address (${codes.join(',')})`);
   ok((await call('/api/login', { method: 'POST', body: { password: PW }, ip })).status === 429, 'even the right password waits out the lock from that address');
