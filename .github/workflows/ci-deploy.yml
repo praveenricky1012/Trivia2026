@@ -43,7 +43,7 @@ jobs:
       - name: Lint
         run: npx eslint src server
       - name: Unit tests
-        run: node test/rules3.mjs && node test/points10.mjs && node test/plausible44.mjs && node test/refresh47.mjs
+        run: node test/rules3.mjs && node test/points10.mjs && node test/plausible44.mjs && node test/refresh47.mjs && node test/streak49.mjs
       - name: Build
         run: node build.mjs
       - name: Attack suites against the real Worker (local)

@@ -54,7 +54,7 @@ bash test/run-all.sh          # full regression; summary in /tmp/raxy-results.tx
 
 ## Improvement backlog
 
-- Daily Challenge streaks and a weekly board
+- ~~Daily Challenge streaks and a weekly board~~ (done 2026-12-26, branch `weekend-2026-12-26`)
 - Crowd Mode points that add up across games in a room
 - More Devil's Door levels and Turbo Drift tracks (with the level solver / track checks)
 - Trivia: picture-free "odd one out" and "order these" round types

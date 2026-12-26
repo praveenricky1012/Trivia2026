@@ -33,7 +33,7 @@ before every deploy.
 | Faked race results | Office Dash and Devil's Door level times and Turbo Drift lap times are checked by the server: none can be faster than the game's physics allow (with every boost counted) or longer than the time that has actually passed. Impossible results are refused and logged. |
 | Forged movement between phones | Positions travel phone to phone over encrypted WebRTC data channels when every screen in the room is linked. Each message passes the same checks the server uses; the sender is always the phone at the other end of the link; only movement types are accepted (results always go through the server); frames over 8 KB are dropped. Link set-up messages go through the server to one recipient only. Rooms with more than 12 screens stay on the server. |
 | Crowd Mode cheating | Only spectators can back a winner (never players or the organiser), only real options, only until 90 s after the start; the server sets the sender and time; names are cleaned. |
-| Daily Challenge cheating | The answer key stays on the server; each question is sent only after the previous one is answered; the server times every answer (15 s plus a short allowance for the network); one run per player id per day and at most 6 per network per day; ids are proven with the device key; the board shows names and scores only. Questions come from a public trivia site (or the public practice set), never the organiser's private bank. |
+| Daily Challenge cheating | The answer key stays on the server; each question is sent only after the previous one is answered; the server times every answer (15 s plus a short allowance for the network); one run per player id per day and at most 6 per network per day; ids are proven with the device key; the daily and weekly boards show names and scores only (your own row is marked without sending any ids). Questions come from a public trivia site (or the public practice set), never the organiser's private bank. |
 | Bad content from the trivia sites | The nightly job fetches from two fixed public addresses only (never one a visitor supplies). Every question is cleaned (control characters removed, lengths capped, 4 distinct options or Fact/Fiction) and shown as text, never HTML. At most 40 are added a night; near-duplicates of anything in the bank, played or not, are skipped, and nothing the Daily Challenge has shown goes into the bank. |
 | Other sites using the API | No CORS headers at all; Origin must be this site. |
 | Secrets in git | Secrets live only in GitHub Actions secrets and on Cloudflare. A secret scan runs before every deploy. `.dev.vars` and `.env` are ignored by git. |
@@ -63,7 +63,7 @@ before every deploy.
 | `npm audit --audit-level=high` | 0 vulnerabilities |
 | Secret scan of every tracked file | clean |
 | Room attack suite (`test/attack.mjs`) | all pass: headers, CSP, login lockout, cookies, CSRF, Origin, forged senders, hidden answers, floods |
-| Lobby chat, Crowd Mode, Daily Challenge suites | 40, 11 and 24 checks, all pass |
+| Lobby chat, Crowd Mode, Daily Challenge suites | 40, 11 and 31 checks, all pass |
 | Plausibility limits match the games | pass (`test/plausible44.mjs`) |
 | Direct links under the real CSP | pass (`test/mesh45csp.py`): links form, forged senders and results are dropped |
 | Accessibility scan (axe, WCAG 2 A/AA) of home, login, dashboard, Daily Challenge | no violations |

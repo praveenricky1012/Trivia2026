@@ -15,7 +15,7 @@ rm -rf .wrangler/state
 (npx wrangler dev --port 8787 --ip 127.0.0.1 --test-scheduled > /tmp/raxy-wrangler.log 2>&1 &)
 for i in $(seq 1 60); do curl -s -m 2 $BASE/api/health >/dev/null && break; sleep 2; done
 node test/seed-local.mjs >> $OUT
-for t in rules3 points10 rules17 tank21 turbo26 tankmaps turbomaps devilnew28 plausible44 refresh47; do echo "$t: $(timeout 200 node test/$t.mjs 2>&1 | grep -c '^FAIL') fails" >> $OUT; done
+for t in rules3 points10 rules17 tank21 turbo26 tankmaps turbomaps devilnew28 plausible44 refresh47 streak49; do echo "$t: $(timeout 200 node test/$t.mjs 2>&1 | grep -c '^FAIL') fails" >> $OUT; done
 for t in attack lobby37 crowd40 daily42 nightly48; do echo "$t: $(timeout 300 node test/$t.mjs 2>&1 | grep -E 'ALL PASS|FAILED' | tail -1)" >> $OUT; done
 for f in test/browser/*.py; do t=$(basename $f .py)
   r=$(timeout 420 python3 $f 2>&1); echo "$t: $(echo "$r" | grep -E 'passed|failed|FAILS' | tail -1) [$(echo "$r" | grep -c '^FAIL ') FAIL lines]" >> $OUT

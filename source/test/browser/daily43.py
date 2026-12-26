@@ -1,5 +1,5 @@
 # Daily Challenge in a phone browser: home card, name, ten questions with a timer, right/wrong shown only after
-# answering, final score and rank, the board, and "you've played today" on a second visit.
+# answering, final score and rank, the board, the weekly board and streak, and "you've played today" on a second visit.
 import time
 from playwright.sync_api import sync_playwright
 BASE='http://localhost:8787/'
@@ -21,9 +21,14 @@ with sync_playwright() as pw:
         if i==0: ok(p.locator('.opt.right').count()==1, 'after answering, the right answer is shown')
     p.wait_for_selector('text=points', timeout=10000); p.wait_for_selector('.dboard li', timeout=10000)
     ok('#' in p.inner_text('.daily') and p.locator('.dboard li.me').count()==1, 'final score, rank and your row on the board')
+    ok(p.locator('.dweek li.me').count()==1 and 'This week' in p.inner_text('.dweek h2'), 'this week\'s board shows your row')
+    ok(p.locator('.daily .dstreak').count()==1 and 'in a row' in p.inner_text('.daily .dstreak'), 'the final screen shows your streak')
     p.screenshot(path='/tmp/raxy-shots/13_daily_final.png', full_page=True)
     p.goto(BASE+'#daily'); p.reload(); p.wait_for_selector("text=You’ve played today", timeout=10000); ok(True, 'a second visit says you have played today')
+    ok(p.locator('.daily .dstreak').count()==1 and p.locator('.dweek li.me').count()==1, 'a second visit shows your streak and weekly row')
     p.goto(BASE); p.wait_for_selector('.dailycard button:has-text("Your score")', timeout=10000); ok(True,'home card shows your score')
+    ok(p.locator('.dailycard .dstreak').count()==1 and 'keep it going' not in p.inner_text('.dailycard .dstreak'), 'home card shows the streak (already kept today)')
+    p.screenshot(path='/tmp/raxy-shots/14_daily_streak_card.png')
     ok(not errs, 'page errors: '+(';'.join(errs)[:300] or 'none'))
     b.close()
 print(f'{fails} failed')

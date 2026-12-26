@@ -1,4 +1,5 @@
 // The Daily Challenge: ten questions a day, the same for everyone, one go each, scored and timed by the server.
+// Streaks (days in a row) and a weekly board (Monday to Sunday) keep people coming back.
 import React, { useEffect, useRef, useState } from 'react';
 import { serverInfo } from './net.js';
 import { myPid, myKey, store, confetti } from './ui.jsx';
@@ -27,11 +28,31 @@ function Board({ info, me }) {
   );
 }
 
+const days = (n) => n + (n === 1 ? ' day' : ' days');
+const md = (d) => { const [, m, dd] = String(d || '').split('-').map(Number); return m ? dd + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1] : ''; };
+
+// this week's totals, Monday to Sunday
+function WeekBoard({ week }) {
+  if (!week || !week.board) return null;
+  return (
+    <div className="dweek">
+      <h2 className="h3">This week’s board <small>{md(week.from)} – {md(week.to)} · {week.players} played</small></h2>
+      {!week.board.length ? <p className="small">No scores this week yet.</p> : (
+        <ol>{week.board.map((r, k) => <li key={k} className={r.me ? 'me' : ''}><b>{['🥇', '🥈', '🥉'][k] || k + 1}</b><span>{r.name}</span><small>{days(r.days)} · {r.right} right</small><em>{r.score}</em></li>)}</ol>)}
+    </div>
+  );
+}
+// days in a row with a finished challenge
+function Streak({ n, best, live }) {
+  if (!n) return null;
+  return <p className="dstreak" role="status"><span aria-hidden="true">🔥</span> {days(n)} in a row{live ? ': play today to keep it going' : ''}{best > n ? ` · best ${days(best)}` : ''}</p>;
+}
+
 // home page card
 export function DailyCard({ go }) {
   const [info, setInfo] = useState(null);
   useEffect(() => { if (__PREVIEW__) return undefined; let on = true; dailyInfo().then((r) => { if (on && r.ok) setInfo(r.data); }); return () => { on = false; }; }, []);
-  const done = info && info.mine && info.mine.done;
+  const done = info && info.mine && info.mine.done, st = info && info.streak;
   return (
     <section className="card dailycard" aria-label="Daily Challenge">
       <div className="dcart" aria-hidden="true">🗓️</div>
@@ -39,6 +60,7 @@ export function DailyCard({ go }) {
         <span className="mood">Every day</span>
         <h3>Daily Challenge</h3>
         <p className="small">Ten new questions every day, never repeated, the same for everyone. One go, 15 seconds each, faster answers score more.{info ? ` ${info.played} played today.` : ''}</p>
+        {st && st.n > 0 && <Streak n={st.n} live={!st.today} />}
       </div>
       <button type="button" className={'b ' + (done ? '' : 'go')} onClick={() => go('daily')} disabled={__PREVIEW__}>{done ? `Your score: ${info.mine.score} · see the board` : 'Play today’s challenge'}</button>
     </section>
@@ -85,6 +107,7 @@ export function DailyView({ onExit }) {
           <button className="b big go" disabled={busy || name.trim().length < 2}>{busy ? 'Starting…' : 'Start ▶'}</button>
         </form>
         <Board info={info} />
+        <WeekBoard week={info && info.week} />
       </>)}
       {stage === 'q' && q && (
         <div className="dq">
@@ -101,13 +124,17 @@ export function DailyView({ onExit }) {
       {stage === 'final' && fin && (<>
         <h1 className="h2">{fin.rank <= 3 ? ['🥇', '🥈', '🥉'][fin.rank - 1] : '🎉'} {fin.score} points</h1>
         <p>You got <b>{fin.right} of {fin.of}</b> right in {fmtS(fin.ms)}. You’re <b>#{fin.rank}</b> of {fin.played} today.</p>
+        <Streak n={fin.streak} best={fin.best} />
         <Board info={fin} me={{ name: name.trim(), score: fin.score }} />
+        <WeekBoard week={fin.week} />
         <p className="small">A new set of questions, never used before, opens at midnight (India time).</p>
       </>)}
       {stage === 'done' && info && info.mine && (<>
         <h1 className="h2">You’ve played today ✅</h1>
         <p>Your score: <b>{info.mine.score}</b> ({info.mine.right}/10){info.mine.rank ? <> · <b>#{info.mine.rank}</b> today</> : null}. Come back tomorrow for a new set.</p>
+        {info.streak && <Streak n={info.streak.n} best={info.streak.best} />}
         <Board info={info} me={info.mine} />
+        <WeekBoard week={info.week} />
       </>)}
     </div>
   );

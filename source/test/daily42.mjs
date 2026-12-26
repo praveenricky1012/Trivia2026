@@ -39,6 +39,16 @@ ok((await post('/start', { ...me, name: 'Asha Test' })).status === 409, 'one run
 const mine = await (await get('?pid=' + me.pid)).json();
 ok(mine.mine && mine.mine.done === 1 && mine.mine.score === total && mine.board.some((x) => x.name === 'Asha Test'), 'the board and "your score" show the finished run');
 ok(mine.board.every((x) => !('pid' in x) && !('iph' in x)), 'the board shows names and scores only, no ids');
+// streaks and the weekly board
+ok(last.final.streak >= 1 && last.final.best >= last.final.streak, `finishing counts towards a streak (${last.final.streak} in a row, best ${last.final.best})`);
+ok(mine.streak && mine.streak.n === last.final.streak && mine.streak.today === true, '"your streak" shows on the page, marked as played today');
+const wk = mine.week;
+ok(wk && wk.from <= mine.day && mine.day <= wk.to && new Date(wk.from + 'T00:00:00Z').getUTCDay() === 1, `this week's board runs Monday to Sunday (${wk && wk.from} to ${wk && wk.to})`);
+ok(wk.board.some((x) => x.name === 'Asha Test' && x.me === true && x.days >= 1 && x.score >= total) && wk.players >= 1, "the weekly board adds up this player's points and marks their row");
+ok(wk.board.every((x) => Object.keys(x).every((k) => ['name', 'score', 'days', 'right', 'me'].includes(k))) && wk.board.length <= 10, 'the weekly board shows names, points and days only (no ids), top 10');
+const other = await (await get('?pid=' + PID())).json();
+ok(other.streak.n === 0 && other.streak.today === false && other.week.board.every((x) => !x.me), "another player sees no streak of their own and no row marked as theirs");
+ok(last.final.week && last.final.week.board.some((x) => x.me), 'the final screen gets the weekly board too');
 // per-network cap
 const netIp = '198.19.' + Math.floor(Math.random() * 250) + '.' + Math.floor(Math.random() * 250);
 let codes = []; for (let k = 0; k < 7; k++) codes.push((await post('/start', { pid: PID(), pk: KEY(), name: 'Net Player' + k }, { from: netIp })).status);

@@ -6,15 +6,18 @@
 //    and the time to answer is measured here
 //  • one run per player id per day; at most a few runs per network per day; guests prove their id with their
 //    device key, like everywhere else
+//  • streaks (days in a row with a finished run) and a weekly board (Monday to Sunday, India time); boards show
+//    names and scores only, never player ids
 import { DurableObject } from 'cloudflare:workers';
 import { validPid, validKey } from './schema.js';
 import { sha256, json } from './security.js';
 import { checkName } from './lobby.js';
 import DEMO_BANK from '../data/demo_bank.json';
 import { fetchFresh, pickFresh, toDaily } from './refresh.js';
+import { weekOf, nextStreak, liveStreak, fromHistory } from './streak.js';
 
 export const DAILY_COUNT = 10, DAILY_SECS = 15;
-const GRACE_MS = 1500, RUNS_PER_NET = 6, BOARD = 20, RATE = 2, BURST = 15;
+const GRACE_MS = 1500, RUNS_PER_NET = 6, BOARD = 20, WEEK_BOARD = 10, RATE = 2, BURST = 15;
 
 // the day in India (UTC+5:30), as YYYY-MM-DD
 export const dayOf = (t) => new Date(t + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
@@ -39,6 +42,8 @@ export class Daily extends DurableObject {
     sql.exec(`CREATE TABLE IF NOT EXISTS keys (pid TEXT PRIMARY KEY, pkh TEXT NOT NULL)`);
     sql.exec(`CREATE TABLE IF NOT EXISTS seen (fp TEXT PRIMARY KEY, day TEXT NOT NULL)`);   // every question ever used, so no day repeats another
     sql.exec(`CREATE TABLE IF NOT EXISTS runs (day TEXT NOT NULL, pid TEXT NOT NULL, iph TEXT NOT NULL, name TEXT NOT NULL, qi INTEGER NOT NULL, score INTEGER NOT NULL, ms INTEGER NOT NULL, right INTEGER NOT NULL, served INTEGER NOT NULL, done INTEGER NOT NULL, PRIMARY KEY (day, pid))`);
+    sql.exec(`CREATE INDEX IF NOT EXISTS runs_pid ON runs (pid, day)`);
+    sql.exec(`CREATE TABLE IF NOT EXISTS streaks (pid TEXT PRIMARY KEY, last TEXT NOT NULL, n INTEGER NOT NULL, best INTEGER NOT NULL)`);
   }
   now() { return Date.now(); }
   sql(q, ...a) { return this.ctx.storage.sql.exec(q, ...a).toArray(); }
@@ -69,6 +74,22 @@ export class Daily extends DurableObject {
     const played = this.sql('SELECT COUNT(*) AS n FROM runs WHERE day = ? AND done = 1', day)[0].n;
     return { board: rows, played };
   }
+  // this week's totals (Monday to Sunday): names, points, days played; "me" marks the asking player's row, no ids
+  week(day, pid) {
+    const { from, to } = weekOf(day);
+    const rows = this.sql('SELECT pid = ? AS me, name, MAX(day) AS last, SUM(score) AS score, COUNT(*) AS days, SUM(right) AS right, SUM(ms) AS ms FROM runs WHERE day >= ? AND day <= ? AND done = 1 GROUP BY pid ORDER BY score DESC, ms ASC LIMIT ?', String(pid || ''), from, to, WEEK_BOARD);
+    const players = this.sql('SELECT COUNT(DISTINCT pid) AS n FROM runs WHERE day >= ? AND day <= ? AND done = 1', from, to)[0].n;
+    return { from, to, players, board: rows.map((r) => ({ name: r.name, score: r.score, days: r.days, right: r.right, ...(r.me ? { me: true } : {}) })) };
+  }
+  streakRow(pid) { return this.sql('SELECT last, n, best FROM streaks WHERE pid = ?', pid)[0] || null; }
+  streakOf(pid, day) { const row = validPid(pid) ? this.streakRow(pid) : null; return { n: liveStreak(row, day), best: row ? row.best : 0, today: !!row && row.last === day }; }
+  // a finished run adds a day to the player's streak (players from before streaks were kept get theirs rebuilt once)
+  addToStreak(pid, day) {
+    const before = this.streakRow(pid) || fromHistory(this.sql('SELECT day FROM runs WHERE pid = ? AND done = 1 AND day < ?', pid, day).map((r) => r.day));
+    const row = nextStreak(before, day);
+    this.sql('INSERT INTO streaks (pid, last, n, best) VALUES (?, ?, ?, ?) ON CONFLICT(pid) DO UPDATE SET last = excluded.last, n = excluded.n, best = excluded.best', pid, row.last, row.n, row.best);
+    return row;
+  }
   rankOf(day, score, ms) { return this.sql('SELECT COUNT(*) AS n FROM runs WHERE day = ? AND done = 1 AND (score > ? OR (score = ? AND ms < ?))', day, score, score, ms)[0].n + 1; }
   // a player proves their id with their device key; a new id is recorded only when it starts a run
   async who(pid, pk, create) {
@@ -89,7 +110,8 @@ export class Daily extends DurableObject {
     const url = new URL(req.url), now = this.now(), day = dayOf(now), ip = req.headers.get('x-raxy-ip') || 'local';
     if (req.method === 'GET' && url.pathname === '/info') {
       const pid = url.searchParams.get('pid') || '', mine = validPid(pid) ? this.sql('SELECT name, score, ms, right, done, qi FROM runs WHERE day = ? AND pid = ?', day, pid)[0] : null;
-      return json({ day, count: DAILY_COUNT, secs: DAILY_SECS, ...this.board(day), mine: mine ? { ...mine, rank: mine.done ? this.rankOf(day, mine.score, mine.ms) : null } : null });
+      return json({ day, count: DAILY_COUNT, secs: DAILY_SECS, ...this.board(day), mine: mine ? { ...mine, rank: mine.done ? this.rankOf(day, mine.score, mine.ms) : null } : null,
+        streak: this.streakOf(pid, day), week: this.week(day, validPid(pid) ? pid : '') });
     }
     if (req.method === 'POST' && url.pathname === '/prepare' && req.headers.get('x-raxy-internal') === 'nightly') {   // the nightly job only (not reachable from the website)
       let b = {}; try { b = await req.json(); } catch { /* no candidates: fetch here */ }
@@ -125,7 +147,10 @@ export class Daily extends DurableObject {
       const score = run.score + pts, total = run.ms + Math.min(ms, DAILY_SECS * 1000), right = run.right + (correct ? 1 : 0);
       this.sql('UPDATE runs SET qi = ?, score = ?, ms = ?, right = ?, served = 0, done = ? WHERE day = ? AND pid = ?', qi, score, total, right, done, day, b.pid);   // the next question's clock starts when it is asked for
       const out = { correct, late, answer: q.a, fact: q.fact || '', pts, score, right };
-      if (done) return json({ ...out, final: { score, right, of: qs.length, ms: total, rank: this.rankOf(day, score, total), ...this.board(day) } });
+      if (done) {
+        const st = this.addToStreak(b.pid, day);
+        return json({ ...out, final: { score, right, of: qs.length, ms: total, rank: this.rankOf(day, score, total), ...this.board(day), streak: st.n, best: st.best, week: this.week(day, b.pid) } });
+      }
       return json({ ...out, more: true });
     }
     if (url.pathname === '/next') {

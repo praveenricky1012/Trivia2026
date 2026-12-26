@@ -44,7 +44,7 @@ who is online. If the organiser's tab sleeps or closes, the game carries on and 
 - **Crowd Mode:** spectators back a winner before the start (or in the first 90 s); everyone sees the crowd's
   favourite, and at the end who called it.
 - **Daily Challenge:** ten questions a day, the same for everyone (India time), one go, 15 s each, scored and timed by
-  the server, with a daily board. On the home page.
+  the server, with a daily board, a weekly board (Monday to Sunday) and streaks for days in a row. On the home page.
 - **Phone-to-phone movement:** in action games, positions travel directly between phones when every screen is linked;
   the server still checks every result and refuses impossible level and lap times.
 
