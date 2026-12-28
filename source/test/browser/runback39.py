@@ -28,6 +28,8 @@ with sync_playwright() as pw:
     o.wait_for_function("window.__mct.room.view().players.length==2", timeout=10000); o.keyboard.press('Escape')
     o.click('button:has-text("Start the battle")'); time.sleep(2.5); o.click('button:has-text("End match")')
     W(o,'button:has-text("Run it back")', 15000); ok(True,'organiser sees Run it back on the final screen')
+    try: ps[0].wait_for_selector('text=If the organiser runs it back', timeout=10000)   # the player's screen catches up over the network a moment after the organiser's
+    except Exception: pass
     ok(ps[0].locator('text=If the organiser runs it back').count()==1, 'players are told they will follow a rematch')
     o.click('button:has-text("Run it back")')
     o.wait_for_function(f"window.__mct.room.script.gid!=='{gid1}' && window.__mct.room.view().phase==='lobby'", timeout=15000); ok(True,'a new game opens in the same room')
