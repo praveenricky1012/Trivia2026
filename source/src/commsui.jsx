@@ -91,7 +91,12 @@ export function CommsDock({ comms, me, people = [], kicked = [], canTalk = true,
 // reactions float up across the screen for everyone in the room
 function Floaters({ chat }) {
   const [, set] = useState(0);
-  useEffect(() => chat.on((k) => { if (k === 'react') set((n) => n + 1); }), [chat]);
+  const last = useRef(0);
+  useEffect(() => chat.on((k) => {
+    if (k !== 'react') return; set((n) => n + 1);
+    const r = chat.reacts[chat.reacts.length - 1], now = Date.now();   // each reaction has its own sound (at most one every 200 ms)
+    if (r && now - last.current > 200) { last.current = now; sfx('react', r.e); }
+  }), [chat]);
   useEffect(() => { const t = setInterval(() => set((n) => n + 1), 1000); return () => clearInterval(t); }, []);
   const live = chat.reacts.filter((r) => Date.now() - r.at < 3200);
   return <div className="floaters" aria-hidden="true">{live.map((r) => <span key={r.id} className="floater" style={{ left: `${8 + r.x * 84}%` }}>{r.e}<small>{r.name}</small></span>)}</div>;

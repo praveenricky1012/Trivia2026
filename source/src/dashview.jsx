@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { DashGame, DASH_VIEW, levelWidth } from './dash.js';
 import { DevilGame, DEVIL_VIEW, levelWidth as devilWidth } from './devil.js';
 import { DASH_LEVELS, dashPoints, DEVIL_LEVELS, devilPoints } from './boards.js';
-import { store, first, confetti, emojiBurst, pickOne, Conn, WITTY, SoundToggle, FullscreenButton, isFull, setFull, upgradeFull, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, poolList, forcedOf, CornerCode } from './ui.jsx';
+import { store, first, confetti, emojiBurst, pickOne, Conn, WITTY, SoundToggle, useMusic, FullscreenButton, isFull, setFull, upgradeFull, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, poolList, forcedOf, CornerCode } from './ui.jsx';
 import { RunItBack, useRunItBack } from './rematch.jsx';
 import { CrowdPanel } from './crowdui.jsx';
 import { CommsDock, useComms } from './commsui.jsx';
@@ -12,15 +12,15 @@ import { Removed } from './games.jsx';
 
 // the two races share this screen; each brings its own engine, levels, scoring, sounds and how-to
 const RACES = {
-  dash: { title: '🏃 Office Dash', Engine: DashGame, view: DASH_VIEW, defs: DASH_LEVELS, width: levelWidth, pack: 'dash', tempo: 150, runner: '🏃', emotes: ['😂', '😱', '🔥', '👏', '🐞', '🙏'],
+  dash: { title: '🏃 Office Dash', Engine: DashGame, view: DASH_VIEW, defs: DASH_LEVELS, width: levelWidth, pack: 'dash', song: 'dash', runner: '🏃', emotes: ['😂', '😱', '🔥', '👏', '🐞', '🙏'],
     points: dashPoints, fin: (lv, ms, coins, stomps) => ({ level: lv, ms, coins, stomps }), cta: 'Start the race ▶', verb: 'Race too',
     howto: ['🏃 Run with <b>◀ ▶</b> (or arrow keys / A D)', '⬆️ <b>JUMP</b> (Space / ↑ / W). Hold for a higher jump', '🐞 Jump on Monday bugs to fix them', '☕ Grab chai, bump tiffin boxes for more', '🥟 Samosa = double jump for that level', '🚧 Red deadline tape and pits send you back to the last checkpoint', '🏁 Reach the WEEKEND flag. Most levels cleared, then most points, wins!', '⭐ Points: 500 per level + speed bonus (up to 1000) + 10 per chai + 25 per bug fixed'] },
-  devil: { title: '😈 Devil’s Door', Engine: DevilGame, view: DEVIL_VIEW, defs: DEVIL_LEVELS, width: devilWidth, pack: 'devil', tempo: 132, runner: '😈', emotes: ['😂', '💀', '😱', '😈', '👏', '🙏'],
+  devil: { title: '😈 Devil’s Door', Engine: DevilGame, view: DEVIL_VIEW, defs: DEVIL_LEVELS, width: devilWidth, pack: 'devil', song: 'troll', runner: '😈', emotes: ['😂', '💀', '😱', '😈', '👏', '🙏'],
     points: devilPoints, fin: (lv, ms, x) => ({ level: lv, ms, deaths: (x && x.deaths) || 0 }), cta: 'Open the doors ▶', verb: 'Play too',
     howto: ['🚪 Reach the door. That’s it. That’s the whole game…', '😈 …except every level has a trick: floors that fall, spikes that pop up, doors that run away', '🏃 Move with <b>◀ ▶</b> (arrow keys / A D), jump with <b>JUMP</b> (Space / ↑ / W)', '💀 Die? You’re back in a blink. Learn the trick and try again', '🏆 Most levels cleared wins, then most points (300 + speed bonus − 15 per death)'] },
 };
 import { AvatarPicker, AvatarFace, savedAvatar } from './avatar.jsx';
-import { sfx, startMusic, stopMusic } from './sfx.js';
+import { sfx } from './sfx.js';
 
 // Size the canvas to its box: logical height stays 224 (14 tiles); the view widens on wide screens; crisp on HiDPI screens.
 const coarse = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -142,8 +142,8 @@ function RaceView({ kind, room, pid, host, status, link, onExit, onClose, onPost
   }, [playing]);
   // music while racing; countdown beeps
   const racingNow = playing && S.phase === 'racing';
-  useEffect(() => { if (racingNow) { sfx(cfg.pack, 'go'); startMusic(cfg.tempo); } else stopMusic(); }, [racingNow]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => stopMusic(), []);
+  useEffect(() => { if (racingNow) sfx(cfg.pack, 'go'); }, [racingNow]); // eslint-disable-line react-hooks/exhaustive-deps
+  useMusic(cfg.song, racingNow, 2);
   // phones: the race fills the screen as it starts (true full screen follows the first touch where the browser allows it)
   useEffect(() => { if (playing && coarse() && wrapRef.current) setFull(wrapRef.current, true, { real: false }); }, [playing]);
   // late arrivals let in by the organiser start their clock when they join, not at the race start

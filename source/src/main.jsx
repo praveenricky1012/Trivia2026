@@ -11,7 +11,7 @@ import {
   APP, DEFAULT_ROSTER, FUN_NAMES, ALL_DIFFS, store, myPid, myKey, first, teamOf, copyText, fx, confetti,
   Av, Scoreboard, Countdown, NextIn, Conn, Answered, RoundProgress, Leaderboard, RoundIntro, QMeta, QBody, Fact, Feed, Podium, DiffPicker,
   FetchPanel, HostTools, QueueBox, WITTY, pickOne, Generating, AwayNote, emojiBurst, winnerOf, SoundToggle, FullscreenButton,
-  KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, forcedOf, Logo, CornerCode,
+  KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, forcedOf, Logo, CornerCode, ThemePicker, applyTheme, savedTheme, useMusic,
 } from './ui.jsx';
 import { useBoard, BoardFeed, BoardEditor, LiveGames } from './boardui.jsx';
 import { InstallApp, registerApp } from './installapp.jsx';
@@ -57,6 +57,9 @@ function HostScreen({ ctl, room, s, link, status, demo, onClose, fresh, onBank, 
   const [confirmEnd, setConfirmEnd] = useState(false);
   const cardRef = useRef(null), hostRef = useRef(null);
   const q = s.q, r = s.reveal, clock = () => room.now();
+  useMusic('quiz');
+  const joined = Object.values(s.players || {}).filter((p) => !p.placeholder && !p.spect).length, seen = useRef(joined);
+  useEffect(() => { if (joined > seen.current) sfx('ui', 'dingdong'); seen.current = joined; }, [joined]);   // a doorbell when someone joins
   useEffect(() => { if (q) sfx('trivia', 'question'); }, [q && q.i]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (r) sfx('trivia', r.correct.length ? 'correct' : 'wrong'); }, [!!r, q && q.i]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (s.phase === 'intro') sfx('trivia', 'round'); }, [s.phase === 'intro' && s.intro && s.intro.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -188,6 +191,7 @@ function HostScreen({ ctl, room, s, link, status, demo, onClose, fresh, onBank, 
 function PlayerScreen(props) {   // the game screen, plus the talk bar once you've joined (or while watching)
   const { room, pid } = props;
   const s = useRoomView(room), comms = useComms(room.net, pid);
+  useMusic('quiz');
   const [watch, setWatch] = useState(props.watchStart ? { name: store.get('tm-name', '') || 'Spectator' } : null);   // { name } while watching without a place in the game
   const me = s && s.players && s.players[pid];
   const people = s ? Object.entries(s.players || {}).map(([id, p]) => ({ pid: id, name: p.name, avatar: p.avatar })) : [];
@@ -934,14 +938,16 @@ function App() {
   const [route, setRoute] = useState(parse);
   useEffect(() => { const on = () => setRoute(parse()); addEventListener('hashchange', on); return () => removeEventListener('hashchange', on); }, []);
   useEffect(() => { document.title = VIEW_TITLE[route.v] || APP; }, [route.v]);
+  useMusic('party', true, 0);   // the home page and lobbies; rooms and games play their own songs over it
+  useEffect(() => { if (route.v !== 'home' || route.room) sfx('ui', 'whoosh'); }, [route.v, route.room]);
   const go = (v, arg) => { if (v === 'join' || v === 'watch') { location.hash = v + '-' + arg; return; } if (v === 'daily') { location.hash = 'daily'; return; } setRoute({ v }); };
-  const home = () => { if (location.hash) window.history.replaceState(null, '', location.pathname + location.search); setRoute({ v: 'home' }); };
+  const home = () => { if (location.hash) window.history.replaceState(null, '', location.pathname + location.search); sfx('ui', 'whoosh'); setRoute({ v: 'home' }); };
   return (
     <>
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); const m = document.getElementById('main'); if (m) { m.setAttribute('tabindex', '-1'); m.focus(); } }}>Skip to content</a>
       <header className={route.v === 'home' ? 'top' : 'top inroom'}>
         <button className="brand" onClick={home} aria-label={`${APP} home`}><Logo /><span>Raxy<b>-Gaming</b><i>.PK</i></span></button>
-        <span className="where"><SoundToggle />{route.v === 'host' ? 'Organiser' : route.v === 'join' ? (route.watch ? '👁️ Watching ' : 'Room ') + route.room : ''}</span>
+        <span className="where"><span className="topctl"><SoundToggle music /><ThemePicker /></span>{route.v === 'host' ? 'Organiser' : route.v === 'join' ? (route.watch ? '👁️ Watching ' : 'Room ') + route.room : ''}</span>
       </header>
       <main id="main" className={route.v === 'host' || route.v === 'join' ? 'wide' : ''}>
         {route.v === 'home' && <Landing go={go} />}
@@ -954,6 +960,7 @@ function App() {
     </>
   );
 }
+applyTheme(savedTheme());
 brandChime();
 createRoot(document.getElementById('root')).render(<App />);
 registerApp();

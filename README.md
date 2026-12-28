@@ -226,10 +226,17 @@ skipped and everyone else's tokens stay where they are.
 - **Avatars:** when joining any game, players pick a preset face or upload a photo. The photo is cropped and shrunk on
   their own device to 64×64 (about 2 KB) before it is shared with the room. It shows on their Office Dash character,
   Ludo and Snakes tokens, and every leaderboard. Each device remembers the choice.
-- **Sound:** every sound and the Office Dash music are synthesized in the browser with the Web Audio API (original
-  chiptune, no audio files to break). Each game has its own pack: quiz ticks, correct/wrong buzzers and fanfares;
-  dice rolls, steps, captures, ladders and snakes; jumps, chai chimes, power-ups, level-up and finish fanfares.
-  🔊 turns effects on or off and 🎵 turns the music on or off; both are remembered on each device.
+- **Sound:** every sound and all the music are synthesized in the browser with the Web Audio API (original
+  chiptune written for Raxy-Gaming.PK, no audio files to break). Seven tunes: Party Starter on the home page and in
+  lobbies, Brain Buzz in trivia and the Daily Challenge, Dice Day in Ludo and Snakes & Ladders, and one per race or
+  battle (Office Sprint, Sneaky Steps, Iron March, Nitro Lines). Each game has its own sound pack: quiz ticks,
+  correct/wrong buzzers and fanfares; dice rolls, steps, captures, ladders and snakes; jumps, chai chimes, power-ups,
+  level-up and finish fanfares with a party horn; a doorbell when someone joins the organiser's room, a whoosh between
+  screens, and a sound for every talk-bar reaction. Nothing plays until the first tap on the page. 🔊 turns effects
+  on or off and 🎵 turns the music on or off (both in the header on every page); both are remembered on each device.
+- **Themes:** 🎨 in the header picks the look of the whole site on that device: Raxy Classic (the original), Retro
+  Arcade (8-bit pixel titles and chunky buttons), Neon Party (glowing pink and cyan) or Daylight (a light page for
+  bright rooms and projectors). Every theme is checked for readable text by the test suite.
 - **Points:** Ludo: 10 for leaving base, 1 per square, 50 per capture, 100 per token home, 250 for the win.
   Snakes & Ladders: 1 per square, ladders pay their climb, snakes cost half the drop (never below 0), 250 for the win.
   Office Dash: 500 per level, speed bonus up to 1000, 10 per chai and 25 per bug fixed.
@@ -254,6 +261,9 @@ Developed by Praveen😉
 
 ## Version history
 
+- **4.4.0** (28 Dec 2026): site themes (Raxy Classic, Retro Arcade, Neon Party, Daylight) picked from 🎨 in the
+  header; six new original chiptune tunes (home and lobbies, trivia, board games, Devil's Door, Tank Fire, Turbo Drift)
+  on every device behind the 🎵 switch; fun sounds for joins, screen changes, reactions and wins.
 - **4.0.0** (24 Dec 2026), Phase 2 of the Raxy-Gaming.PK upgrade: zero-trust core. One Cloudflare Worker serves
   site, API and rooms (free plan). Server-authoritative rooms (official time, server dice, answers hidden on the
   server, schema check on every message, private player keys). Organiser login with a hashed password, HttpOnly

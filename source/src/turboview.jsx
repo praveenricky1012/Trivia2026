@@ -4,13 +4,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { TurboGame, TURBO_VIEW, CLASSES, ITEM_ICON, fmtLap } from './turbo.js';
 import { TRACKS } from './turbomaps.js';
 import { TANK_PER_TEAM } from './boards.js';
-import { store, first, confetti, emojiBurst, Conn, SoundToggle, FullscreenButton, isFull, fullCanvasH, setFull, upgradeFull, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, poolList, forcedOf, CornerCode } from './ui.jsx';
+import { store, first, confetti, emojiBurst, Conn, SoundToggle, useMusic, FullscreenButton, isFull, fullCanvasH, setFull, upgradeFull, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, poolList, forcedOf, CornerCode } from './ui.jsx';
 import { RunItBack, useRunItBack } from './rematch.jsx';
 import { CrowdPanel } from './crowdui.jsx';
 import { CommsDock, useComms } from './commsui.jsx';
 import { AvatarPicker, AvatarFace, savedAvatar } from './avatar.jsx';
 import { LiveGames } from './boardui.jsx';
-import { sfx, startMusic, stopMusic } from './sfx.js';
+import { sfx } from './sfx.js';
 import { Removed } from './games.jsx';
 
 const touchy = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -132,8 +132,8 @@ export function TurboView({ room, pid, host, status, link, onExit, onClose, onPo
   const count = S && S.phase === 'countdown' ? Math.max(1, Math.ceil((S.startAt - room.now()) / 1000)) : null;
   useEffect(() => { if (count != null) sfx('turbo', 'count'); }, [count]);
   const racing = S && S.phase === 'racing';
-  useEffect(() => { if (racing) { sfx('turbo', 'go'); startMusic(150); } else stopMusic(); }, [racing]);
-  useEffect(() => () => stopMusic(), []);
+  useEffect(() => { if (racing) sfx('turbo', 'go'); }, [racing]);
+  useMusic('race', racing, 2);
   useEffect(() => { if (S && S.phase === 'over') { confetti(null, 200); if (me && S.winner === me.team) emojiBurst(['🏆', '🏎️', '🎉', '👑'], null); } }, [S && S.phase]); // eslint-disable-line react-hooks/exhaustive-deps
   useRunItBack(room, S, pid);
   if (!S) return null;

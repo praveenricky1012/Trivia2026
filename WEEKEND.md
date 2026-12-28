@@ -1,8 +1,9 @@
 # Weekend upkeep playbook
 
-Every weekend the site gets a security check, a small round of improvements and a final check, so it is in good
-shape every Monday. Two scheduled runs follow this file: **Saturday** (check, improve, ship) and **Sunday**
-(verify, fix, report).
+Every other weekend (fortnightly, counting from 26 Dec 2026) the site gets a security check, a small round of
+improvements and a final check, so it is in good shape for the Monday after. Two scheduled runs follow this file:
+**Saturday** (check, improve, ship) and **Sunday** (verify, fix, report). Both fire every week and stop at once in
+the off weeks.
 
 ## Ground rules
 
@@ -34,7 +35,7 @@ bash test/run-all.sh          # full regression; summary in /tmp/raxy-results.tx
    - GitHub security alerts for the repo, if any.
    - Live site: `/api/health` answers `{"ok":true,...}`, the question count grew during the week (nightly refresh),
      `/api/daily/info` shows today's date (India time), the home page loads.
-   - Read `git log` since last weekend; re-read any change to `server/` with security in mind.
+   - Read `git log` since the last upkeep; re-read any change to `server/` with security in mind.
    - Full regression: `bash test/run-all.sh`. Fix anything that fails before doing anything else.
 2. **Improve** (only after step 1 is clean): pick one or two items from the backlog below, or fix something the
    check found. Add or extend tests for each change. Keep the brand (obsidian, saffron, mint, rani pink, indigo;
@@ -55,6 +56,7 @@ bash test/run-all.sh          # full regression; summary in /tmp/raxy-results.tx
 ## Improvement backlog
 
 - ~~Daily Challenge streaks and a weekly board~~ (done 2026-12-26, branch `weekend-2026-12-26`)
+- ~~Site themes and theme music~~ (done 2026-12-28, branch `themes-music-2026-12-28`)
 - Crowd Mode points that add up across games in a room
 - More Devil's Door levels and Turbo Drift tracks (with the level solver / track checks)
 - Trivia: picture-free "odd one out" and "order these" round types

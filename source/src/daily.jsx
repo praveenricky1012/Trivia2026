@@ -2,7 +2,7 @@
 // Streaks (days in a row) and a weekly board (Monday to Sunday) keep people coming back.
 import React, { useEffect, useRef, useState } from 'react';
 import { serverInfo } from './net.js';
-import { myPid, myKey, store, confetti } from './ui.jsx';
+import { myPid, myKey, store, confetti, useMusic } from './ui.jsx';
 import { sfx } from './sfx.js';
 
 /* global __PREVIEW__ */
@@ -68,6 +68,7 @@ export function DailyCard({ go }) {
 }
 
 export function DailyView({ onExit }) {
+  useMusic('quiz');
   const [info, setInfo] = useState(null), [stage, setStage] = useState('intro'), [err, setErr] = useState('');
   const [name, setName] = useState(() => store.get('tm-name', '') || ''), [q, setQ] = useState(null), [res, setRes] = useState(null), [fin, setFin] = useState(null);
   const [score, setScore] = useState(0), [busy, setBusy] = useState(false), [left, setLeft] = useState(15);

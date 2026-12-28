@@ -3,7 +3,7 @@
 // and an idle player's turn is skipped automatically after a timeout.
 import React, { useState, useEffect, useRef } from 'react';
 import { compute } from './core.js';
-import { store, first, confetti, emojiBurst, pickOne, Conn, FullscreenButton, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, poolList, forcedOf, CornerCode } from './ui.jsx';
+import { store, first, confetti, emojiBurst, pickOne, Conn, FullscreenButton, useMusic, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, poolList, forcedOf, CornerCode } from './ui.jsx';
 import { RunItBack, useRunItBack } from './rematch.jsx';
 import { CrowdPanel } from './crowdui.jsx';
 import { CommsDock, useComms } from './commsui.jsx';
@@ -224,7 +224,10 @@ function useTick(room, ms = 300) {
 export function BoardView({ room, pid, host, status, link, onExit, onClose, onPost, watchStart }) {
   const [watching, setWatching] = useState(!!watchStart);
   useTick(room);
+  useMusic('board');
   const S = room.view(); const game = S && S.game;
+  const seated = S && S.players ? S.players.length : 0, seen = useRef(seated);
+  useEffect(() => { if (host && seated > seen.current) sfx('ui', 'dingdong'); seen.current = seated; }, [seated]); // eslint-disable-line react-hooks/exhaustive-deps
   const comms = useComms(room.net, pid);
   const [name, setName] = useState(store.get('tm-name', '') || '');
   const [avatar, setAvatar] = useState(savedAvatar);

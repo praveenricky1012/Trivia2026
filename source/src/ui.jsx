@@ -4,7 +4,7 @@ import { DIFFS, RISK_LOSS, getBank, online } from './questions.js';
 import { FETCH_ROUNDS, fetchNewQuestions } from './online.js';
 import { TEAM_IDS } from './core.js';
 import { AvatarFace } from './avatar.jsx';
-import { audio, sfx } from './sfx.js';
+import { audio, sfx, pushMusic } from './sfx.js';
 import qrcode from 'qrcode-generator';
 
 export const APP = 'Raxy-Gaming.PK';
@@ -337,6 +337,48 @@ export function emojiBurst(emojis, from) {
     document.body.appendChild(el); setTimeout(() => el.remove(), 1700);
   }
 }
+
+/* ---------- themes: the look of the whole site, picked per device ---------- */
+// Each theme is a set of colour variables in template.html under :root[data-theme=…]; Raxy Classic is the original look.
+export const SITE_THEMES = [
+  { id: 'classic', name: 'Raxy Classic', note: 'Obsidian, saffron and mint', bg: '#0B0D12', sw: ['#FF9F1C', '#2EE6C5', '#FF4D8D', '#7C8CFF'] },
+  { id: 'retro', name: 'Retro Arcade', note: '8-bit pixels and chunky buttons', bg: '#14143A', sw: ['#FFD23F', '#3DDC84', '#FF3B6B', '#4CC9F0'] },
+  { id: 'neon', name: 'Neon Party', note: 'Glowing pink and cyan', bg: '#0A0014', sw: ['#00F0FF', '#39FF14', '#FF2E97', '#B026FF'] },
+  { id: 'day', name: 'Daylight', note: 'Light and bright for sunny rooms', bg: '#F5F6FA', sw: ['#A35200', '#08705D', '#C2185B', '#4652D6'] },
+];
+const THEME_KEY = 'raxy-theme';
+export const savedTheme = () => { try { const t = localStorage.getItem(THEME_KEY); return SITE_THEMES.some((x) => x.id === t) ? t : 'classic'; } catch { return 'classic'; } };
+export function applyTheme(id) {
+  const t = SITE_THEMES.find((x) => x.id === id) || SITE_THEMES[0], root = document.documentElement;
+  if (t.id === 'classic') delete root.dataset.theme; else root.dataset.theme = t.id;
+  const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.setAttribute('content', t.bg);
+  return t.id;
+}
+export function ThemePicker() {
+  const [open, setOpen] = useState(false), [cur, setCur] = useState(savedTheme), ref = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const esc = (e) => { if (e.key === 'Escape') { setOpen(false); const b = ref.current && ref.current.querySelector('.themebtn'); if (b) b.focus(); } };
+    addEventListener('pointerdown', away, true); addEventListener('keydown', esc);
+    return () => { removeEventListener('pointerdown', away, true); removeEventListener('keydown', esc); };
+  }, [open]);
+  const pick = (id) => { setCur(applyTheme(id)); try { localStorage.setItem(THEME_KEY, id); } catch { /* off */ } sfx('ui', 'sparkle'); };
+  return (
+    <span className="themepick" ref={ref}>
+      <button type="button" className="ib snd themebtn" aria-haspopup="true" aria-expanded={open} aria-label="Change theme" title="Theme" onClick={() => { sfx('ui', 'click'); setOpen(!open); }}>🎨</button>
+      {open && <div className="thmenu" role="radiogroup" aria-label="Site theme">
+        {SITE_THEMES.map((t) => <button key={t.id} type="button" role="radio" aria-checked={cur === t.id} className={'thopt' + (cur === t.id ? ' on' : '')} data-theme-id={t.id} onClick={() => pick(t.id)}>
+          <span className="thsw" style={{ background: t.bg }} aria-hidden="true">{t.sw.map((c) => <i key={c} style={{ background: c }} />)}</span>
+          <span className="thtx"><b>{t.name}</b><small>{t.note}</small></span>
+        </button>)}
+      </div>}
+    </span>
+  );
+}
+
+/* ---------- music: a screen asks for its song while it is showing ---------- */
+export function useMusic(id, on = true, level = 1) { useEffect(() => (on && id ? pushMusic(id, level) : undefined), [id, on, level]); }
 
 /* ---------- sound + full screen controls ---------- */
 export function SoundToggle({ music }) {

@@ -4,13 +4,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { TankGame, TANK_VIEW, ITEM_ICON } from './tank.js';
 import { ARENAS } from './tankmaps.js';
 import { TANK_PER_TEAM } from './boards.js';
-import { store, first, confetti, emojiBurst, Conn, SoundToggle, FullscreenButton, isFull, fullCanvasH, setFull, upgradeFull, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, poolList, forcedOf, CornerCode } from './ui.jsx';
+import { store, first, confetti, emojiBurst, Conn, SoundToggle, useMusic, FullscreenButton, isFull, fullCanvasH, setFull, upgradeFull, KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, poolList, forcedOf, CornerCode } from './ui.jsx';
 import { RunItBack, useRunItBack } from './rematch.jsx';
 import { CrowdPanel } from './crowdui.jsx';
 import { CommsDock, useComms } from './commsui.jsx';
 import { AvatarPicker, AvatarFace, savedAvatar } from './avatar.jsx';
 import { LiveGames } from './boardui.jsx';
-import { sfx, startMusic, stopMusic } from './sfx.js';
+import { sfx } from './sfx.js';
 import { Removed } from './games.jsx';
 
 const touchy = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -126,8 +126,8 @@ export function TankView({ room, pid, host, status, link, onExit, onClose, onPos
   const count = S && S.phase === 'countdown' ? Math.max(1, Math.ceil((S.startAt - room.now()) / 1000)) : null;
   useEffect(() => { if (count != null) sfx('tank', 'count'); }, [count]);
   const battling = S && S.phase === 'battle';
-  useEffect(() => { if (battling) { sfx('tank', 'go'); startMusic(120); } else stopMusic(); }, [battling]);
-  useEffect(() => () => stopMusic(), []);
+  useEffect(() => { if (battling) sfx('tank', 'go'); }, [battling]);
+  useMusic('battle', battling, 2);
   const kills = me ? S.kills[pid] : 0;
   useEffect(() => { if (kills) sfx('tank', 'kill'); }, [kills]);
   useEffect(() => { if (S && S.phase === 'over') { confetti(null, 200); if (me && S.winner === me.team) { sfx('tank', 'win'); emojiBurst(['🏆', '💥', '🎉', '👑'], null); } } }, [S && S.phase]); // eslint-disable-line react-hooks/exhaustive-deps
