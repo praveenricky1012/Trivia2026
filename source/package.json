@@ -15,7 +15,7 @@
   "author": "",
   "license": "UNLICENSED",
   "dependencies": {
-    "@fontsource/baloo-2": "^5.3.1",
+    "@fontsource/baloo-2": "^6.0.1",
     "@fontsource/inter": "^5.3.2",
     "@fontsource/nunito": "^5.3.1",
     "@fontsource/press-start-2p": "^5.3.1",
