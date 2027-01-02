@@ -8,6 +8,18 @@ import { KIND_SHORT, TOPIC_LABEL } from './info.jsx';
 const ago = (t) => { const s = Math.max(0, (Date.now() - t) / 1000); return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + ' min ago' : s < 86400 ? Math.floor(s / 3600) + ' h ago' : Math.floor(s / 86400) + ' d ago'; };
 const when = (t) => new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
+// a small button at the top of the dashboard: how many messages are new, and a jump down to the inbox
+export function InboxChip() {
+  const [n, setN] = useState(null);
+  useEffect(() => {
+    let live = true;
+    const get = async () => { const r = await api('/api/feedback?status=new'); if (live && r.ok && r.data.counts) setN(r.data.counts.new); };
+    get(); const iv = setInterval(get, 60000); return () => { live = false; clearInterval(iv); };
+  }, []);
+  if (n == null) return null;
+  return <button type="button" className={'b sm inboxchip' + (n ? ' hasnew' : '')} onClick={() => { const el = document.getElementById('inboxh'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.focus({ preventScroll: true }); } }}>📬 Inbox{n ? ` · ${n} new` : ''}</button>;
+}
+
 export function InboxPanel() {
   const [tab, setTab] = useState('new'), [data, setData] = useState(null), [err, setErr] = useState(''), [confirm, setConfirm] = useState(null), [copied, setCopied] = useState(null);
   const load = useCallback(async (t = tab) => {
@@ -20,7 +32,7 @@ export function InboxPanel() {
   return (
     <section className="inbox card" aria-labelledby="inboxh">
       <div className="inboxhead">
-        <h2 id="inboxh" className="h3">📬 Inbox {counts.new > 0 && <span className="inboxbadge" aria-label={counts.new + ' new'}>{counts.new} new</span>}</h2>
+        <h2 id="inboxh" className="h3" tabIndex={-1}>📬 Inbox {counts.new > 0 && <span className="inboxbadge" aria-label={counts.new + ' new'}>{counts.new} new</span>}</h2>
         <button type="button" className="b sm" onClick={() => load(tab)}>↻ Refresh</button>
       </div>
       <p className="small">Problems, ideas and reports sent from the Help page. Only you can see them.</p>

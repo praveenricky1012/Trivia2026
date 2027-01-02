@@ -837,6 +837,13 @@ main:has(.infopage){max-width:1160px;padding-left:var(--gutter);padding-right:va
 .fbextra{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 8px;font-size:14px}.fbextra a{color:var(--info);overflow-wrap:anywhere}.fbextra .link{margin-left:6px}
 .fbacts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.fbacts .b{margin-top:0}.fbacts .confirm{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:600}
 .inboxempty{padding:8px 0}
+/* game grids re-flow and re-space themselves as games are added: no fixed column counts, spacing scales with the
+   screen, and on phones (two per row) an odd last game spans the row instead of sitting alone at half width */
+.gtiles,.hostcards{gap:var(--gap)}
+.tilebody{padding:clamp(10px,1.8vw,16px)}
+@media(max-width:520px){.gtiles{grid-template-columns:repeat(2,minmax(0,1fr))}.gtiles>li:last-child:nth-child(odd){grid-column:1/-1}}
+.inboxchip{align-self:flex-start;margin:-4px 0 12px;text-decoration:none}.inboxchip.hasnew{border-color:var(--no);box-shadow:0 0 0 1px var(--no) inset}
+.inboxhead h2:focus{outline:none}#inboxh{scroll-margin-top:96px}
 </style>
 <style>
 /* ===== site themes (v4.4.0) =====

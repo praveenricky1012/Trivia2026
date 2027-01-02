@@ -61,12 +61,13 @@ const GAMES = [
     keys: [['Answer', 'Click an answer', 'Tap an answer']], tip: 'Come back tomorrow: a missed day starts your streak again.' },
 ];
 
+const COUNT_WORD = { 8: 'Eight', 9: 'Nine', 10: 'Ten', 11: 'Eleven', 12: 'Twelve', 13: 'Thirteen', 14: 'Fourteen', 15: 'Fifteen' };
 const FAQ = [
   ['Is Raxy-Gaming.PK free?', 'Yes. Every game is free to play, with no ads and no purchases.'],
   ['Do I need an account or an app?', 'No. Players just type the room code. You can install the site as an app (📲 Get the app on the home page) for a full-screen icon, but the browser works just as well. Only the organiser logs in.'],
   ['How do I join a game?', 'Ask your organiser for the room code, type it on the home page and tap Join. You can also open their invite link, scan the QR code, or tap Join under Live now.'],
   ['Who can start a game?', 'Only the organiser can open rooms. If you want a game, ask them to open one and share the code.'],
-  ['How many people can play?', 'Trivia and Emoji Quiz: any group, in teams. Ludo and Snakes & Ladders: 2 to 6. Office Dash and Devil’s Door: up to 16. Tank Fire and Turbo Drift: up to 8, in teams of two. Anyone else can watch.'],
+  ['How many people can play?', GAMES.filter((g) => g.id !== 'daily').map((g) => `${g.name}: ${g.n.charAt(0).toLowerCase() + g.n.slice(1)}.`).join(' ') + ' Anyone else can watch.'],   // built from the games list, so a new game shows up by itself
   ['Can we play from different places?', 'Yes. Rooms are online, so everyone with the code can join from anywhere, and every room has voice chat, text chat and reactions.'],
   ['Which devices work?', 'Phones, tablets and computers with an up-to-date browser such as Chrome, Edge, Safari or Firefox, and the installed app on Android, iPhone and computers.'],
   ['I can’t hear any sound. What should I do?', 'Tap the page once (browsers only allow sound after a tap), then check 🔊 sound effects and 🎵 music in the header, your phone’s silent switch and its volume.'],
@@ -107,7 +108,7 @@ function About() {
       <li><b>Big screen + phones.</b> Each player uses their own screen; 📺 Big screen shows the room on a TV or projector.</li>
       <li><b>Always live and fair.</b> The game server keeps the score, times every answer and rolls the dice, so games carry on even if the organiser’s tab closes.</li>
       <li><b>Talk while you play.</b> Voice chat, text chat and emoji reactions in every room.</li>
-      <li><b>Nine ways to play.</b> Trivia, Emoji Quiz, Ludo, Snakes & Ladders, Office Dash, Devil’s Door, Tank Fire, Turbo Drift and the Daily Challenge. See <a href={link('how-to-play')}>How to play</a>.</li>
+      <li><b>{COUNT_WORD[GAMES.length] || GAMES.length} ways to play.</b> {GAMES.slice(0, -1).map((g) => g.name).join(', ')} and {GAMES[GAMES.length - 1].name}. See <a href={link('how-to-play')}>How to play</a>.</li>
     </ul>
     <h2>Who runs it</h2>
     <p>Raxy-Gaming.PK was developed by Praveen and runs free on Cloudflare. Only the organiser can open rooms; players never need a login. Questions or ideas? <a href={link('help', 'idea')}>Send a message</a>.</p>

@@ -15,7 +15,7 @@ import {
 } from './ui.jsx';
 import { useBoard, BoardFeed, BoardEditor, LiveGames } from './boardui.jsx';
 import { InfoPage, InfoHub, SiteFooter, INFO_RE, INFO_PAGES } from './info.jsx';
-import { InboxPanel } from './inboxui.jsx';
+import { InboxPanel, InboxChip } from './inboxui.jsx';
 import { InstallApp, registerApp } from './installapp.jsx';
 import { cleanCode, validCode, funCode, CODE_RE } from './board.js';
 import { AvatarPicker, savedAvatar } from './avatar.jsx';
@@ -663,6 +663,7 @@ function Dashboard({ onPick, resumable, onResume, onDropResume, board, code, set
     <div className="setup dash">
       <p className="kick">Organiser dashboard</p>
       <h1 className="h2">What are we hosting today? 🎤</h1>
+      {!__PREVIEW__ && <InboxChip />}
       {!__PREVIEW__ && <CodePick value={code} onChange={setCode} />}
       {resumable && <div className="resume"><p>Your {(HOSTABLE.find((h) => h.id === resumable.kind) || HOSTABLE[0]).name} room <b>{resumable.code}</b> may still be running. It kept going without you.</p><button className="b go" onClick={onResume}>Rejoin it</button><button className="b" onClick={onDropResume}>Forget it</button></div>}
       <div className="hostcards">

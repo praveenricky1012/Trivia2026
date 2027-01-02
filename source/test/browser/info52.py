@@ -10,7 +10,6 @@ def ok(c,m): res.append(('PASS ' if c else 'FAIL ')+m); print(res[-1], flush=Tru
 W=lambda p,sel,t=20000: p.wait_for_selector(sel, timeout=t)
 NET={'cf-connecting-ip': '198.51.100.%d' % random.randint(1,250)}   # this run's own network, so the Help form's per-network limit starts fresh
 PAGES=[('about','How it works'),('how-to-play','How to play'),('faq','FAQ'),('whats-new',"What's new"),('help','Help & feedback'),('privacy','Privacy & safety')]
-GAMES=['trivia','emoji','ludo','snakes','dash','devil','tank','turbo','daily']
 SCAN="""()=>{const L=(c)=>{const m=c.match(/[\\d.]+/g);if(!m)return null;let [r,g,b,a]=m.map(Number);if(c.startsWith('color(srgb')){r*=255;g*=255;b*=255}return {r,g,b,a:a==null?1:a}};
 const lum=({r,g,b})=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(r)+.7152*f(g)+.0722*f(b)};
 const mix=(t,u)=>({r:t.r*t.a+u.r*(1-t.a),g:t.g*t.a+u.g*(1-t.a),b:t.b*t.a+u.b*(1-t.a),a:1});
@@ -29,7 +28,8 @@ with sync_playwright() as pw:
     p.goto(BASE); W(p,'.landing')
     # ---- home page
     ok(p.locator('.infohub .hubcards .card').count()==3, 'home page ends with three "New here?" boxes (how it works, what\'s new, help)')
-    ok(p.locator('.gtile .howlink').count()==8, 'every game tile has a How to play link')
+    TILES=p.evaluate("[...document.querySelectorAll('.gtile')].map(e=>[...e.classList].find(c=>c.startsWith('g-')).slice(2))")
+    ok(len(TILES)>=8 and p.locator('.gtile .howlink').count()==len(TILES), f'every game tile ({len(TILES)}) has a How to play link')
     p.click('.g-tank .howlink'); W(p,'#play-tank'); time.sleep(0.5)
     top=p.evaluate("document.getElementById('play-tank').getBoundingClientRect().top")
     ok('#how-to-play:tank' in p.url and 0<=top<200, f'Tank Fire\'s link opens How to play at Tank Fire (section top {round(top)} px)')
@@ -47,7 +47,8 @@ with sync_playwright() as pw:
         ok(title in p.inner_text('.infobody h1') and cur=='#'+pid and p.locator('.infobody h2, .infobody .faq').count()>=1, f'{title}: heading, its tab marked as the current page, sections (or questions)')
     p.goto(BASE+'#how-to-play'); W(p,'.gamehow')
     secs=[p.get_attribute(f'.gamehow >> nth={i}','id') for i in range(p.locator('.gamehow').count())]
-    ok(secs==['play-'+g for g in GAMES] and p.locator('.gamehow .keytable').count()==9, f'How to play covers all nine games, each with a controls table')
+    missing=[g for g in TILES+['daily'] if 'play-'+g not in secs]
+    ok(not missing and p.locator('.gamehow .keytable').count()==len(secs), f'How to play covers every game on the home page and the Daily Challenge ({len(secs)}), each with a controls table {missing or ""}')
     p.goto(BASE+'#faq'); W(p,'.faq')
     nq=p.locator('.faq').count(); p.click('.faq summary >> nth=2'); op=p.evaluate("document.querySelectorAll('.faq')[2].open")
     p.focus('.faq summary >> nth=3'); p.keyboard.press('Enter'); op2=p.evaluate("document.querySelectorAll('.faq')[3].open")
@@ -71,10 +72,24 @@ with sync_playwright() as pw:
         if ph.evaluate("document.documentElement.scrollWidth>innerWidth+1"): wide.append(pid)
     ph.goto(BASE); W(ph,'.landing'); time.sleep(0.3)
     if ph.evaluate("document.documentElement.scrollWidth>innerWidth+1"): wide.append('home')
-    ok(not wide, f'on a 320 px phone no page scrolls sideways {wide or ""}'); ph.goto(BASE+'#help'); W(ph,'.helpform'); ph.screenshot(path=f'{S}/phone_help.png', full_page=True); ph.context.close()
+    ok(not wide, f'on a 320 px phone no page scrolls sideways {wide or ""}');
+    ph.goto(BASE+'#help'); W(ph,'.helpform'); ph.screenshot(path=f'{S}/phone_help.png', full_page=True); ph.context.close()
+    # adding games: copies of a tile stand in for new games; the grid must re-flow with equal tiles and no overflow
+    ADD="(n)=>{const ul=document.querySelector('.gtiles');for(let i=0;i<n;i++){const li=ul.lastElementChild.cloneNode(true);ul.appendChild(li)}return ul.children.length}"
+    SHAPE="""()=>{const t=[...document.querySelectorAll('.gtiles>li')].map(e=>e.getBoundingClientRect());const rows=[...new Set(t.map(r=>Math.round(r.top)))];
+      const last=t[t.length-1],first=t[0];return {n:t.length,rows:rows.length,firstW:Math.round(first.width),lastW:Math.round(last.width),over:document.documentElement.scrollWidth>innerWidth+1,
+      gapOk:t.length<2||Math.abs((t[1].left-first.right)-(parseFloat(getComputedStyle(document.querySelector('.gtiles')).columnGap)))<2}}"""
+    for w,add in [(390,1),(390,2),(1280,1),(1280,3),(1920,5)]:
+        q=ctx(b, viewport={'width':w,'height':900}).new_page(); q.goto(BASE); W(q,'.gtiles'); n=q.evaluate(ADD, add); time.sleep(0.3); sh=q.evaluate(SHAPE)
+        if w==390 and n%2: good=not sh['over'] and sh['lastW']>sh['firstW']*1.8   # an odd last game spans the row on phones
+        else: good=not sh['over'] and abs(sh['lastW']-sh['firstW'])<=2 and sh['gapOk']
+        ok(good, f'{n} games at {w} px: {sh["rows"]} rows, tiles {sh["firstW"]} px (last {sh["lastW"]} px), even gaps, no sideways scrolling')
+        q.context.close()
     # ---- the Help form
     p.goto(BASE+'#help:idea'); W(p,'.helpform')
     ok(p.is_checked('input[name=kind][value=idea]') and 'Your idea' in p.inner_text('label[for=fb-text]'), 'a "Send an idea" link opens the form with Idea picked')
+    opts=p.evaluate("[...document.querySelectorAll('#fb-topic option')].map(o=>o.value)"); nogame=[g for g in TILES+['daily'] if g not in opts]
+    ok(not nogame, f'every game can be picked in the Help form {nogame or ""}')
     ok(p.evaluate("(()=>{const h=document.querySelector('.hpfield');const r=h.getBoundingClientRect();return h.getAttribute('aria-hidden')==='true'&&document.getElementById('fb-web').tabIndex===-1&&(r.right<0||r.width<=1)})()"), 'the bot trap is hidden from people, screen readers and the keyboard')
     p.click('button:has-text("Send message")'); W(p,'.helpform .err'); ok('at least 10 characters' in p.inner_text('.helpform .err'), 'an empty message is caught before sending')
     p.click('label.fbkind:has-text("Something is broken")'); p.select_option('#fb-topic','ludo')
@@ -90,6 +105,10 @@ with sync_playwright() as pw:
     o.goto(BASE); o.click('text=Organiser login'); W(o,'#opw, .hostcard')
     if not o.locator('.hostcard').count(): o.fill('#opw',PW); o.click('button:has-text("Unlock")')
     W(o,'.hostcard',30000); W(o,'.inbox .fbmsg',15000)
+    W(o,'.inboxchip',15000); chip=o.inner_text('.inboxchip')
+    o.click('.inboxchip'); time.sleep(1)
+    seen=o.evaluate("(()=>{const r=document.getElementById('inboxh').getBoundingClientRect();return r.top>=0&&r.top<innerHeight})()")
+    ok('new' in chip and seen, f'a "{chip}" button at the top of the dashboard jumps to the inbox')
     card=o.locator('.inbox .fbmsg', has_text=text[-4:]).first
     ok(card.count()==1, 'the organiser dashboard has an Inbox with the new message')
     ct=card.inner_text()
