@@ -2,8 +2,9 @@
 # the footer on every page, each information page (How it works, How to play, FAQ, What's new, Help, Privacy),
 # readable text in every theme, phones without sideways scrolling, and a Help message travelling from a guest's
 # form to the organiser's inbox, where it is marked done, moved back and deleted. Markup in a message stays text.
-import time, os, random
+import time, os, random, json
 from playwright.sync_api import sync_playwright
+VERSION = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'package.json')))['version']
 BASE='http://localhost:8787/'; PW=os.environ.get('PW','ci-only-test-password')
 S='/tmp/raxy-shots/52'; os.makedirs(S, exist_ok=True); res=[]; errs=[]
 def ok(c,m): res.append(('PASS ' if c else 'FAIL ')+m); print(res[-1], flush=True)
@@ -54,7 +55,7 @@ with sync_playwright() as pw:
     p.focus('.faq summary >> nth=3'); p.keyboard.press('Enter'); op2=p.evaluate("document.querySelectorAll('.faq')[3].open")
     ok(nq>=12 and op and op2, f'{nq} FAQ answers open with a click or the keyboard')
     p.goto(BASE+'#whats-new'); W(p,'.news')
-    ok(p.locator('.news > li').count()>=6 and 'v4.5.0' in p.inner_text('.news > li >> nth=0'), 'What\'s new lists the updates, newest first')
+    ok(p.locator('.news > li').count()>=6 and ('v'+VERSION) in p.inner_text('.news > li >> nth=0'), 'What\'s new lists the updates, newest first')
     p.goto(BASE+'#about'); W(p,'.infobody'); p.click('.backhome .link'); W(p,'.landing'); ok(True, '"Back to the games" returns home')
     # ---- every theme: readable text on the information pages
     for t in ['classic','retro','neon','day']:
@@ -104,17 +105,17 @@ with sync_playwright() as pw:
     o=ctx(b, viewport={'width':1360,'height':950}).new_page(); o.on('pageerror',lambda e: errs.append('org '+str(e)))
     o.goto(BASE); o.click('text=Organiser login'); W(o,'#opw, .hostcard')
     if not o.locator('.hostcard').count(): o.fill('#opw',PW); o.click('button:has-text("Unlock")')
-    W(o,'.hostcard',30000); W(o,'.inbox .fbmsg',15000)
-    W(o,'.inboxchip',15000); chip=o.inner_text('.inboxchip')
-    o.click('.inboxchip'); time.sleep(1)
+    W(o,'.hostcard',30000); W(o,'.inboxchip',15000); chip=o.inner_text('.inboxchip')
+    o.click('.inboxchip'); W(o,'.inbox .fbmsg',15000)
     seen=o.evaluate("(()=>{const r=document.getElementById('inboxh').getBoundingClientRect();return r.top>=0&&r.top<innerHeight})()")
-    ok('new' in chip and seen, f'a "{chip}" button at the top of the dashboard jumps to the inbox')
+    ok('new' in chip and seen and o.locator('.adminnav [data-sec=inbox].on').count()==1, f'a "{chip}" button on the dashboard opens Admin › Inbox')
     card=o.locator('.inbox .fbmsg', has_text=text[-4:]).first
-    ok(card.count()==1, 'the organiser dashboard has an Inbox with the new message')
+    ok(card.count()==1, 'the organiser\'s Inbox has the new message')
     ct=card.inner_text()
     ok('Problem' in ct and 'Ludo' in ct and 'FRIDAY-99' in ct and 'asha@example.com' in ct and 'Chrome' in ct, 'it shows the kind, game, room code, reply email and device')
     ok('<img src=x' in ct and o.evaluate("!window.__xss && !document.querySelector('.inbox img')"), 'markup in a message shows as text and never runs')
     ok(o.locator('.inboxbadge').count()==1 and 'new' in o.inner_text('.inboxbadge'), f'a badge counts new messages ("{o.inner_text(".inboxbadge")}")')
+    ok(o.locator('.adminnav [data-sec=inbox] .navbadge').count()==1, 'the Admin menu shows the new-message count next to Inbox')
     ok(card.locator('a[href^="mailto:"]').count()==1, 'Reply to opens an email to the sender')
     o.screenshot(path=f'{S}/inbox.png')
     card.locator('button:has-text("Mark done")').click(); time.sleep(0.8)

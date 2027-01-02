@@ -1,6 +1,6 @@
-// Raxy-Gaming.PK organiser panels: Account & security (change the password, the backup password and its hint, the
-// sign-in and activity log with time spent per session and per day) and Site controls (maintenance mode, games paused
-// for players). Passwords are never shown: the server keeps only one-way hashes.
+// Raxy-Gaming.PK organiser admin sections: Security (change the password, the backup password and its hint), Activity
+// log (sign-ins with time spent per session and per day, the account log) and Site controls (maintenance mode, games
+// paused for players). Passwords are never shown: the server keeps only one-way hashes.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api, renewed, signedInWith } from './auth.js';
 import { useSiteStatus, applyStatus } from './sitestatus.js';
@@ -76,23 +76,30 @@ function BackupForm({ backup, backupSession, onDone }) {
   </form>);
 }
 
-export function AccountPanel() {
-  const [data, setData] = useState(null), [err, setErr] = useState(''), [allVisits, setAllVisits] = useState(false);
+// the account data (passwords' dates, sign-ins, time spent, log), shared by the Security and Activity log sections
+export function useAccount() {
+  const [data, setData] = useState(null), [err, setErr] = useState('');
   const load = useCallback(async () => { const r = await api('/api/account'); if (r.ok) { setData(r.data); setErr(''); } else setErr(r.data.error || 'Could not load the account.'); }, []);
   useEffect(() => { load(); const iv = setInterval(load, 60000); return () => clearInterval(iv); }, [load]);
+  return { data, err, load };
+}
+
+// Security: the organiser password and the backup password with its hint
+export function SecurityPanel() {
+  const { data, err, load } = useAccount();
   const backupSession = (data && data.method === 'backup') || signedInWith() === 'backup';
-  const opened = useRef(null);   // which sections start open (decided once, so a save doesn't snap them shut)
-  if (data && !opened.current) opened.current = { pw: backupSession, bk: !data.backup.set };
-  const s = data && data.summary, maxMin = data ? Math.max(1, ...data.days.map((d) => d.minutes)) : 1;
+  const opened = useRef(null);   // which parts start open (decided once, so a save doesn't snap them shut)
+  if (data && !opened.current) opened.current = { pw: backupSession || data.backup.set, bk: !data.backup.set };
   return (
     <section className="card acct" aria-labelledby="accth">
-      <h2 id="accth" className="h3">🔐 Account & security</h2>
+      <h2 id="accth" className="h3" tabIndex={-1}>🔐 Security</h2>
+      <p className="small">Passwords are stored only in a scrambled, one-way form, so nobody (not even the server) can show them.</p>
       {err && <p className="err" role="alert">{err}</p>}
       {backupSession && <p className="warn" role="status">You signed in with the <b>backup password</b>. Set a new organiser password below, then use it next time.</p>}
       {data && <>
         <details className="acctsec" open={opened.current.pw || backupSession}>
           <summary><b>🔑 Organiser password</b><span className="small">{data.password.source === 'dashboard' ? 'Changed here on ' + when(data.password.at) : 'Set in the site’s deploy settings (GitHub)'}</span></summary>
-          <p className="small">Passwords are stored only in a scrambled, one-way form, so nobody (not even the server) can show them. If you forget it, sign in with the backup password and set a new one here.</p>
+          <p className="small">If you forget it, sign in with the backup password and set a new one here. Changing it signs out every other device.</p>
           <PasswordForm backupSession={backupSession} onDone={load} />
         </details>
         <details className="acctsec" open={opened.current.bk}>
@@ -100,25 +107,38 @@ export function AccountPanel() {
           <p className="small">A second password that also signs you in, for when you forget the organiser password. Signing in with it lets you set a new organiser password.</p>
           <BackupForm backup={data.backup} backupSession={backupSession} onDone={load} />
         </details>
-        <details className="acctsec" open>
-          <summary><b>📊 Activity, last 30 days</b><span className="small">{s.logins} sign-ins · {fmtMin(s.minutes)}</span></summary>
-          <ul className="acctstats">
-            <li><b>{s.logins}</b><span>sign-ins</span></li><li><b>{s.withBackup}</b><span>with the backup password</span></li>
-            <li><b>{fmtMin(s.minutes)}</b><span>time spent</span></li><li><b>{s.passwordChanges}</b><span>password changes</span></li>
-            <li className={s.failsToday ? 'bad' : ''}><b>{s.failsToday}</b><span>wrong tries, last 24 h</span></li>
-          </ul>
-          <h3 className="acctsub">Time spent per day</h3>
-          <table className="usage"><caption className="sr">Time spent per day, last 14 days (India time)</caption>
-            <thead><tr><th scope="col">Day</th><th scope="col">Sign-ins</th><th scope="col">Time</th></tr></thead>
-            <tbody>{data.days.map((d) => <tr key={d.day} className={d.sessions ? '' : 'none'}><th scope="row">{dayLabel(d.day)}</th><td>{d.sessions}</td><td><span className="ubar" style={{ width: Math.round((d.minutes / maxMin) * 100) + '%' }} aria-hidden="true" />{fmtMin(d.minutes)}</td></tr>)}</tbody></table>
-          <h3 className="acctsub">Sign-ins and what happened in each</h3>
-          <ul className="visits">{data.visits.slice(0, allVisits ? 40 : 10).map((v) => (
-            <li key={v.n}><details><summary><span className={'mtag ' + v.method}>{v.method === 'backup' ? '🛟 Backup' : '🔑 Password'}</span><b>{when(v.started)}</b><span>{fmtMin(v.minutes)}{v.ended ? '' : v.current ? ' · this session' : ''}</span><span className="small">{v.ua}</span><span className="small">{v.actions.length} {v.actions.length === 1 ? 'entry' : 'entries'}</span></summary>
-              <ol className="actlist">{v.actions.map((a, i) => <li key={i}><time>{new Date(a.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time> {KIND[a.kind] || '•'} {a.detail}</li>)}</ol></details></li>))}</ul>
-          {data.visits.length > 10 && <button type="button" className="b sm morevisits" onClick={() => setAllVisits(!allVisits)}>{allVisits ? 'Show the latest 10' : `Show all (${data.visits.length})`}</button>}
-          <h3 className="acctsub">Account log</h3>
-          <ol className="evlog">{data.events.map((e, i) => <li key={i} className={'ev-' + e.kind}><time>{when(e.at)}</time><span>{KIND[e.kind] || '•'} {e.detail}</span></li>)}</ol>
-        </details>
+      </>}
+    </section>
+  );
+}
+
+// Activity log: sign-ins (which password, device, time spent, what happened), time per day, the account log
+export function ActivityPanel() {
+  const { data, err } = useAccount();
+  const [allVisits, setAllVisits] = useState(false);
+  const s = data && data.summary, maxMin = data ? Math.max(1, ...data.days.map((d) => d.minutes)) : 1;
+  return (
+    <section className="card acct activity" aria-labelledby="acth">
+      <h2 id="acth" className="h3" tabIndex={-1}>📊 Activity log</h2>
+      <p className="small">The last 30 days of organiser sign-ins. Times are counted while the organiser screen is open.</p>
+      {err && <p className="err" role="alert">{err}</p>}
+      {data && <>
+        <ul className="acctstats">
+          <li><b>{s.logins}</b><span>sign-ins</span></li><li><b>{s.withBackup}</b><span>with the backup password</span></li>
+          <li><b>{fmtMin(s.minutes)}</b><span>time spent</span></li><li><b>{s.passwordChanges}</b><span>password changes</span></li>
+          <li className={s.failsToday ? 'bad' : ''}><b>{s.failsToday}</b><span>wrong tries, last 24 h</span></li>
+        </ul>
+        <h3 className="acctsub">Time spent per day</h3>
+        <table className="usage"><caption className="sr">Time spent per day, last 14 days (India time)</caption>
+          <thead><tr><th scope="col">Day</th><th scope="col">Sign-ins</th><th scope="col">Time</th></tr></thead>
+          <tbody>{data.days.map((d) => <tr key={d.day} className={d.sessions ? '' : 'none'}><th scope="row">{dayLabel(d.day)}</th><td>{d.sessions}</td><td><span className="ubar" style={{ width: Math.round((d.minutes / maxMin) * 100) + '%' }} aria-hidden="true" />{fmtMin(d.minutes)}</td></tr>)}</tbody></table>
+        <h3 className="acctsub">Sign-ins and what happened in each</h3>
+        <ul className="visits">{data.visits.slice(0, allVisits ? 40 : 10).map((v) => (
+          <li key={v.n}><details><summary><span className={'mtag ' + v.method}>{v.method === 'backup' ? '🛟 Backup' : '🔑 Password'}</span><b>{when(v.started)}</b><span>{fmtMin(v.minutes)}{v.ended ? '' : v.current ? ' · this session' : ''}</span><span className="small">{v.ua}</span><span className="small">{v.actions.length} {v.actions.length === 1 ? 'entry' : 'entries'}</span></summary>
+            <ol className="actlist">{v.actions.map((a, i) => <li key={i}><time>{new Date(a.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time> {KIND[a.kind] || '•'} {a.detail}</li>)}</ol></details></li>))}</ul>
+        {data.visits.length > 10 && <button type="button" className="b sm morevisits" onClick={() => setAllVisits(!allVisits)}>{allVisits ? 'Show the latest 10' : `Show all (${data.visits.length})`}</button>}
+        <h3 className="acctsub">Account log</h3>
+        <ol className="evlog">{data.events.map((e, i) => <li key={i} className={'ev-' + e.kind}><time>{when(e.at)}</time><span>{KIND[e.kind] || '•'} {e.detail}</span></li>)}</ol>
       </>}
     </section>
   );
@@ -138,7 +158,7 @@ export function SiteControls() {
   const Switch = ({ on, label, onClick, id }) => <button type="button" role="switch" aria-checked={on} id={id} className={'switch' + (on ? ' on' : '')} onClick={onClick}><span aria-hidden="true" /> {label}</button>;
   return (
     <section className="card sitectl" aria-labelledby="ctlh">
-      <h2 id="ctlh" className="h3">🛠️ Site controls</h2>
+      <h2 id="ctlh" className="h3" tabIndex={-1}>🛠️ Site controls</h2>
       <p className="small">You always keep full access. Games already running are not cut off; new players can’t get in.</p>
       <div className={'maint' + (d.maintenance ? ' on' : '')}>
         <Switch id="sw-maint" on={d.maintenance} label={d.maintenance ? 'Maintenance mode is ON' : 'Maintenance mode is off'} onClick={() => upd({ maintenance: !d.maintenance })} />

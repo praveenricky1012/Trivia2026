@@ -1,4 +1,4 @@
-// Raxy-Gaming.PK organiser inbox: the Help page's messages (problems, ideas, reports), on the organiser dashboard.
+// Raxy-Gaming.PK organiser inbox: the Help page's messages (problems, ideas, reports), in the organiser's ⚙️ Admin area.
 // New and Done tabs, mark done, delete (with a confirm), the sender's email to reply, and the room code to look at.
 import React, { useCallback, useEffect, useState } from 'react';
 import { api } from './auth.js';
@@ -8,8 +8,8 @@ import { KIND_SHORT, TOPIC_LABEL } from './info.jsx';
 const ago = (t) => { const s = Math.max(0, (Date.now() - t) / 1000); return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + ' min ago' : s < 86400 ? Math.floor(s / 3600) + ' h ago' : Math.floor(s / 86400) + ' d ago'; };
 const when = (t) => new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-// a small button at the top of the dashboard: how many messages are new, and a jump down to the inbox
-export function InboxChip() {
+// a small button at the top of the dashboard: how many messages are new; it opens the inbox in Admin
+export function InboxChip({ onOpen }) {
   const [n, setN] = useState(null);
   useEffect(() => {
     let live = true;
@@ -17,7 +17,7 @@ export function InboxChip() {
     get(); const iv = setInterval(get, 60000); return () => { live = false; clearInterval(iv); };
   }, []);
   if (n == null) return null;
-  return <button type="button" className={'b sm inboxchip' + (n ? ' hasnew' : '')} onClick={() => { const el = document.getElementById('inboxh'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.focus({ preventScroll: true }); } }}>📬 Inbox{n ? ` · ${n} new` : ''}</button>;
+  return <button type="button" className={'b sm inboxchip' + (n ? ' hasnew' : '')} onClick={onOpen}>📬 Inbox{n ? ` · ${n} new` : ''}</button>;
 }
 
 export function InboxPanel() {

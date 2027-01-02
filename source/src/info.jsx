@@ -81,6 +81,8 @@ const FAQ = [
 ];
 
 const NEWS = [
+  { v: '4.7.0', date: 'January 2027', title: 'A tidier organiser dashboard', items: ['Organiser tools such as the inbox, lobby chat moderation, announcements and site controls now sit in their own ⚙️ Admin area, one section at a time.', 'The dashboard itself is just for starting games.'] },
+  { v: '4.6.0', date: '2 January 2027', title: 'Maintenance notices and paused games', items: ['When the site is being worked on, players see a notice from the organiser, and How to play, FAQ and Help stay open.', 'The organiser can pause a game: its tile says so until it is back.'] },
   { v: '4.5.0', date: 'January 2027', title: 'Help, FAQ and how-to-play guides', items: ['A How to play guide for every game, an FAQ, and this What’s new page.', 'A Help page to report problems, share ideas or report bad behaviour, straight to the organiser’s inbox.', 'A footer with quick links on every page.'] },
   { v: '4.4.0', date: '2 January 2027', title: 'Themes, music and fun sounds', items: ['Pick a look with 🎨: Raxy Classic, Retro Arcade, Neon Party or Daylight.', 'Seven original chiptune tunes for the home page, quizzes, board games and every race or battle.', 'A doorbell when someone joins, sounds for reactions, and a party horn on every win.'] },
   { v: '4.3.1', date: '26 December 2026', title: 'Daily Challenge streaks', items: ['Streaks for finishing the Daily Challenge on days in a row.', 'A weekly board, Monday to Sunday.'] },

@@ -13,9 +13,9 @@ import {
   FetchPanel, HostTools, QueueBox, WITTY, pickOne, Generating, AwayNote, emojiBurst, winnerOf, SoundToggle, FullscreenButton,
   KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, forcedOf, Logo, CornerCode, ThemePicker, applyTheme, savedTheme, useMusic,
 } from './ui.jsx';
-import { useBoard, BoardFeed, BoardEditor, LiveGames } from './boardui.jsx';
+import { useBoard, BoardFeed, LiveGames } from './boardui.jsx';
 import { InfoPage, InfoHub, SiteFooter, INFO_RE, INFO_PAGES } from './info.jsx';
-import { InboxPanel, InboxChip } from './inboxui.jsx';
+import { InboxChip } from './inboxui.jsx';
 import { InstallApp, registerApp } from './installapp.jsx';
 import { cleanCode, validCode, funCode, CODE_RE } from './board.js';
 import { AvatarPicker, savedAvatar } from './avatar.jsx';
@@ -34,7 +34,7 @@ import { DEVIL_LEVELS } from './boards.js';
 import { DASH_LEVELS } from './boards.js';
 import { login as orgLogin, resume as orgResume, logout as orgLogout, api as orgApi, isOrganiser, signedInWith, organiserDevice } from './auth.js';
 import { useSiteStatus } from './sitestatus.js';
-import { AccountPanel, SiteControls } from './accountui.jsx';
+import { AdminArea } from './adminui.jsx';
 import { GAME_NAMES } from '../server/account.js';
 
 /* global __PREVIEW__, __PUBLIC_URL__ */
@@ -661,15 +661,16 @@ function TurboSetup({ onCreate, onBack }) {
     </div>
   );
 }
-function Dashboard({ onPick, resumable, onResume, onDropResume, board, code, setCode, onLogout }) {
+function Dashboard({ onPick, resumable, onResume, onDropResume, code, setCode, onLogout, onAdmin }) {
   const st = useSiteStatus();
   return (
     <div className="setup dash">
-      <p className="kick">Organiser dashboard</p>
-      <h1 className="h2">What are we hosting today? 🎤</h1>
-      {!__PREVIEW__ && <InboxChip />}
-      {!__PREVIEW__ && signedInWith() === 'backup' && <p className="warn" role="status">You signed in with the <b>backup password</b>. <a href="#accth" onClick={(e) => { e.preventDefault(); const el = document.getElementById('accth'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }}>Set a new organiser password</a> under Account & security.</p>}
-      {!__PREVIEW__ && st.maintenance && <p className="warn" role="status">🛠️ <b>Maintenance mode is on.</b> Players see the maintenance notice; you can still do everything.</p>}
+      <div className="dashtop"><div><p className="kick">Organiser dashboard</p>
+      <h1 className="h2">What are we hosting today? 🎤</h1></div>
+      {!__PREVIEW__ && <button type="button" className="b adminbtn" onClick={() => onAdmin('overview')}>⚙️ Admin</button>}</div>
+      {!__PREVIEW__ && <InboxChip onOpen={() => onAdmin('inbox')} />}
+      {!__PREVIEW__ && signedInWith() === 'backup' && <p className="warn" role="status">You signed in with the <b>backup password</b>. <button type="button" className="link" onClick={() => onAdmin('security')}>Set a new organiser password</button> in Admin › Security.</p>}
+      {!__PREVIEW__ && st.maintenance && <p className="warn" role="status">🛠️ <b>Maintenance mode is on.</b> Players see the maintenance notice; you can still do everything. <button type="button" className="link" onClick={() => onAdmin('site')}>Site controls</button></p>}
       {!__PREVIEW__ && <CodePick value={code} onChange={setCode} />}
       {resumable && <div className="resume"><p>Your {(HOSTABLE.find((h) => h.id === resumable.kind) || HOSTABLE[0]).name} room <b>{resumable.code}</b> may still be running. It kept going without you.</p><button className="b go" onClick={onResume}>Rejoin it</button><button className="b" onClick={onDropResume}>Forget it</button></div>}
       <div className="hostcards">
@@ -677,12 +678,7 @@ function Dashboard({ onPick, resumable, onResume, onDropResume, board, code, set
         <button type="button" className="hostcard demo" onClick={() => onPick('demo')}><span className="mi" aria-hidden="true">▶️</span><b>Practice demo</b><small>Try the quiz with 9 bot players. Nothing is sent anywhere.</small></button>
       </div>
       {__PREVIEW__ && <p className="note">This preview can't host live rooms. The demo works here.</p>}
-      {!__PREVIEW__ && <InboxPanel />}
-      {!__PREVIEW__ && <SiteControls />}
-      {!__PREVIEW__ && <AccountPanel />}
-      <p className="small">Only you can create rooms: the game server accepts new rooms only from your signed-in session. <button type="button" className="link" onClick={onLogout}>Log out</button></p>
-      <BoardEditor board={board} />
-      <LobbyChat host />
+      <p className="small">Only you can create rooms: the game server accepts new rooms only from your signed-in session. {!__PREVIEW__ && <>Inbox, lobby chat, announcements, site controls, security and the activity log are in <button type="button" className="link" onClick={() => onAdmin('overview')}>⚙️ Admin</button>. </>}<button type="button" className="link" onClick={onLogout}>Log out</button></p>
     </div>
   );
 }
@@ -709,13 +705,14 @@ function RealHost({ onExit }) {
     if (!(await bankSync.load())) { setBusy(false); setErr("Logged in, but the question bank didn't load. Reload the page."); return; }
     setBusy(false); setUnlocked(true); bump();
   };
-  const logout = async () => { await orgLogout(); setUnlocked(false); setLive(null); setPick(null); };
+  const logout = async () => { await orgLogout(); setUnlocked(false); setLive(null); setPick(null); setAdmin(null); };
   useEffect(() => {   // a sign of life every minute while the organiser screen is open: the account log's time spent
     if (!unlocked || __PREVIEW__) return undefined;
     const iv = setInterval(() => { if (!document.hidden) orgResume().then((ok) => { if (!ok) setUnlocked(false); }); }, 60000);
     return () => clearInterval(iv);
   }, [unlocked]);
   const [forgot, setForgot] = useState(null);
+  const [admin, setAdmin] = useState(null);   // an Admin section, or null for the hosting dashboard
   const showForgot = async () => { const r = await orgApi('/api/hint'); setForgot(r.ok ? r.data : { backup: false, hint: null }); };
   const openRoom = async (kind, resume) => {
     const code = resume ? resume.code : validCode(nextCode) ? nextCode : newRoomCode();
@@ -756,7 +753,7 @@ function RealHost({ onExit }) {
       <button className="b big go full" disabled={!pw || busy}>{busy ? 'Unlocking…' : 'Unlock'}</button>
       {err && <p className="err" role="alert">{err}</p>}
       {!forgot ? <button type="button" className="link forgotlink" onClick={showForgot}>Forgot password?</button>
-        : <div className="forgot" role="status">{forgot.backup ? <><p><b>Use your backup password</b> in the same box. Once you’re in, set a new organiser password under Account & security.</p>{forgot.hint && <p className="small">Hint: <b>{forgot.hint}</b></p>}</>
+        : <div className="forgot" role="status">{forgot.backup ? <><p><b>Use your backup password</b> in the same box. Once you’re in, set a new organiser password under ⚙️ Admin → Security.</p>{forgot.hint && <p className="small">Hint: <b>{forgot.hint}</b></p>}</>
           : <p>No backup password has been set. Whoever manages the site’s deploy settings (GitHub) can set a new organiser password there.</p>}</div>}
       <button type="button" className="link" onClick={onExit}>Back</button>
     </form>
@@ -776,7 +773,8 @@ function RealHost({ onExit }) {
   if (pick === 'tank') return <TankSetup onBack={() => setPick(null)} onCreate={(extra) => { setPick(null); launchBoard('tank', null, extra); }} />;
   if (pick === 'devil') return <DevilSetup onBack={() => setPick(null)} onCreate={(extra) => { setPick(null); launchBoard('devil', null, extra); }} />;
   if (pick === 'trivia' || pick === 'emoji') return (<><p><button className="link" onClick={() => setPick(null)}>← Back to dashboard</button></p><HostSetup onOpen={(cfg) => launch(cfg, null)} presetMode={pick} key={pick} /></>);
-  return <Dashboard resumable={resumable} board={board} code={nextCode} setCode={setNextCode}
+  if (admin) return <AdminArea section={admin} onSection={setAdmin} onClose={() => { setAdmin(null); window.scrollTo(0, 0); }} board={board} onLogout={logout} />;
+  return <Dashboard resumable={resumable} code={nextCode} setCode={setNextCode} onAdmin={setAdmin}
     onPick={(k) => { if (k === 'ludo' || k === 'snakes') launchBoard(k, null); else setPick(k); }}
     onResume={() => (resumable.kind === 'ludo' || resumable.kind === 'snakes' || resumable.kind === 'dash' || resumable.kind === 'devil' || resumable.kind === 'tank' || resumable.kind === 'turbo' ? launchBoard(resumable.kind, resumable) : launch(resumable.cfg, resumable))}
     onDropResume={() => { store.set('mct-session', null); setSess(null); }} onLogout={logout} />;

@@ -20,8 +20,10 @@ with sync_playwright() as pw:
     o=page(1400,950); o.goto(BASE+Q); o.evaluate("localStorage.clear()"); o.reload()
     LOGIN(o); W(o,'text=What are we hosting today?',30000)
     # announcement without a code, then a custom room code
+    o.click('.adminbtn'); o.click('.adminnav [data-sec=announce]'); W(o,'[aria-label="Announcement"]')   # announcements live in Admin › Announcements
     o.fill('[aria-label="Announcement"]','Friday games at 5 pm! 🎉'); o.click('.annform button:has-text("Post")')
     W(o,'.annboard.edit .post'); ok(True,'organiser posts an announcement')
+    o.click('.adminhead button:has-text("Back to the dashboard")'); W(o,'.hostcard')
     o.fill('[aria-label="Custom room code"]','friday 99'); ok(o.input_value('[aria-label="Custom room code"]')=='FRIDAY99','code is cleaned as typed')
     o.fill('[aria-label="Custom room code"]','FRIDAY-99'); o.click('.hostcard:has-text("Ludo")'); W(o,'.board-room .hostpill')
     code=o.inner_text('.board-room .pillcode').split()[-1]; ok(code=='FRIDAY-99', 'room opens with the custom code FRIDAY-99')

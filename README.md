@@ -30,7 +30,7 @@ who is online. If the organiser's tab sleeps or closes, the game carries on and 
 
 - **Join first:** the room-code box is the first thing on every screen size, with Watch live as a second choice.
 - **Live now:** rooms the organiser opens appear instantly, ready to join or watch.
-- **Lobby chat:** guests chat while they wait, no account; the organiser moderates from the dashboard
+- **Lobby chat:** guests chat while they wait, no account; the organiser moderates from ⚙️ Admin → Lobby chat
   (delete, mute a player and their network, slow mode, pause, clear). No links, no posing as the organiser.
 - **Pick your vibe:** every game as a tile with its mood, player count and a Live · Join button when a room is open.
 - **Big screen:** 📺 in any lobby opens a TV/projector view with a huge room code, a big QR and players arriving live;
@@ -176,7 +176,7 @@ iPhones too.
 
 ## Home page announcements, custom codes and invite links
 
-- **Announcements:** on the organiser dashboard, post a note and (optionally) a room code. Everyone on the home page sees
+- **Announcements:** in ⚙️ Admin → Announcements, post a note and (optionally) a room code. Everyone on the home page sees
   it live under 📣 Live from the organiser and joins with one tap. Inside a room, **📣 Post to dashboard** posts that
   room. Closing a room takes its post down. Only the organiser can post (posts are signed with the organiser key).
 - **Custom room codes:** type your own code before opening a room (4 to 12 letters, numbers or dashes, e.g.
@@ -238,14 +238,20 @@ skipped and everyone else's tokens stay where they are.
   boxes. Pages: How it works, How to play (every game: rules, points, controls on computer and phone, a tip), FAQ,
   What's new, Help & feedback and Privacy & safety (`#about`, `#how-to-play`, `#faq`, `#whats-new`, `#help`,
   `#privacy`; `#how-to-play:ludo` jumps to a game, and each game tile has a How to play link).
+- **Organiser admin area:** **⚙️ Admin** at the top of the organiser dashboard opens a separate area with its own
+  menu, one section per page: 🏠 Overview (a tile per section with its state: new messages, maintenance, backup
+  password, today's sign-ins), 📬 Inbox, 💬 Lobby chat, 📣 Announcements, 🛠️ Site controls, 🔐 Security and
+  📊 Activity log. The menu sits down the side on a computer and as a swipeable row on a phone; "← Back to the
+  dashboard" returns to the games. The dashboard itself is just for starting and resuming games.
 - **Help inbox:** the Help page sends problems, ideas and reports of bad behaviour (with the game, an optional room
-  code, an optional email for a reply and, if the sender agrees, their browser and screen size) to **📬 Inbox** on
-  the organiser dashboard: New / Done / All, Mark done, Move to New, Delete (with a confirm), Reply by email.
-- **Organiser account:** 🔐 Account & security on the dashboard: change the organiser password, set a backup
-  password and hint ("Forgot password?" on the login page shows the hint; a backup sign-in can set a new password),
-  and the activity log: each sign-in with the password used, device, time spent and what was done, time spent per
-  day, password changes and wrong tries. Passwords are never shown: only one-way hashes are kept.
-- **Site controls:** maintenance mode (players see a notice with your message; help pages stay open) and an
+  code, an optional email for a reply and, if the sender agrees, their browser and screen size) to ⚙️ Admin →
+  **📬 Inbox** (the dashboard shows a chip when new ones arrive): New / Done / All, Mark done, Move to New, Delete
+  (with a confirm), Reply by email.
+- **Organiser account:** ⚙️ Admin → 🔐 Security: change the organiser password, set a backup password and hint
+  ("Forgot password?" on the login page shows the hint; a backup sign-in can set a new password). ⚙️ Admin →
+  📊 Activity log: each sign-in with the password used, device, time spent and what was done, time spent per day,
+  password changes and wrong tries. Passwords are never shown: only one-way hashes are kept.
+- **Site controls:** ⚙️ Admin → 🛠️ Site controls: maintenance mode (players see a notice with your message; help pages stay open) and an
   Active / Paused switch for every game (paused tiles say so and their rooms turn players away). The organiser
   always keeps full access.
 - **Themes:** 🎨 in the header picks the look of the whole site on that device: Raxy Classic (the original), Retro
@@ -275,6 +281,8 @@ Developed by Praveen😉
 
 ## Version history
 
+- **4.7.0** (Jan 2027): a separate ⚙️ Admin area for the organiser with a menu of sections (Overview, Inbox,
+  Lobby chat, Announcements, Site controls, Security, Activity log), one per page; the dashboard keeps only the games.
 - **4.6.0** (Jan 2027): organiser account: change the password from the dashboard, a backup password with an optional
   hint (Forgot password?), and an activity log (sign-ins, password used, time spent per session and per day, actions,
   password changes, wrong tries); site controls: maintenance mode and Active / Paused switches for every game.

@@ -12,7 +12,8 @@ with sync_playwright() as pw:
     o.on('pageerror', lambda e: errs.append(str(e)))
     o.goto(BASE); o.click('text=Organiser login'); o.wait_for_selector('#opw, .hostcard', timeout=20000)
     if not o.locator('.hostcard').count(): o.fill('#opw',PW); o.click('button:has-text("Unlock")')
-    o.wait_for_selector('.hostchat .conn:has-text("Live")', timeout=20000); ok(True,'organiser dashboard has the chat with moderation')
+    o.wait_for_selector('.adminbtn', timeout=20000); o.click('.adminbtn'); o.click('.adminnav [data-sec=chat]')   # lobby chat moderation lives in Admin › Lobby chat
+    o.wait_for_selector('.hostchat .conn:has-text("Live")', timeout=20000); ok(True,'organiser admin has the chat with moderation')
     o.click('.modbar button:has-text("Clear")'); o.click('button:has-text("Clear for everyone")')
     o.select_option('.modbar select','0'); time.sleep(0.4)
     g=b.new_context(bypass_csp=True, viewport={'width':390,'height':844}, is_mobile=True, has_touch=True).new_page(); g.on('pageerror', lambda e: errs.append(str(e)))

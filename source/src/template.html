@@ -905,6 +905,35 @@ main:has(.infopage){max-width:1160px;padding-left:var(--gutter);padding-right:va
 @media (prefers-reduced-motion:reduce){.switch>span,.switch>span::after{transition:none}}
 </style>
 <style>
+/* ===== organiser admin area (v4.7.0): a separate area with a menu; each section on its own screen ===== */
+.dashtop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.dashtop .h2{margin-top:2px}
+.adminbtn{flex:none;margin-top:6px;font-weight:700}
+.adminpage{width:100%;max-width:1160px;margin:0 auto}
+.adminhead{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;margin:0 0 clamp(12px,2vw,20px)}
+.adminhead .b{margin-top:0}.adminhead .link{margin-left:auto}
+.admintitle{font:800 clamp(20px,2.6vw,26px)/1.2 Sora,Inter,sans-serif;margin:0}
+.admintitle .crumb{color:var(--mute);font-weight:700}
+.adminwrap{display:grid;grid-template-columns:clamp(190px,19vw,230px) minmax(0,1fr);gap:clamp(14px,2.5vw,32px);align-items:start}
+.adminnav{position:sticky;top:84px;display:flex;flex-direction:column;gap:4px}
+.adminnav button{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid transparent;background:none;color:var(--ink);font-weight:600;font-size:15px;text-align:left;cursor:pointer}
+.adminnav button:hover{background:var(--card2)}.adminnav button.on{background:var(--card);border-color:var(--line2);box-shadow:inset 3px 0 0 var(--gold)}
+.navbadge{margin-left:auto;min-width:22px;height:22px;padding:0 6px;border-radius:11px;display:inline-grid;place-items:center;font-size:12px;font-weight:800;background:var(--no);color:var(--bg)}
+.adminbody{min-width:0}
+.adminbody>.card,.adminbody>section{margin-top:0}
+.adminbody .inbox,.adminbody .acct,.adminbody .sitectl{margin:0}
+.admtiles{list-style:none;padding:0;margin:10px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:var(--gap)}
+.admtile{width:100%;height:100%;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:var(--pad);border-radius:16px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);text-align:left;cursor:pointer;transition:border-color .15s,transform 90ms var(--ease)}
+.admtile:hover{border-color:var(--line2)}.admtile:active{transform:scale(.99)}
+.admtile .ati{font-size:26px;line-height:1}.admtile b{font:700 17px/1.25 Sora,Inter,sans-serif}
+.admtile .atstate{font-weight:700;font-size:14px;color:var(--ok)}.admtile small{color:var(--mute);font-size:13px}
+.admtile.alert{border-color:var(--no);box-shadow:0 0 0 1px var(--no) inset}.admtile.alert .atstate{color:var(--no)}
+.admtile.note .atstate{color:var(--gold)}
+@media (max-width:900px){.adminwrap{grid-template-columns:minmax(0,1fr);gap:10px}
+  .adminnav{position:static;flex-direction:row;overflow-x:auto;padding-bottom:4px;margin:0 calc(-1 * var(--gutter));padding-left:var(--gutter);padding-right:var(--gutter)}
+  .adminnav button{white-space:nowrap;flex:none}.navbadge{margin-left:4px}}
+</style>
+<style>
 /* ===== site themes (v4.4.0) =====
    Raxy Classic is the original look (the :root colours above). The picker in the header sets data-theme on <html>;
    each theme below swaps the colour variables and adds its own finishing touches. Game canvases keep their own art. */
