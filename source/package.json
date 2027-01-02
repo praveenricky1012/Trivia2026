@@ -32,5 +32,8 @@
     "globals": "^17.15.1",
     "wrangler": "^4.176.2"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "ws": "8.23.4"
+  }
 }
