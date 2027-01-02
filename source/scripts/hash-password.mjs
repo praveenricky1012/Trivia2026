@@ -6,7 +6,9 @@ const pw = process.env.ORGANISER_PASSWORD;
 if (!pw || pw.length < 8) { console.error('Set ORGANISER_PASSWORD (at least 8 characters).'); process.exit(1); }
 const ROUNDS = 100000;   // the most Cloudflare Workers allow
 const b64u = (b) => Buffer.from(b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const salt = crypto.getRandomValues(new Uint8Array(16));
+// a fixed salt for this site's single organiser account, so the same password always gives the same hash: the server
+// can then tell when the GitHub password has really changed (it then takes over from a password set in the dashboard)
+const salt = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('raxy-gaming.pk organiser password v1'))).slice(0, 16);
 const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']);
 const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: ROUNDS }, key, 256);
 process.stdout.write(`pbkdf2-sha256$${ROUNDS}$${b64u(salt)}$${b64u(bits)}\n`);

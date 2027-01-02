@@ -846,6 +846,65 @@ main:has(.infopage){max-width:1160px;padding-left:var(--gutter);padding-right:va
 .inboxhead h2:focus{outline:none}#inboxh{scroll-margin-top:96px}
 </style>
 <style>
+/* ===== organiser account, site controls, maintenance and paused games (v4.6.0) ===== */
+.pausedtag{display:inline-block;align-self:flex-start;margin:4px 0 0;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;color:var(--ink);background:color-mix(in srgb,var(--no) 18%,transparent);border:1px solid color-mix(in srgb,var(--no) 45%,transparent)}
+.gtile.paused .tileart{filter:grayscale(1) brightness(.75)}.gtile.paused{border-style:dashed}
+.hostcard .pausedtag{margin:6px 14px 0}
+.pausedroom{max-width:520px;margin:24px auto;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}.pausedroom h2{margin:0}
+.maintpage{display:grid;place-items:center;min-height:60vh;padding:var(--space) 0}
+.maintpage .card{max-width:560px;width:100%;text-align:center;align-items:center;padding:clamp(22px,4vw,40px);gap:6px}
+.mticon{font-size:56px;line-height:1}.maintpage h1{margin:8px 0 0}.mtmsg{color:var(--mute);font-size:17px;line-height:1.5;margin:6px 0 14px;max-width:46ch}
+.mtlinks{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:10px}.mtlinks .b{text-decoration:none}
+.orgmaint{margin:0 0 12px}
+.forgotlink{margin-top:12px}.forgot{margin:10px 0 4px;padding:12px 14px;border-radius:12px;border:1px solid var(--line2);background:var(--bg2)}.forgot p{margin:0 0 6px}.forgot p:last-child{margin:0}
+/* account & security */
+.acct,.sitectl{margin:var(--space) 0 clamp(14px,2.5vw,24px);padding:var(--pad)}
+.acct h2,.sitectl h2{margin:0 0 6px}
+.acctsec{border:1px solid var(--line);border-radius:14px;background:var(--bg2);margin-top:10px}
+.acctsec>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;padding:14px 44px 14px 16px;position:relative}
+.acctsec>summary::-webkit-details-marker{display:none}
+.acctsec>summary::after{content:'+';position:absolute;right:16px;top:12px;font-size:20px;font-weight:700;color:var(--gold)}.acctsec[open]>summary::after{content:'–'}
+.acctsec>summary .small{color:var(--mute)}
+.acctsec>:not(summary){margin-left:16px;margin-right:16px}.acctsec>:last-child{margin-bottom:16px}
+.acctform{display:flex;flex-direction:column;gap:2px;max-width:520px}
+.pwrow{display:flex;gap:8px;align-items:center}.pwrow .in{flex:1;min-width:0}.pwrow .b{margin-top:0;flex:none}
+.acctform>.b.go{align-self:flex-start;margin-top:14px}
+.acctbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.acctbtns .b{margin-top:0}
+.confirm{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:600}
+.warnline{margin:8px 0 0;padding:8px 10px;border-radius:10px;font-size:14px;background:color-mix(in srgb,var(--gold) 12%,transparent);color:var(--ink)}
+.okmsg{margin:10px 0 0;color:var(--ok);font-weight:600}
+.acctsub{font:700 15px/1.3 Sora,Inter,sans-serif;margin:18px 0 8px}
+.acctstats{list-style:none;padding:0;margin:4px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.acctstats li{flex:1 1 120px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.acctstats b{display:block;font:800 20px/1.2 Sora,Inter,sans-serif}.acctstats span{color:var(--mute);font-size:13px}.acctstats li.bad b{color:var(--no)}
+.usage{width:100%;border-collapse:collapse;font-size:14px}
+.usage th,.usage td{text-align:left;padding:6px 8px;border-top:1px solid var(--line)}.usage thead th{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.04em;border-top:0}
+.usage tbody th{font-weight:600;white-space:nowrap}.usage tr.none td,.usage tr.none th{color:var(--mute)}
+.usage td:last-child{width:55%}.ubar{display:inline-block;height:8px;border-radius:4px;background:var(--ok);margin-right:8px;vertical-align:middle;min-width:0;max-width:60%}
+.visits{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.visits details{border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.visits summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:10px 12px;font-size:14px}.visits summary::-webkit-details-marker{display:none}
+.visits summary .small{color:var(--mute)}
+.mtag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line2)}.mtag.backup{border-color:var(--gold);color:var(--ink);background:color-mix(in srgb,var(--gold) 14%,transparent)}
+.actlist{margin:0;padding:0 12px 10px 32px;font-size:14px;color:var(--ink)}.actlist time{color:var(--mute);font-variant-numeric:tabular-nums;margin-right:4px}
+.morevisits{margin-top:8px}
+.evlog{list-style:none;margin:0;padding:0;max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.evlog li{display:flex;gap:12px;padding:7px 12px;border-top:1px solid var(--line);font-size:14px}.evlog li:first-child{border-top:0}
+.evlog time{flex:none;color:var(--mute);font-variant-numeric:tabular-nums;min-width:118px}.evlog .ev-fail span{color:var(--no)}
+/* site controls */
+.switch{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 4px;border:0;background:none;color:var(--ink);font-weight:700;font-size:15px;cursor:pointer;text-align:left}
+.switch>span{position:relative;flex:none;width:44px;height:26px;border-radius:13px;background:var(--line2);transition:background .15s}
+.switch>span::after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s var(--ease);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.switch.on>span{background:var(--ok)}.switch.on>span::after{transform:translateX(18px)}
+.maint{margin-top:10px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg2)}
+.maint.on{border-color:var(--no);box-shadow:0 0 0 1px var(--no) inset}.maint.on .switch.on>span{background:var(--no)}
+.maint .small{margin:2px 0 6px}
+.gameswitches{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:4px 16px}
+.gameswitches li{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line)}
+.gstate{font-size:13px;font-weight:700;color:var(--ok)}.gstate.off{color:var(--no)}
+@media (prefers-reduced-motion:reduce){.switch>span,.switch>span::after{transition:none}}
+</style>
+<style>
 /* ===== site themes (v4.4.0) =====
    Raxy Classic is the original look (the :root colours above). The picker in the header sets data-theme on <html>;
    each theme below swaps the colour variables and adds its own finishing touches. Game canvases keep their own art. */

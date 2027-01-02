@@ -69,6 +69,10 @@ export function originOk(req, env) {
 
 // Session cookie. "__Host-" makes browsers insist on Secure, Path=/ and no Domain.
 export const COOKIE = '__Host-raxy_sid';
+export async function hashPassword(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return `pbkdf2-sha256$${PBKDF2_ROUNDS}$${b64u(salt)}$${await pbkdf2(password, salt, PBKDF2_ROUNDS)}`;
+}
 export const SESSION_SECONDS = 2 * 3600, SESSION_MAX_SECONDS = 12 * 3600;
 export function sessionCookie(token, maxAge = SESSION_SECONDS) {
   return `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;

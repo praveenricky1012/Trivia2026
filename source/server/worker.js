@@ -11,6 +11,7 @@ import { Room } from './room.js';
 import { Lobby } from './lobby.js';
 import { Daily } from './daily.js';
 import { Inbox } from './inbox.js';
+import { deviceOf } from './account.js';
 import { fetchFresh } from './refresh.js';
 import { json, originOk, readCookie, sessionCookie, clearCookie, clientIp, SECURITY_HEADERS } from './security.js';
 import DEMO_BANK from '../data/demo_bank.json';
@@ -23,6 +24,14 @@ export { Auth, Room, Lobby, Daily, Inbox };
 const CODE = /^[A-Z0-9][A-Z0-9-]{2,10}[A-Z0-9]$/;
 const auth = (env) => env.AUTH.get(env.AUTH.idFromName('organiser'));
 const MAX_BODY = 512 * 1024;   // a question file of a few hundred questions
+
+// site switches (maintenance mode, games paused for players), kept a few seconds in this Worker instance
+let STATUS = { at: 0, v: null };
+async function siteStatus(env, fresh = false) {
+  if (!fresh && STATUS.v && Date.now() - STATUS.at < 5000) return STATUS.v;
+  STATUS = { at: Date.now(), v: await auth(env).settings() }; return STATUS.v;
+}
+const str = (v, n = 256) => (typeof v === 'string' && v.length <= n ? v : '');
 
 // the help and feedback inbox: the Worker builds every request to it, so its x-raxy-* headers can't come from outside
 async function inbox(env, path, method, bodyText, headers) {
@@ -44,16 +53,18 @@ async function api(req, env, url) {
 
   if (path === '/api/login' && method === 'POST') {
     const b = await body(req); if (!b) return json({ error: 'bad request' }, 400);
-    const r = await auth(env).login(clientIp(req), typeof b.password === 'string' ? b.password : '');
+    const r = await auth(env).login(clientIp(req), typeof b.password === 'string' ? b.password : '', deviceOf(req.headers.get('user-agent')));
     if (!r.ok) return json({ error: r.error }, r.status, r.retryAfter ? { 'retry-after': String(r.retryAfter) } : {});
-    return json({ ok: true, csrf: r.csrf, expiresIn: r.expiresIn }, 200, { 'set-cookie': sessionCookie(r.token, r.expiresIn) });
+    return json({ ok: true, csrf: r.csrf, expiresIn: r.expiresIn, method: r.method }, 200, { 'set-cookie': sessionCookie(r.token, r.expiresIn) });
   }
   if (path === '/api/health' && method === 'GET') return json({ ok: true, questions: await auth(env).bankCount() });   // a count only: no question text
   if (path === '/api/session' && method === 'GET') {
     const s = await auth(env).check(token);
     if (!s.ok) return json({ ok: false }, 200, token ? { 'set-cookie': clearCookie() } : {});
-    return json({ ok: true, csrf: s.csrf, expiresIn: s.expiresIn }, 200, s.renewed ? { 'set-cookie': sessionCookie(token, s.expiresIn) } : {});
+    return json({ ok: true, csrf: s.csrf, expiresIn: s.expiresIn, method: s.method }, 200, s.renewed ? { 'set-cookie': sessionCookie(token, s.expiresIn) } : {});
   }
+  if (path === '/api/hint' && method === 'GET') return json(await auth(env).hint());   // the organiser's own hint for the backup password (never a hash)
+  if (path === '/api/status' && method === 'GET') { const st = await siteStatus(env); return json({ maintenance: st.maintenance, msg: st.msg, off: st.off }); }
   if (path === '/api/logout' && method === 'POST') {
     const s = await auth(env).check(token, req.headers.get('x-csrf-token') || '');
     if (s.ok) await auth(env).logout(token);
@@ -63,6 +74,7 @@ async function api(req, env, url) {
   if (path.startsWith('/api/daily')) {
     const sub = path.slice('/api/daily'.length) || '/info';
     if (!['/info', '/start', '/answer', '/next'].includes(sub) || (sub === '/info') !== (method === 'GET')) return json({ error: 'not found' }, 404);
+    if (method === 'POST') { const st = await siteStatus(env); if (st.maintenance || st.off.includes('daily')) return json({ error: st.maintenance ? 'The site is under maintenance. Please try again later.' : 'The Daily Challenge is paused right now. Please try again later.', paused: true }, 503); }
     const headers = { 'x-raxy-ip': clientIp(req), 'content-type': 'application/json' };
     let bodyText;
     if (method === 'POST') { const b = await body(req); if (!b) return json({ error: 'bad request' }, 400); bodyText = JSON.stringify({ pid: b.pid, pk: b.pk, name: b.name, i: b.i, a: b.a }); if (bodyText.length > 2000) return json({ error: 'too big' }, 413); }
@@ -95,26 +107,60 @@ async function api(req, env, url) {
   }
   if (path === '/api/qbank/import' && method === 'POST') {
     const b = await body(req); if (!b || !Array.isArray(b.questions)) return json({ error: 'Send a list of questions.' }, 400);
-    return json(await auth(env).importQuestions(b.questions, [...DEMO_IDS]));
+    const r = await auth(env).importQuestions(b.questions, [...DEMO_IDS]);
+    await auth(env).note(token, 'bank', `Added ${r.added} questions from a file`);
+    return json(r);
+  }
+  // the organiser's account: passwords, backup password and hint, the sign-in and activity log
+  if (path === '/api/account' && method === 'GET') return json(await auth(env).account(token), 200, { 'cache-control': 'private, no-store' });
+  if (path === '/api/account/password' && method === 'POST') {
+    const b = await body(req); if (!b) return json({ error: 'bad request' }, 400);
+    const r = await auth(env).changePassword(token, clientIp(req), str(b.current), str(b.next, 200), deviceOf(req.headers.get('user-agent')));
+    if (!r.ok) return json({ error: r.error }, r.status);
+    return json({ ok: true, csrf: r.csrf, expiresIn: r.expiresIn, method: r.method }, 200, { 'set-cookie': sessionCookie(r.token, r.expiresIn) });
+  }
+  if (path === '/api/account/backup' && method === 'POST') {
+    const b = await body(req); if (!b) return json({ error: 'bad request' }, 400);
+    const r = await auth(env).setBackup(token, clientIp(req), str(b.current), str(b.next, 200), str(b.hint, 400), b.remove === true);
+    return json(r.ok ? { ok: true, warning: r.warning || '' } : { error: r.error }, r.ok ? 200 : r.status);
+  }
+  // site switches: maintenance mode and games paused for players
+  if (path === '/api/settings' && method === 'POST') {
+    const b = await body(req); if (!b) return json({ error: 'bad request' }, 400);
+    const r = await auth(env).setSettings(token, b); await siteStatus(env, true);
+    return json(r);
   }
   if (path === '/api/bank' && method === 'GET') return json(await auth(env).bankGet());
   if (path === '/api/feedback' && method === 'GET') return inbox(env, '/list?status=' + encodeURIComponent(url.searchParams.get('status') || 'new'), 'GET', undefined, { 'x-raxy-host': '1' });
   if ((path === '/api/feedback/mark' || path === '/api/feedback/delete') && method === 'POST') {
     const b = await body(req); if (!b) return json({ error: 'bad request' }, 400);
-    return inbox(env, path.slice('/api/feedback'.length), 'POST', JSON.stringify({ id: b.id, status: b.status }), { 'x-raxy-host': '1' });
+    const r = await inbox(env, path.slice('/api/feedback'.length), 'POST', JSON.stringify({ id: b.id, status: b.status }), { 'x-raxy-host': '1' });
+    if (r.ok) await auth(env).note(token, 'inbox', path.endsWith('delete') ? 'Deleted a Help message' : b.status === 'done' ? 'Marked a Help message done' : 'Moved a Help message back to New');
+    return r;
   }
-  if (path === '/api/bank' && method === 'POST') { const b = await body(req); if (!b) return json({ error: 'bad request' }, 400); const r = await auth(env).bankOp(b); return json(r, r.ok ? 200 : 400); }
+  if (path === '/api/bank' && method === 'POST') {
+    const b = await body(req); if (!b) return json({ error: 'bad request' }, 400); const r = await auth(env).bankOp(b);
+    if (r.ok && b.op !== 'played' && b.op !== 'unplayed') await auth(env).note(token, 'bank', 'Question bank: ' + String(b.op).slice(0, 20));
+    return json(r, r.ok ? 200 : 400);
+  }
   return json({ error: 'not found' }, 404);
 }
 
 async function socket(req, env, code, lobby = false) {
   if (req.headers.get('upgrade') !== 'websocket') return json({ error: 'expected a WebSocket' }, 426);
   if (!originOk(req, env)) return json({ error: 'This connection did not come from this site.' }, 403);
-  const s = await auth(env).check(readCookie(req));
+  const token = readCookie(req), s = await auth(env).check(token), st = await siteStatus(env);
   const headers = new Headers(req.headers);
   for (const k of [...headers.keys()]) if (k.startsWith('x-raxy-')) headers.delete(k);   // never trust these from outside
   headers.set('x-raxy-host', s.ok ? '1' : '0'); headers.set('x-raxy-ip', clientIp(req));
-  if (lobby) return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch(new Request('https://lobby/ws', { headers }));
+  // site switches, for guests only (the organiser always gets in): maintenance closes rooms and lobby chat; a paused game closes its rooms
+  if (!s.ok && st.maintenance) headers.set('x-raxy-maint', encodeURIComponent(st.msg || '') || '1');
+  if (st.off.length) headers.set('x-raxy-off', st.off.join(','));
+  if (lobby) {
+    if (!s.ok && st.maintenance) return json({ error: 'The site is under maintenance.' }, 503);
+    return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch(new Request('https://lobby/ws', { headers }));
+  }
+  if (s.ok && code !== 'MCT-BOARD') await auth(env).note(token, 'room', 'Room ' + code, true);   // the announcement board is not a room
   const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
   return stub.fetch(new Request(`https://room/ws?code=${encodeURIComponent(code)}`, { headers }));
 }

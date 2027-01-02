@@ -33,8 +33,26 @@ copy in git history could be used to test password guesses offline. A new, long 
 
 ## Changing the password later
 
-Update the `ORGANISER_PASSWORD` secret in GitHub and run the workflow again. Changing the password also signs
-out every organiser session on every device at once.
+- **From the dashboard (easiest):** 🔐 Account & security → Organiser password. Type the current password and the
+  new one (10+ characters). You stay signed in on that device; every other device is signed out. From then on the
+  dashboard password is the one that works, not the GitHub one.
+- **Backup password:** set one in Account & security (8+ characters, different from the organiser password, an
+  optional hint that anyone can read on the login page). It signs in too, and a backup sign-in can set a new
+  organiser password. It is stored only as a one-way hash in Cloudflare storage, never in GitHub or the code.
+- **Forgot both?** Update the `ORGANISER_PASSWORD` secret in GitHub and run the workflow again. The server notices
+  the GitHub password really changed (the deploy hash is repeatable for the same password) and it takes over again,
+  replacing any dashboard password. Every session ends.
+
+Passwords are never shown anywhere, not even to the organiser: only one-way hashes are kept.
+
+## Site controls and the account log
+
+🛠️ Site controls on the dashboard: **maintenance mode** (players see a notice with your message instead of the home
+page; rooms, the Daily Challenge and lobby chat are closed to them; How to play, FAQ and Help still work) and an
+**Active / Paused** switch per game (a paused game's tile says "Paused by the organiser" and its rooms turn players
+away). The organiser always keeps full access, and games already running are not cut off. 📊 Activity in Account &
+security lists each sign-in (organiser or backup password, device, time spent, what was done), time spent per day,
+password changes and wrong tries (without the tried password or the network address).
 
 ## What the workflow checks before every deploy
 

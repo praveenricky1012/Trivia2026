@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { serverInfo } from './net.js';
 import { myPid, myKey, store, confetti, useMusic } from './ui.jsx';
 import { sfx } from './sfx.js';
+import { useSiteStatus } from './sitestatus.js';
 
 /* global __PREVIEW__ */
 async function call(path, body) {
@@ -51,6 +52,7 @@ function Streak({ n, best, live }) {
 // home page card
 export function DailyCard({ go }) {
   const [info, setInfo] = useState(null);
+  const paused = useSiteStatus().off.includes('daily');
   useEffect(() => { if (__PREVIEW__) return undefined; let on = true; dailyInfo().then((r) => { if (on && r.ok) setInfo(r.data); }); return () => { on = false; }; }, []);
   const done = info && info.mine && info.mine.done, st = info && info.streak;
   return (
@@ -62,7 +64,8 @@ export function DailyCard({ go }) {
         <p className="small">Ten new questions every day, never repeated, the same for everyone. One go, 15 seconds each, faster answers score more.{info ? ` ${info.played} played today.` : ''}</p>
         {st && st.n > 0 && <Streak n={st.n} live={!st.today} />}
       </div>
-      <button type="button" className={'b ' + (done ? '' : 'go')} onClick={() => go('daily')} disabled={__PREVIEW__}>{done ? `Your score: ${info.mine.score} · see the board` : 'Play today’s challenge'}</button>
+      {paused ? <p className="pausedtag">⏸ Paused by the organiser</p>
+        : <button type="button" className={'b ' + (done ? '' : 'go')} onClick={() => go('daily')} disabled={__PREVIEW__}>{done ? `Your score: ${info.mine.score} · see the board` : 'Play today’s challenge'}</button>}
     </section>
   );
 }

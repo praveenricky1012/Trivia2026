@@ -62,6 +62,7 @@ export class ServerNet {
       let m; try { m = JSON.parse(ev.data); } catch { return; }
       if (typeof m.st === 'number' && this.onTime) this.onTime(m.st);
       if (m.op === 'welcome') { this.isHost = !!m.host; return; }
+      if (m.op === 'paused') { this.paused = m; this.closed = true; clearInterval(this.pinger); if (this.onPaused) this.onPaused(m); return; }   // maintenance, or the organiser paused this game: stop retrying
       if (m.op === 'hello') { this.hello = m; if (!m.ok && this.onRefused) this.onRefused(m.error || 'refused'); return; }
       if (m.op !== 'msg') return;
       const msg = m.msg;

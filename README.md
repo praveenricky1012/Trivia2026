@@ -241,6 +241,13 @@ skipped and everyone else's tokens stay where they are.
 - **Help inbox:** the Help page sends problems, ideas and reports of bad behaviour (with the game, an optional room
   code, an optional email for a reply and, if the sender agrees, their browser and screen size) to **📬 Inbox** on
   the organiser dashboard: New / Done / All, Mark done, Move to New, Delete (with a confirm), Reply by email.
+- **Organiser account:** 🔐 Account & security on the dashboard: change the organiser password, set a backup
+  password and hint ("Forgot password?" on the login page shows the hint; a backup sign-in can set a new password),
+  and the activity log: each sign-in with the password used, device, time spent and what was done, time spent per
+  day, password changes and wrong tries. Passwords are never shown: only one-way hashes are kept.
+- **Site controls:** maintenance mode (players see a notice with your message; help pages stay open) and an
+  Active / Paused switch for every game (paused tiles say so and their rooms turn players away). The organiser
+  always keeps full access.
 - **Themes:** 🎨 in the header picks the look of the whole site on that device: Raxy Classic (the original), Retro
   Arcade (8-bit pixel titles and chunky buttons), Neon Party (glowing pink and cyan) or Daylight (a light page for
   bright rooms and projectors). Every theme is checked for readable text by the test suite.
@@ -268,6 +275,9 @@ Developed by Praveen😉
 
 ## Version history
 
+- **4.6.0** (Jan 2027): organiser account: change the password from the dashboard, a backup password with an optional
+  hint (Forgot password?), and an activity log (sign-ins, password used, time spent per session and per day, actions,
+  password changes, wrong tries); site controls: maintenance mode and Active / Paused switches for every game.
 - **4.5.0** (Jan 2027): How it works, How to play for every game, FAQ, What's new, Privacy & safety and a Help
   page whose messages land in the organiser's 📬 Inbox; "New here?" boxes on the home page and a footer on every
   page; fluid layout that adjusts its sections and spacing to every screen.

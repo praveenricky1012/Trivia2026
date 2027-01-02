@@ -32,7 +32,10 @@ import { ARENAS } from './tankmaps.js';
 import { DashView, DevilView } from './dashview.jsx';
 import { DEVIL_LEVELS } from './boards.js';
 import { DASH_LEVELS } from './boards.js';
-import { login as orgLogin, resume as orgResume, logout as orgLogout, api as orgApi } from './auth.js';
+import { login as orgLogin, resume as orgResume, logout as orgLogout, api as orgApi, isOrganiser, signedInWith, organiserDevice } from './auth.js';
+import { useSiteStatus } from './sitestatus.js';
+import { AccountPanel, SiteControls } from './accountui.jsx';
+import { GAME_NAMES } from '../server/account.js';
 
 /* global __PREVIEW__, __PUBLIC_URL__ */
 
@@ -659,19 +662,24 @@ function TurboSetup({ onCreate, onBack }) {
   );
 }
 function Dashboard({ onPick, resumable, onResume, onDropResume, board, code, setCode, onLogout }) {
+  const st = useSiteStatus();
   return (
     <div className="setup dash">
       <p className="kick">Organiser dashboard</p>
       <h1 className="h2">What are we hosting today? 🎤</h1>
       {!__PREVIEW__ && <InboxChip />}
+      {!__PREVIEW__ && signedInWith() === 'backup' && <p className="warn" role="status">You signed in with the <b>backup password</b>. <a href="#accth" onClick={(e) => { e.preventDefault(); const el = document.getElementById('accth'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }}>Set a new organiser password</a> under Account & security.</p>}
+      {!__PREVIEW__ && st.maintenance && <p className="warn" role="status">🛠️ <b>Maintenance mode is on.</b> Players see the maintenance notice; you can still do everything.</p>}
       {!__PREVIEW__ && <CodePick value={code} onChange={setCode} />}
       {resumable && <div className="resume"><p>Your {(HOSTABLE.find((h) => h.id === resumable.kind) || HOSTABLE[0]).name} room <b>{resumable.code}</b> may still be running. It kept going without you.</p><button className="b go" onClick={onResume}>Rejoin it</button><button className="b" onClick={onDropResume}>Forget it</button></div>}
       <div className="hostcards">
-        {HOSTABLE.map((h) => <button key={h.id} type="button" className={'hostcard g-' + h.id} disabled={__PREVIEW__} onClick={() => onPick(h.id)}><span className="mi" aria-hidden="true">{h.icon}</span><b>{h.name}</b><small>{h.blurb}</small></button>)}
+        {HOSTABLE.map((h) => <button key={h.id} type="button" className={'hostcard g-' + h.id} disabled={__PREVIEW__} onClick={() => onPick(h.id)}><span className="mi" aria-hidden="true">{h.icon}</span><b>{h.name}</b><small>{h.blurb}</small>{st.off.includes(h.id) && <span className="pausedtag">⏸ Paused for players</span>}</button>)}
         <button type="button" className="hostcard demo" onClick={() => onPick('demo')}><span className="mi" aria-hidden="true">▶️</span><b>Practice demo</b><small>Try the quiz with 9 bot players. Nothing is sent anywhere.</small></button>
       </div>
       {__PREVIEW__ && <p className="note">This preview can't host live rooms. The demo works here.</p>}
       {!__PREVIEW__ && <InboxPanel />}
+      {!__PREVIEW__ && <SiteControls />}
+      {!__PREVIEW__ && <AccountPanel />}
       <p className="small">Only you can create rooms: the game server accepts new rooms only from your signed-in session. <button type="button" className="link" onClick={onLogout}>Log out</button></p>
       <BoardEditor board={board} />
       <LobbyChat host />
@@ -702,6 +710,13 @@ function RealHost({ onExit }) {
     setBusy(false); setUnlocked(true); bump();
   };
   const logout = async () => { await orgLogout(); setUnlocked(false); setLive(null); setPick(null); };
+  useEffect(() => {   // a sign of life every minute while the organiser screen is open: the account log's time spent
+    if (!unlocked || __PREVIEW__) return undefined;
+    const iv = setInterval(() => { if (!document.hidden) orgResume().then((ok) => { if (!ok) setUnlocked(false); }); }, 60000);
+    return () => clearInterval(iv);
+  }, [unlocked]);
+  const [forgot, setForgot] = useState(null);
+  const showForgot = async () => { const r = await orgApi('/api/hint'); setForgot(r.ok ? r.data : { backup: false, hint: null }); };
   const openRoom = async (kind, resume) => {
     const code = resume ? resume.code : validCode(nextCode) ? nextCode : newRoomCode();
     if (!resume) setNextCode('');
@@ -740,6 +755,9 @@ function RealHost({ onExit }) {
       <input id="opw" className="in" type="password" value={pw} autoFocus autoComplete="current-password" onChange={(e) => { setPw(e.target.value); setErr(''); }} />
       <button className="b big go full" disabled={!pw || busy}>{busy ? 'Unlocking…' : 'Unlock'}</button>
       {err && <p className="err" role="alert">{err}</p>}
+      {!forgot ? <button type="button" className="link forgotlink" onClick={showForgot}>Forgot password?</button>
+        : <div className="forgot" role="status">{forgot.backup ? <><p><b>Use your backup password</b> in the same box. Once you’re in, set a new organiser password under Account & security.</p>{forgot.hint && <p className="small">Hint: <b>{forgot.hint}</b></p>}</>
+          : <p>No backup password has been set. Whoever manages the site’s deploy settings (GitHub) can set a new organiser password there.</p>}</div>}
       <button type="button" className="link" onClick={onExit}>Back</button>
     </form>
   );
@@ -853,20 +871,21 @@ const HOME_GAMES = [
   { id: 'turbo', e: '🏎️', name: 'Turbo Drift', mood: 'Adrenaline', line: 'Drift, nitro, jumps and weapons', n: 'Up to 8' },
 ];
 function GameShelf({ board, go }) {
+  const off = useSiteStatus().off;
   const live = {};
   for (const p of board ? board.visible() : []) if (p.code && p.game && !live[p.game]) live[p.game] = p.code;
   return (
     <section className="shelf" aria-labelledby="shelfh">
       <div className="shelfhead"><h2 id="shelfh">Pick your vibe</h2><p className="small">Every game runs in the browser. Your organiser opens the room; you join with the code.</p></div>
       <ul className="gtiles">{HOME_GAMES.map((g) => (
-        <li key={g.id} className={'gtile g-' + g.id}>
+        <li key={g.id} className={'gtile g-' + g.id + (off.includes(g.id) ? ' paused' : '')}>
           <div className="tileart" aria-hidden="true"><span>{g.e}</span></div>
           <div className="tilebody">
-            <span className="mood">{g.mood}</span>
+            <span className="mood">{g.mood}</span>{off.includes(g.id) && <span className="pausedtag">⏸ Paused by the organiser</span>}
             <h3>{g.name}</h3>
             <p>{g.line}</p>
             <div className="tilefoot"><small>👥 {g.n}</small><a className="howlink" href={'#how-to-play:' + g.id} aria-label={'How to play ' + g.name}>How to play</a>
-              {live[g.id] && <button type="button" className="b sm go livejoin" onClick={() => { sfx('ui', 'pop'); go('join', live[g.id]); }} aria-label={`Join live ${g.name} room ${live[g.id]}`}><i className="dot" aria-hidden="true" />Live · Join</button>}
+              {live[g.id] && !off.includes(g.id) && <button type="button" className="b sm go livejoin" onClick={() => { sfx('ui', 'pop'); go('join', live[g.id]); }} aria-label={`Join live ${g.name} room ${live[g.id]}`}><i className="dot" aria-hidden="true" />Live · Join</button>}
             </div>
           </div>
         </li>))}</ul>
@@ -917,9 +936,12 @@ function JoinAny({ room: code, onExit, watch }) {
     return { net, room };
   }, [code, pid]);
   useEffect(() => () => { live.room.stop(); live.net.close(false); }, [live]);
+  const [paused, setPaused] = useState(null);
+  useEffect(() => { live.net.onPaused = setPaused; if (live.net.paused) setPaused(live.net.paused); }, [live]);
   const [, setV] = useState(0);
   useEffect(() => live.room.onChange(() => setV((x) => x + 1)), [live]);
   const sc = live.room.script;
+  if (paused) return <div className="pcard center pausedroom" role="status">{paused.why === 'maintenance' ? <><h2>🛠️ The site is under maintenance</h2><p>{paused.msg || 'We’ll be back soon. Please try again a little later.'}</p></> : <><h2>⏸ {GAME_NAMES[paused.game] || 'This game'} is paused</h2><p>The organiser has paused this game for now. Please try again later, or pick another game.</p></>}<button className="b" onClick={onExit}>Back to the games</button></div>;
   if (!sc && live.room.rejected) return <div className="pcard center"><h2>This room isn't an official Raxy-Gaming.PK room 🚫</h2><p className="small">Only the organiser can create rooms. Check the code with your organiser.</p><button className="link" onClick={onExit}>Back</button></div>;
   if (sc && sc.type === 'dash') return <DashView room={live.room} pid={pid} status={status} onExit={onExit} watchStart={watch} />;
   if (sc && sc.type === 'turbo') return <TurboView room={live.room} pid={pid} status={status} onExit={onExit} watchStart={watch} />;
@@ -927,6 +949,18 @@ function JoinAny({ room: code, onExit, watch }) {
   if (sc && sc.type === 'devil') return <DevilView room={live.room} pid={pid} status={status} onExit={onExit} watchStart={watch} />;
   if (sc && (sc.type === 'ludo' || sc.type === 'snakes')) return <BoardView room={live.room} pid={pid} status={status} onExit={onExit} watchStart={watch} />;
   return <><PlayerScreen room={live.room} pid={pid} status={status} watchStart={watch} /><p className="center"><button className="link" onClick={onExit}>Leave</button></p></>;
+}
+// maintenance mode: players see this instead of the home page, rooms and the Daily Challenge; help pages stay open
+function Maintenance({ msg, go }) {
+  return (
+    <div className="maintpage" role="status">
+      <div className="card"><div className="mticon" aria-hidden="true">🛠️</div>
+        <h1 className="h2">We’re doing some maintenance</h1>
+        <p className="mtmsg">{msg || 'Raxy-Gaming.PK will be back soon. Games can’t be joined for now.'}</p>
+        <div className="mtlinks"><a className="b" href="#how-to-play">How to play</a><a className="b" href="#faq">FAQ</a><a className="b go" href="#help">Help & feedback</a></div>
+        <p className="small"><button type="button" className="link" onClick={() => go('host')}>Organiser login</button></p></div>
+    </div>
+  );
 }
 const VIEW_TITLE = { home: APP, join: APP + ' · Play', host: APP + ' · Organiser', daily: APP + ' · Daily Challenge' };
 function App() {
@@ -945,6 +979,10 @@ function App() {
   useEffect(() => { const on = () => setRoute(parse()); addEventListener('hashchange', on); return () => removeEventListener('hashchange', on); }, []);
   useEffect(() => { document.title = route.v === 'info' ? APP + ' · ' + (INFO_PAGES.find((p) => p.id === route.page) || INFO_PAGES[0]).title : VIEW_TITLE[route.v] || APP; }, [route.v, route.page]);
   useMusic('party', true, 0);   // the home page and lobbies; rooms and games play their own songs over it
+  const st = useSiteStatus(), [, setOrg] = useState(0);
+  const [orgCheck, setOrgCheck] = useState(() => organiserDevice() && !__PREVIEW__);   // the organiser's device: check the login before deciding
+  useEffect(() => { if ((st.maintenance || orgCheck) && !__PREVIEW__) orgResume().then(() => { setOrg((x) => x + 1); setOrgCheck(false); }); }, [st.maintenance, route.v]); // eslint-disable-line react-hooks/exhaustive-deps
+  const closed = st.maintenance && !isOrganiser() && !orgCheck && !__PREVIEW__ && ['home', 'join', 'daily'].includes(route.v);
   useEffect(() => { if (route.v !== 'home' || route.room) sfx('ui', 'whoosh'); }, [route.v, route.room]);
   const go = (v, arg) => { if (v === 'join' || v === 'watch') { location.hash = v + '-' + arg; return; } if (v === 'daily') { location.hash = 'daily'; return; } setRoute({ v }); };
   const home = () => { if (location.hash) window.history.replaceState(null, '', location.pathname + location.search); sfx('ui', 'whoosh'); setRoute({ v: 'home' }); };
@@ -956,10 +994,12 @@ function App() {
         <span className="where"><span className="topctl"><SoundToggle music /><ThemePicker /></span>{route.v === 'host' ? 'Organiser' : route.v === 'join' ? (route.watch ? '👁️ Watching ' : 'Room ') + route.room : ''}</span>
       </header>
       <main id="main" className={route.v === 'host' || route.v === 'join' || route.v === 'info' ? 'wide' : ''}>
-        {route.v === 'home' && <Landing go={go} />}
-        {route.v === 'join' && !__PREVIEW__ && <div className="joinwrap"><JoinAny room={route.room} watch={!!route.watch} onExit={home} key={route.room + (route.watch ? '-w' : '')} /></div>}
+        {closed && <Maintenance msg={st.msg} go={go} />}
+        {!closed && route.v === 'home' && st.maintenance && isOrganiser() && <p className="warn orgmaint" role="status">🛠️ <b>Maintenance mode is on.</b> Players see the maintenance notice instead of this page.</p>}
+        {!closed && route.v === 'home' && <Landing go={go} />}
+        {!closed && route.v === 'join' && !__PREVIEW__ && <div className="joinwrap"><JoinAny room={route.room} watch={!!route.watch} onExit={home} key={route.room + (route.watch ? '-w' : '')} /></div>}
         {route.v === 'host' && <RealHost onExit={home} />}
-        {route.v === 'daily' && !__PREVIEW__ && <DailyView onExit={home} />}
+        {!closed && route.v === 'daily' && !__PREVIEW__ && <DailyView onExit={home} />}
         {route.v === 'info' && <InfoPage page={route.page} section={route.section} onExit={home} />}
       </main>
       <SiteFooter onHome={home} />

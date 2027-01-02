@@ -11,6 +11,7 @@ import { cleanPlayerMsg, cleanHostEvent, cleanScript, validPid, validKey, LOGGED
 import { sha256, json } from './security.js';
 import { crowdOpen, crowdOptions, isPlayer } from '../src/crowd.js';
 import { implausible } from '../src/plausible.js';
+import { roomGame } from './account.js';
 
 const TRIVIA_TYPES = new Set(['join', 'team', 'ans', 'ready', 'spec', 'pair', 'pairOk', 'pairNo', 'crowd']);
 const KIND_TYPES = { trivia: TRIVIA_TYPES, ludo: new Set(GAME_TYPES), snakes: new Set(GAME_TYPES), dash: new Set(DASH_TYPES), devil: new Set(DEVIL_TYPES), tank: new Set(TANK_TYPES), turbo: new Set(TURBO_TYPES) };
@@ -77,6 +78,16 @@ export class Room extends DurableObject {
     if (code && !this.code) { this.code = code; await this.ctx.storage.put('code', code); }
     if (req.headers.get('upgrade') !== 'websocket') return json({ room: this.script ? this.script.room : null, kind: this.kind() });
     const host = req.headers.get('x-raxy-host') === '1', ip = req.headers.get('x-raxy-ip') || 'local';
+    if (!host) {   // site switches (set by the organiser, passed in by the Worker): maintenance mode, or this room's game paused
+      const maint = req.headers.get('x-raxy-maint'), game = roomGame(this.script), off = (req.headers.get('x-raxy-off') || '').split(',');
+      if (maint || (game && off.includes(game))) {
+        let msg = ''; try { msg = maint && maint !== '1' ? decodeURIComponent(maint).slice(0, 200) : ''; } catch { /* plain */ }
+        const once = new WebSocketPair(); once[1].accept();
+        once[1].send(JSON.stringify({ op: 'paused', why: maint ? 'maintenance' : 'paused', game, msg }));
+        once[1].close(4403, 'paused');
+        return new Response(null, { status: 101, webSocket: once[0] });
+      }
+    }
     const all = this.sockets();
     if (all.length >= MAX_SOCKETS) return json({ error: 'This room is full.' }, 503);
     if (!host && all.filter((w) => this.att(w).ip === ip).length >= MAX_PER_IP) return json({ error: 'Too many connections from your network.' }, 429);
