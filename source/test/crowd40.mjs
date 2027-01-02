@@ -38,7 +38,8 @@ fan2.pub('a', { id: 'c8', t: 'crowd', pick: 'pRavi9', name: 'x\u202Ey'.repeat(20
 const c8 = crowd(fan).find((m) => m.id === 'c8'); ok(c8 && c8.name.length <= 24 && !c8.name.includes('\u202E'), 'names are trimmed and cleaned');
 // start, then a pick inside the 90 s window is fine; the window is enforced with the server clock
 host.pub('e', { id: 'start-crowd', t: 'ev', body: JSON.stringify({ t: 'start', gid: 'G1', at: Date.now() }) }); await sleep(300);
-fan.pub('a', { id: 'c9', t: 'crowd', pick: 'pRavi9', gid: 'G1' }); await sleep(250);
+fan.pub('a', { id: 'c9', t: 'crowd', pick: 'pRavi9', gid: 'G1' });
+for (let w = 0; w < 50 && !crowd(fan2).some((m) => m.id === 'c9'); w++) await sleep(100);   // up to 5 s on a slow machine (it arrives in well under a second)
 ok(crowd(fan2).some((m) => m.id === 'c9'), 'changing a pick just after the start is allowed (90 s window)');
 for (let k = 0; k < 12; k++) fan.pub('a', { id: 'cx' + k, t: 'crowd', pick: k % 2 ? 'pAsha9' : 'pRavi9', gid: 'G1' });
 { let last = -1; for (let w = 0; w < 25; w++) { await sleep(300); const n = crowd(fan2).filter((m) => m.pid === 'pFan01').length; if (n === last && n >= 10) break; last = n; } }   // slow machines need a moment
