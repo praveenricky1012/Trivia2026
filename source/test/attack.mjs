@@ -146,7 +146,8 @@ const ka = KEY(), kb = KEY();
   pa.pub('a', { id: 'big1', t: 'chat', text: 'x'.repeat(20000) });
   pa.pub('a', { id: 'skip1', t: 'skip', turnNo: '0:0' });
   pa.pub('a', { id: 'ans1', t: 'ans', qid: { $gt: '' }, a: 1 });
-  await sleep(400);
+  pa.pub('a', { id: 'after1', t: 'emote', emoji: 'x', gid: 'G1' });   // a marker sent last: messages arrive in order, so once it is in, every message above has been passed or dropped
+  for (let w = 0; w < 50 && !msgs(pc, 'a').some((m) => m.id === 'after1'); w++) await sleep(100);   // up to 5 s on a slow machine
   const seen = new Set(msgs(pc, 'a').map((m) => m.id));
   ok(seen.has('goodphoto') && seen.has('goodemoji'), 'real photo (7 KB) and emoji avatars pass');
   ok(!seen.has('xss1') && !seen.has('xss2'), 'avatars that are not small images (HTML, javascript:) are dropped');
