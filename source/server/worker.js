@@ -3,12 +3,14 @@
 //  • /api/*  organiser login, logout, session check, question history and the question bank (organiser only)
 //  • /ws/room/CODE  a game socket, handed to that room's Durable Object
 //  • /ws/lobby  the live lobby chat (one Durable Object, organiser moderation)
+//  • /api/feedback  the Help page's messages: anyone can send one, only the organiser reads the inbox
 // Only this site may call the API or open sockets (Origin check). The organiser is recognised by an HttpOnly
 // session cookie; organiser-changing requests also need the CSRF token from the session.
 import { Auth } from './auth.js';
 import { Room } from './room.js';
 import { Lobby } from './lobby.js';
 import { Daily } from './daily.js';
+import { Inbox } from './inbox.js';
 import { fetchFresh } from './refresh.js';
 import { json, originOk, readCookie, sessionCookie, clearCookie, clientIp, SECURITY_HEADERS } from './security.js';
 import DEMO_BANK from '../data/demo_bank.json';
@@ -16,11 +18,17 @@ import DEMO_BANK from '../data/demo_bank.json';
 // the practice demo's questions are public, so real games never use them
 const DEMO_IDS = new Set(DEMO_BANK.questions.map((q) => q.id));
 
-export { Auth, Room, Lobby, Daily };
+export { Auth, Room, Lobby, Daily, Inbox };
 
 const CODE = /^[A-Z0-9][A-Z0-9-]{2,10}[A-Z0-9]$/;
 const auth = (env) => env.AUTH.get(env.AUTH.idFromName('organiser'));
 const MAX_BODY = 512 * 1024;   // a question file of a few hundred questions
+
+// the help and feedback inbox: the Worker builds every request to it, so its x-raxy-* headers can't come from outside
+async function inbox(env, path, method, bodyText, headers) {
+  const r = await env.INBOX.get(env.INBOX.idFromName('inbox')).fetch(new Request('https://inbox' + path, { method, headers: { 'content-type': 'application/json', ...headers }, body: bodyText }));
+  return new Response(await r.text(), { status: r.status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...SECURITY_HEADERS, ...(r.headers.get('retry-after') ? { 'retry-after': r.headers.get('retry-after') } : {}) } });
+}
 
 async function body(req) {
   const len = Number(req.headers.get('content-length') || 0); if (len > MAX_BODY) return null;
@@ -62,6 +70,13 @@ async function api(req, env, url) {
     const r = await stub.fetch(new Request('https://daily' + sub + (sub === '/info' ? '?pid=' + encodeURIComponent(url.searchParams.get('pid') || '') : ''), { method, headers, body: bodyText }));
     return new Response(await r.text(), { status: r.status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...SECURITY_HEADERS } });
   }
+  // Help page: anyone may send a message (the Inbox object checks, limits and stores it); reading is organiser only, below
+  if (path === '/api/feedback' && method === 'POST') {
+    const b = await body(req); if (!b) return json({ error: 'bad request' }, 400);
+    const bodyText = JSON.stringify({ kind: b.kind, topic: b.topic, text: b.text, contact: b.contact, room: b.room, device: b.device, hp: b.hp, ms: b.ms });
+    if (bodyText.length > 6000) return json({ error: 'Write up to 1000 characters.' }, 413);
+    return inbox(env, '/send', 'POST', bodyText, { 'x-raxy-ip': clientIp(req) });
+  }
   // everything below: organiser only
   const csrf = method === 'GET' ? undefined : req.headers.get('x-csrf-token') || '';
   const s = await auth(env).check(token, csrf);
@@ -83,6 +98,11 @@ async function api(req, env, url) {
     return json(await auth(env).importQuestions(b.questions, [...DEMO_IDS]));
   }
   if (path === '/api/bank' && method === 'GET') return json(await auth(env).bankGet());
+  if (path === '/api/feedback' && method === 'GET') return inbox(env, '/list?status=' + encodeURIComponent(url.searchParams.get('status') || 'new'), 'GET', undefined, { 'x-raxy-host': '1' });
+  if ((path === '/api/feedback/mark' || path === '/api/feedback/delete') && method === 'POST') {
+    const b = await body(req); if (!b) return json({ error: 'bad request' }, 400);
+    return inbox(env, path.slice('/api/feedback'.length), 'POST', JSON.stringify({ id: b.id, status: b.status }), { 'x-raxy-host': '1' });
+  }
   if (path === '/api/bank' && method === 'POST') { const b = await body(req); if (!b) return json({ error: 'bad request' }, 400); const r = await auth(env).bankOp(b); return json(r, r.ok ? 200 : 400); }
   return json({ error: 'not found' }, 404);
 }

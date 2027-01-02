@@ -45,6 +45,8 @@ out every organiser session on every device at once.
   requests, CSRF, floods, oversized and malformed messages, hidden answers, security headers
 - runs the Crowd Mode, Daily Challenge and plausibility checks (`test/crowd40.mjs`, `test/daily42.mjs`,
   `test/plausible44.mjs`)
+- runs the Help inbox checks (`test/inbox51.mjs`): bad input, other sites, bots, floods, faked organiser headers,
+  guests trying to read, mark or delete messages
 - runs the lobby chat attack suite (`test/lobby37.mjs`): links, impersonation, hidden characters, slow mode,
   mutes, guests trying organiser controls, floods and per-network limits
 

@@ -234,6 +234,13 @@ skipped and everyone else's tokens stay where they are.
   level-up and finish fanfares with a party horn; a doorbell when someone joins the organiser's room, a whoosh between
   screens, and a sound for every talk-bar reaction. Nothing plays until the first tap on the page. 🔊 turns effects
   on or off and 🎵 turns the music on or off (both in the header on every page); both are remembered on each device.
+- **Help, FAQ and guides:** every page ends with a footer (Play, Learn, Help) and the home page with "New here?"
+  boxes. Pages: How it works, How to play (every game: rules, points, controls on computer and phone, a tip), FAQ,
+  What's new, Help & feedback and Privacy & safety (`#about`, `#how-to-play`, `#faq`, `#whats-new`, `#help`,
+  `#privacy`; `#how-to-play:ludo` jumps to a game, and each game tile has a How to play link).
+- **Help inbox:** the Help page sends problems, ideas and reports of bad behaviour (with the game, an optional room
+  code, an optional email for a reply and, if the sender agrees, their browser and screen size) to **📬 Inbox** on
+  the organiser dashboard: New / Done / All, Mark done, Move to New, Delete (with a confirm), Reply by email.
 - **Themes:** 🎨 in the header picks the look of the whole site on that device: Raxy Classic (the original), Retro
   Arcade (8-bit pixel titles and chunky buttons), Neon Party (glowing pink and cyan) or Daylight (a light page for
   bright rooms and projectors). Every theme is checked for readable text by the test suite.
@@ -261,6 +268,9 @@ Developed by Praveen😉
 
 ## Version history
 
+- **4.5.0** (Jan 2027): How it works, How to play for every game, FAQ, What's new, Privacy & safety and a Help
+  page whose messages land in the organiser's 📬 Inbox; "New here?" boxes on the home page and a footer on every
+  page; fluid layout that adjusts its sections and spacing to every screen.
 - **4.4.0** (28 Dec 2026): site themes (Raxy Classic, Retro Arcade, Neon Party, Daylight) picked from 🎨 in the
   header; six new original chiptune tunes (home and lobbies, trivia, board games, Devil's Door, Tank Fire, Turbo Drift)
   on every device behind the 🎵 switch; fun sounds for joins, screen changes, reactions and wins.

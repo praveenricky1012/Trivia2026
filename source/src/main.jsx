@@ -14,6 +14,8 @@ import {
   KickButton, ManagePlayers, InviteBox, ReadyToggle, ReadyMark, forcedOf, Logo, CornerCode, ThemePicker, applyTheme, savedTheme, useMusic,
 } from './ui.jsx';
 import { useBoard, BoardFeed, BoardEditor, LiveGames } from './boardui.jsx';
+import { InfoPage, InfoHub, SiteFooter, INFO_RE, INFO_PAGES } from './info.jsx';
+import { InboxPanel } from './inboxui.jsx';
 import { InstallApp, registerApp } from './installapp.jsx';
 import { cleanCode, validCode, funCode, CODE_RE } from './board.js';
 import { AvatarPicker, savedAvatar } from './avatar.jsx';
@@ -668,6 +670,7 @@ function Dashboard({ onPick, resumable, onResume, onDropResume, board, code, set
         <button type="button" className="hostcard demo" onClick={() => onPick('demo')}><span className="mi" aria-hidden="true">▶️</span><b>Practice demo</b><small>Try the quiz with 9 bot players. Nothing is sent anywhere.</small></button>
       </div>
       {__PREVIEW__ && <p className="note">This preview can't host live rooms. The demo works here.</p>}
+      {!__PREVIEW__ && <InboxPanel />}
       <p className="small">Only you can create rooms: the game server accepts new rooms only from your signed-in session. <button type="button" className="link" onClick={onLogout}>Log out</button></p>
       <BoardEditor board={board} />
       <LobbyChat host />
@@ -861,7 +864,7 @@ function GameShelf({ board, go }) {
             <span className="mood">{g.mood}</span>
             <h3>{g.name}</h3>
             <p>{g.line}</p>
-            <div className="tilefoot"><small>👥 {g.n}</small>
+            <div className="tilefoot"><small>👥 {g.n}</small><a className="howlink" href={'#how-to-play:' + g.id} aria-label={'How to play ' + g.name}>How to play</a>
               {live[g.id] && <button type="button" className="b sm go livejoin" onClick={() => { sfx('ui', 'pop'); go('join', live[g.id]); }} aria-label={`Join live ${g.name} room ${live[g.id]}`}><i className="dot" aria-hidden="true" />Live · Join</button>}
             </div>
           </div>
@@ -896,6 +899,7 @@ function Landing({ go }) {
       <LobbyChat />
       <GameShelf board={board} go={go} />
       <InstallApp />
+      <InfoHub />
       {__PREVIEW__ && <p className="note">This is a preview. Joining live rooms works on the live site.</p>}
       <p className="orglink"><button className="link" onClick={() => go('host')}>Organiser login</button></p>
     </div>
@@ -932,12 +936,13 @@ function App() {
       if (q.has('room')) { q.delete('room'); const rest = q.toString(); window.history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + (CODE_RE.test(rq) ? '#join-' + rq : location.hash)); }
     } catch { /* old browser */ }
     if (location.hash === '#daily') return { v: 'daily' };
+    const im = location.hash.match(INFO_RE); if (im) return { v: 'info', page: im[1], section: im[2] || '' };
     const m = location.hash.match(/^#(join|ludo|snakes|watch)-([A-Za-z0-9-]{4,12})$/); if (m && CODE_RE.test(m[2].toUpperCase())) return { v: 'join', room: m[2].toUpperCase(), watch: m[1] === 'watch' };
     return { v: 'home' };
   };
   const [route, setRoute] = useState(parse);
   useEffect(() => { const on = () => setRoute(parse()); addEventListener('hashchange', on); return () => removeEventListener('hashchange', on); }, []);
-  useEffect(() => { document.title = VIEW_TITLE[route.v] || APP; }, [route.v]);
+  useEffect(() => { document.title = route.v === 'info' ? APP + ' · ' + (INFO_PAGES.find((p) => p.id === route.page) || INFO_PAGES[0]).title : VIEW_TITLE[route.v] || APP; }, [route.v, route.page]);
   useMusic('party', true, 0);   // the home page and lobbies; rooms and games play their own songs over it
   useEffect(() => { if (route.v !== 'home' || route.room) sfx('ui', 'whoosh'); }, [route.v, route.room]);
   const go = (v, arg) => { if (v === 'join' || v === 'watch') { location.hash = v + '-' + arg; return; } if (v === 'daily') { location.hash = 'daily'; return; } setRoute({ v }); };
@@ -949,13 +954,14 @@ function App() {
         <button className="brand" onClick={home} aria-label={`${APP} home`}><Logo /><span>Raxy<b>-Gaming</b><i>.PK</i></span></button>
         <span className="where"><span className="topctl"><SoundToggle music /><ThemePicker /></span>{route.v === 'host' ? 'Organiser' : route.v === 'join' ? (route.watch ? '👁️ Watching ' : 'Room ') + route.room : ''}</span>
       </header>
-      <main id="main" className={route.v === 'host' || route.v === 'join' ? 'wide' : ''}>
+      <main id="main" className={route.v === 'host' || route.v === 'join' || route.v === 'info' ? 'wide' : ''}>
         {route.v === 'home' && <Landing go={go} />}
         {route.v === 'join' && !__PREVIEW__ && <div className="joinwrap"><JoinAny room={route.room} watch={!!route.watch} onExit={home} key={route.room + (route.watch ? '-w' : '')} /></div>}
         {route.v === 'host' && <RealHost onExit={home} />}
         {route.v === 'daily' && !__PREVIEW__ && <DailyView onExit={home} />}
+        {route.v === 'info' && <InfoPage page={route.page} section={route.section} onExit={home} />}
       </main>
-      <footer className="foot">Developed by Praveen😉</footer>
+      <SiteFooter onHome={home} />
       <canvas ref={(c) => { fx.canvas = c; }} className="confetti" aria-hidden="true" />
     </>
   );

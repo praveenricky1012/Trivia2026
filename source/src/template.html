@@ -740,6 +740,105 @@ h1.h2{font:800 clamp(24px,3.2vw,32px)/1.15 Sora,sans-serif;letter-spacing:-.02em
 @media (prefers-reduced-motion:reduce){.bsplayers li{animation:none}.gtile:hover,.gtile:hover .tileart span{transform:none}.dot{animation:none}}
 </style>
 <style>
+/* ===== information pages, Help form, footer and organiser inbox (v4.5.0) =====
+   Fluid layout: grids rearrange by the space they have (auto-fit), and spacing scales with the screen (clamp).
+   The home page, the information pages and the footer share one page width and gutter, so their edges line up. */
+:root{--gutter:max(4vw,14px);--page:calc(1160px - 2 * var(--gutter));--gap:clamp(10px,1.6vw,16px);--pad:clamp(14px,2.2vw,22px);--space:clamp(22px,4.5vw,48px)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* home: "New here?" boxes, and How to play on each game tile */
+.infohub{margin-top:var(--space)}
+.hubcards{display:flex;flex-wrap:wrap;gap:var(--gap);margin-top:12px}
+.hubcards>.card{flex:1 1 220px;padding:var(--pad)}
+.hubcards .card h3{margin:0 0 8px;font:700 18px/1.2 Sora,Inter,sans-serif}
+.hubcards .card p{margin:0 0 8px}
+.hubcards .card>.b,.hubbtns{margin-top:auto}.hubcards .b{align-self:flex-start;text-decoration:none}
+.hubbtns{display:flex;gap:8px;flex-wrap:wrap}.hubbtns .b{margin-top:0}
+.ministeps{margin:0 0 12px;padding-left:20px}.ministeps li{margin:3px 0}
+.vtag{display:inline-block;font:700 11px/1 var(--mono);padding:3px 6px;border-radius:6px;background:color-mix(in srgb,var(--gold) 11%,transparent);color:var(--gold);margin-right:4px;vertical-align:1px}
+.howlink{font-size:13px;font-weight:700;color:var(--info);text-decoration:none;margin-left:auto;padding:6px 2px}.howlink:hover{text-decoration:underline}
+/* the pages */
+main:has(.infopage){max-width:1160px;padding-left:var(--gutter);padding-right:var(--gutter)}
+.infopage{width:100%;margin:0 auto;padding:4px 0 var(--space);display:grid;grid-template-columns:clamp(180px,19vw,230px) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
+.infotabs{position:sticky;top:84px;display:flex;flex-direction:column;gap:4px}
+.infotabs a{display:flex;gap:8px;align-items:center;min-height:44px;padding:8px 12px;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:600;border:1px solid transparent}
+.infotabs a:hover{background:var(--card2)}.infotabs a.on{background:var(--card);border-color:var(--line2);box-shadow:inset 3px 0 0 var(--gold)}
+.infobody{min-width:0;max-width:780px}
+.infobody h1{font:800 clamp(28px,5vw,40px)/1.1 Sora,Inter,sans-serif;margin:0 0 10px;outline:none}
+.infobody h2{font:700 clamp(19px,2.2vw,22px)/1.25 Sora,Inter,sans-serif;margin:clamp(22px,3.5vw,34px) 0 10px}
+.infobody li{line-height:1.55}.infobody a{color:var(--info)}
+.infolede{font-size:18px;color:var(--mute);max-width:62ch;margin:0 0 8px;line-height:1.5}
+.ticks{padding-left:0;list-style:none}.ticks li{position:relative;padding-left:26px;margin:8px 0}.ticks li::before{content:'✓';position:absolute;left:0;top:0;color:var(--ok);font-weight:800}
+.joinsteps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:var(--gap);counter-reset:st}
+.joinsteps li{counter-increment:st;position:relative;padding:var(--pad) var(--pad) var(--pad) calc(var(--pad) + 44px);border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
+.joinsteps li::before{content:counter(st);position:absolute;left:var(--pad);top:var(--pad);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:var(--goldink);font-weight:800}
+.joinsteps b{display:block;margin-bottom:2px}.joinsteps span{color:var(--mute);font-size:15px}
+.gamejump{display:flex;flex-wrap:wrap;gap:6px;margin:22px 0 4px}
+.gamejump a{min-height:36px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:var(--card2);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
+.gamejump a.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.gamehow{margin-top:var(--gap);scroll-margin-top:90px}.gamehow.card,.news>li.card,.helpform.card,.sentnote.card,.inbox.card{padding:var(--pad)}.gamehow h2{margin:0 0 4px}
+.gamehow .meta{color:var(--mute);margin:0 0 8px}.gamehow ul{margin:6px 0 12px;padding-left:20px}
+.keytable{width:100%;border-collapse:collapse;font-size:14px;margin:4px 0 12px}
+.keytable th,.keytable td{text-align:left;padding:8px 10px;border-top:1px solid var(--line);vertical-align:top}
+.keytable thead th{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.04em;border-top:0}
+.keytable tbody th{font-weight:700;white-space:nowrap}
+.tip{margin:0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--ok) 10%,transparent);font-size:15px}
+.faqlist{display:grid;gap:clamp(6px,1vw,10px);margin-top:14px}
+.faq{border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.faq summary{cursor:pointer;list-style:none;padding:14px 46px 14px 16px;font-weight:700;position:relative;min-height:48px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'+';position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:22px;line-height:1;color:var(--gold);font-weight:700}
+.faq[open] summary::after{content:'–'}
+.faq p{margin:0;padding:0 16px 14px;line-height:1.55}
+.faq summary:focus-visible{outline-offset:-3px;border-radius:14px}
+.news{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:var(--gap)}
+.news>li>h2{margin:4px 0 6px;font-size:19px}.news .meta{margin:0;color:var(--mute);font-size:14px}.news ul{margin:0;padding-left:20px}
+.quick{display:flex;flex-wrap:wrap;gap:var(--gap);margin:16px 0 6px}.quick>.card{flex:1 1 200px}
+.quick .card{padding:12px 14px}.quick b{display:block}.quick span{color:var(--mute);font-size:14px}
+.backhome{margin-top:var(--space)}
+@media (max-width:900px){.infopage{grid-template-columns:minmax(0,1fr);gap:10px;padding-top:0}.infotabs{position:static;flex-direction:row;overflow-x:auto;padding-bottom:4px;margin:0 calc(-1 * var(--gutter));padding-left:var(--gutter);padding-right:var(--gutter);scroll-padding:0 var(--gutter)}.infotabs a{white-space:nowrap;flex:none}}
+/* Help form */
+.kinds{border:0;padding:0;margin:0 0 4px;display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.kinds legend{font-weight:700;margin-bottom:8px;padding:0}
+.fbkind{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line2);background:var(--bg2);cursor:pointer;font-weight:600;font-size:15px}
+.fbkind input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.fbkind.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset;background:color-mix(in srgb,var(--gold) 10%,var(--bg2))}
+.fbkind:focus-within{outline:3px solid var(--ok);outline-offset:2px}
+.helpform .lbl{margin-top:12px}
+.helpform textarea.in{min-height:140px;padding:12px 14px;resize:vertical;line-height:1.5}
+.count{margin:4px 0 0;text-align:right}.count.low{color:var(--no)}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:var(--gap)}
+.optl{font-weight:400;color:var(--mute)}
+.check{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 4px;font-size:15px;cursor:pointer}.check input{width:20px;height:20px;margin:0}
+.check small{flex-basis:100%;color:var(--mute);padding-left:28px;font-family:var(--mono);font-size:12px}
+.hpfield{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
+.helpform>.b.go{margin-top:14px;align-self:flex-start}
+.sentnote h2{margin-top:0}.sentnote .b{align-self:flex-start;margin-top:8px}
+/* footer on every page */
+.sitefoot{padding:var(--space) var(--gutter) clamp(16px,3vw,26px);text-align:left;font-weight:400}
+.fcols{max-width:var(--page);margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:clamp(12px,3vw,32px)}
+.fcol h2{font:700 13px/1.2 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:0 0 10px}
+.fcol ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.fcol a,.fcol .link{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;display:inline-flex;min-height:36px;align-items:center;padding:0;background:none;border:0;cursor:pointer;text-align:left}
+.fcol a:hover,.fcol .link:hover{color:var(--gold);text-decoration:underline}
+.fbottom{max-width:var(--page);margin:clamp(14px,2.5vw,24px) auto 0;padding-top:14px;border-top:1px solid var(--glassline);display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;color:var(--mute);font-size:14px;font-weight:600}
+/* organiser inbox */
+.inbox{margin:var(--space) 0 clamp(14px,2.5vw,24px)}
+.inboxhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.inboxhead h2{margin:0;display:flex;gap:8px;align-items:center}.inboxhead .b{margin-top:0}
+.inboxbadge{font:700 12px/1 Inter,sans-serif;padding:4px 8px;border-radius:999px;background:var(--no);color:var(--bg)}
+.inboxtabs{margin:8px 0 10px;align-self:flex-start}.inboxtabs button{padding:0 12px;min-height:36px}
+.msglist{list-style:none;margin:0;padding:0;display:grid;gap:var(--gap)}
+.fbmsg{border:1px solid var(--line);border-left:4px solid var(--info);border-radius:14px;padding:clamp(10px,1.8vw,16px) clamp(12px,2vw,18px);background:var(--bg2)}
+.fbmsg.k-problem{border-left-color:var(--no)}.fbmsg.k-idea{border-left-color:var(--ok)}.fbmsg.k-behaviour{border-left-color:var(--gold)}
+.fbmsg.done{background:transparent}
+.fbmeta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 6px;font-size:14px}
+.kindtag{font-weight:700}.fbmeta time{color:var(--mute);margin-left:auto}.donetag{color:var(--ok);font-weight:700}
+.fbtext{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.fbextra{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 8px;font-size:14px}.fbextra a{color:var(--info);overflow-wrap:anywhere}.fbextra .link{margin-left:6px}
+.fbacts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.fbacts .b{margin-top:0}.fbacts .confirm{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:600}
+.inboxempty{padding:8px 0}
+</style>
+<style>
 /* ===== site themes (v4.4.0) =====
    Raxy Classic is the original look (the :root colours above). The picker in the header sets data-theme on <html>;
    each theme below swaps the colour variables and adds its own finishing touches. Game canvases keep their own art. */

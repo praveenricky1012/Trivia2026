@@ -28,6 +28,11 @@ class_name = "Lobby"
 name = "DAILY"
 class_name = "Daily"
 
+# the Help page inbox (messages to the organiser)
+[[durable_objects.bindings]]
+name = "INBOX"
+class_name = "Inbox"
+
 # SQLite-backed Durable Objects are the kind the free plan allows.
 [[migrations]]
 tag = "v1"
@@ -40,6 +45,10 @@ new_sqlite_classes = ["Lobby"]
 [[migrations]]
 tag = "v3"
 new_sqlite_classes = ["Daily"]
+
+[[migrations]]
+tag = "v4"
+new_sqlite_classes = ["Inbox"]
 
 # Every night at 00:01 India time (18:31 UTC): fresh Daily Challenge questions and new questions for the bank.
 [triggers]

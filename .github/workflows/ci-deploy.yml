@@ -60,6 +60,7 @@ jobs:
           BASE=http://localhost:8787 node test/crowd40.mjs
           BASE=http://localhost:8787 node test/daily42.mjs
           BASE=http://localhost:8787 node test/nightly48.mjs
+          BASE=http://localhost:8787 node test/inbox51.mjs
           rm -f .dev.vars
 
   deploy:
